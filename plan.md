@@ -13,8 +13,10 @@ project up with it. It is the setup every project uses for its release matters, 
 first (owner, 2026-12-10).
 
 `.release-it.json` here is the templates repository's `dev-config/release-it/.release-it.json`
-(`github.com/theodrosyimer/templates`, commit `e9afda9`, its only commit), copied unchanged on
-2026-12-10. Its history was not carried over: that one commit is the templates repository's
+(`github.com/theodrosyimer/templates`, commit `e9afda9`, its only commit), copied on 2026-12-10,
+less the two settings that do nothing
+([docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md), "Settings that do
+nothing"). Its history was not carried over: that one commit is the templates repository's
 initialization.
 
 ## Its contract
@@ -37,42 +39,21 @@ The script is the only entry a project uses. What a project can do:
 
 ## Next
 
-1. Step 1: the copies, assessed.
-2. Step 2: a release only when a consumer gets something new.
-3. Step 3: the setup script.
-4. Step 4: released.
-5. Step 5: every project uses it, `renovate-config` first.
+1. Step 1: a release only when a consumer gets something new.
+2. Step 2: the setup script.
+3. Step 3: released.
+4. Step 4: every project uses it, `renovate-config` first.
 
 ## The steps
 
 | #   | Step                                                                                        | Status        |
 | --- | ------------------------------------------------------------------------------------------- | ------------- |
-| 1   | **The copies, assessed**: which settings are shared, which differ by kind of project        | not started   |
-| 2   | **A release only when a consumer gets something new**, `renovate-config`'s release noise    | not started   |
-| 3   | **The setup script**, the only entry, with its recorded contract and its contract reference | not started   |
-| 4   | **Released**, so a project can install it                                                   | not started   |
-| 5   | **Every project uses it**: `renovate-config` first, then each of the owner's projects       | waits on 3, 4 |
+| 1   | **A release only when a consumer gets something new**, `renovate-config`'s release noise    | not started   |
+| 2   | **The setup script**, the only entry, with its recorded contract and its contract reference | not started   |
+| 3   | **Released**, so a project can install it                                                  | not started   |
+| 4   | **Every project uses it**: `renovate-config` first, then each of the owner's projects       | waits on 2, 3 |
 
 ## Step 1 in detail
-
-The release-it configurations that exist, found with
-`fd -H -t f -g '.release-it.json*' -E node_modules ~/dev/projects ~/dev/templates` (2026-12-10):
-
-- **This one**: release-it 19's schema; `npm.publish: false` with `skipChecks`; hooks that only
-  print, and `git pull` before the release; a GitHub release named `v${version}`;
-  `@release-it/conventional-changelog` with the `conventionalcommits` preset, `chore` and `test`
-  hidden.
-- **The templates repository's project templates**, `dev/ts/browser-package/`, `dev/ts/node/app/`
-  and `dev/ts/node/package/`: no schema, `npm.publish: true`, `npx auto-changelog -p` after the
-  bump, the changelog grouped by scope.
-- **`renovate-config`'s own** (`~/dev/projects/personal/renovate-setup/.release-it.json`):
-  release-it 21 (its decision log, D-3), the validator as `before:init`, run only in CI by
-  `release.yml`, chained after `validate` (D-5).
-- **`~/dev/projects/oss/`**: `oxc-config` (release-it 21's schema), `eslint-config` and `webcapt`
-  (19's), each with this one's four hooks; `one-dark-pro-custom` and `claude-code-schemas`, with
-  no schema and other hooks (`before:bump`, `after:git:release`).
-
-## Step 2 in detail
 
 In `renovate-config`, every push to `main` whose checks pass cuts a release (its D-5), a push of
 `chore` commits alone included (a Renovate update of its own tools), whose preset is unchanged.
@@ -81,10 +62,48 @@ D-10), so each such release is one more pull request and CI run in every project
 way out: release only when a commit since the last tag touched what consumers read
 (`default.json` there). This setup decides how a project says what its consumers read.
 
+## Step 2 in detail
+
+The settings the script writes come from
+[docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md):
+
+- **Every project** gets the settings that page lists as shared by every live project.
+- **Its kind** adds the settings that differ: npm package, VS Code extension, or nothing
+  published. The script reads the kind from the project's `package.json` (`engines.vscode`,
+  `"private": true`, or neither) and never asks for it.
+- **release-it 21**, the latest stable (21.2.0 and `@release-it/conventional-changelog` 12.0.2 on
+  2026-12-10), as the owner's stack takes the latest stable version of each package; every live
+  project runs Node 26, inside their engines. It is the convergence `renovate-config`'s D-3 waits
+  for.
+
+## Step 4 in detail
+
+Found in the projects while the copies were assessed, each repaired when its project moves to the
+setup:
+
+- **webcapt**: `release.yml` has no `if: github.event.workflow_run.conclusion == 'success'`, so it
+  releases after a failed CI run as well; its npm version check quotes `'$npm_version'`, so it
+  compares the literal text and checks nothing.
+- **claude-code-schemas**: `before:init` echoes `Verifying theme file exists...`, copied from
+  one-dark-pro-custom; it has no theme.
+- **oxc-config, eslint-config, webcapt**: the two settings that do nothing.
+- **The templates repository**: its three project templates still carry release-it 15 with
+  `npx auto-changelog -p`; they point to this setup instead.
+
 ## Open before it is written
 
-1. **Which release-it version**: this configuration's schema is release-it 19's;
-   `renovate-config` and `oxc-config` run 21.
+1. **The form of a tag**: the npm packages tag `4.2.0` (release-it's default), the VS Code
+   extensions and `renovate-config` tag `v1.0.0`. One form for every project means renaming the
+   tags of one side, and what release-it computes against a project with no tag of the new form is
+   not measured. Recommended: each project keeps the form its tags already have, and a project
+   with no tag gets `v${version}`.
+2. **The `echo` hooks**: the shared copy's say "trusted publishing" and "provenance", which hold
+   only for an npm package, and in a run where release-it publishes nothing. Recommended: none in
+   the shared configuration; a kind keeps only a hook that does something (`git pull`, `pnpm
+   package`, `vsce publish`).
+3. **The release workflow**: each project has its own `release.yml`, in two shapes (chained after
+   CI, or on every push to `main`). Whether the script writes it is part of what the setup
+   promises ("when a release is cut").
 
 ## The owner's rulings
 
