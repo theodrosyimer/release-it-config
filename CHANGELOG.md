@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.0.4](https://github.com/theodrosyimer/release-it-config/compare/1.0.3...1.0.4) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* the setup writes JSON its project's oxfmt check accepts ([6c76838](https://github.com/theodrosyimer/release-it-config/commit/6c76838071ecc4c0454abb5c9e71192e75cc2cc7))
+
+### 📚 Documentation
+
+* npq only when a new package is chosen by name ([c4a4ec6](https://github.com/theodrosyimer/release-it-config/commit/c4a4ec672b0921ae560ab319b4f2df0b0da7ca64))
+
 ## [1.0.3](https://github.com/theodrosyimer/release-it-config/compare/1.0.2...1.0.3) (2026-12-10)
 
 ### 🐛 Bug Fixes
