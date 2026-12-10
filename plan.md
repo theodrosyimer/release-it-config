@@ -12,110 +12,78 @@ every project (owner, 2026-12-10): a shared release-it configuration, and one sc
 project up with it. It is the setup every project uses for its release matters, `renovate-config`
 first (owner, 2026-12-10).
 
-`.release-it.json` here is the templates repository's `dev-config/release-it/.release-it.json`
-(`github.com/theodrosyimer/templates`, commit `e9afda9`, its only commit), copied on 2026-12-10,
-less the two settings that do nothing
-([docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md), "Settings that do
-nothing") and its hooks (AGENTS.md, "No `echo` hook and no `git pull`"). Its history was not carried over: that one commit is the templates repository's
-initialization.
-
 ## Its contract
 
 What a project can do with this repository is its contract, never how it works inside (owner,
-2026-12-10), as for `renovate-config`: recorded and documented as the owner's convention for a
-package's contract says (claude-code's `rules/package-contract-and-its-reference.md`), through
-the owner's tool `@thyi/contract` (`contract generate`, `contract check`;
-`~/dev/projects/oss/contract`), which the owner publishes when it is done. The record holds how a
-project uses the script, never its internals, and `docs/contract-reference.md` is generated from
-the record alone.
-
-The script is the only entry a project uses. What a project can do:
-
-- **Set itself up, once**, by running the script in the project: its command line, its options,
-  the files it writes (the project's `.release-it.json` and whatever else the setup needs), the
-  packages it installs as development dependencies, its exit codes.
-- **Then release as the setup promises**: when a release is cut, how its version is computed,
-  what its changelog holds, where it is published.
+2026-12-10), recorded with `@thyi/contract` and shown in
+[docs/contract-reference.md](docs/contract-reference.md), generated from the record alone.
 
 ## Next
 
-1. Step 2: the setup script.
-2. Step 3: released.
-3. Step 4: every project uses it, `renovate-config` first.
+1. Step 3: released, once the owner rules how (below, "Open").
+2. Step 4: every project uses it, `renovate-config` first.
+3. Step 2's open parts, each when what it waits on exists.
 
 ## The steps
 
-| #   | Step                                                                                        | Status        |
-| --- | ------------------------------------------------------------------------------------------- | ------------- |
-| 2   | **The setup script**, the only entry, with its recorded contract and its contract reference | not started   |
-| 3   | **Released**, so a project can install it                                                   | not started   |
-| 4   | **Every project uses it**: `renovate-config` first, then each of the owner's projects       | waits on 2, 3 |
+| #   | Step                                                                                  | Status                                      |
+| --- | ------------------------------------------------------------------------------------- | ------------------------------------------- |
+| 2   | **The setup script**: what is left of it                                              | built; three parts open (below)             |
+| 3   | **Released**, so a project can install it                                             | waits on the owner's ruling (below, "Open") |
+| 4   | **Every project uses it**: `renovate-config` first, then each of the owner's projects | waits on 3                                  |
 
-## Step 2 in detail
+## Step 2's open parts
 
-The settings the script writes come from
-[docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md):
+- **A pre-commit hook in each project that runs its CI checks**, so a commit CI would refuse never
+  reaches `main` and skips a release (`renovate-config`'s `.githooks/pre-commit`, enabled by
+  `package.json`'s `prepare`, `git config core.hooksPath .githooks`). The setup does not write it
+  yet: which checks a project's CI runs is not read from its workflow, and a project may already
+  have a hook (husky, lefthook) the setup must not overwrite.
+- **The Verdaccio target**, refused today (`VerdaccioTargetError`): it needs a runner on the local
+  network, which the owner's homelab runners will be (`verdaccio-setup`'s step 2); npm's trusted
+  publishing does not take self-hosted runners, so it publishes with a publisher's token.
+- **`@thyi/contract` in this repository's own checks**, once it is published: a development
+  dependency, `contract generate --staged` and `contract check` in `.githooks/pre-commit`,
+  `contract check` in `validate.yml`. Until then the page is generated from the tool's source
+  (AGENTS.md). The workflow `contract setup` wrote, `contract-references.yml`, runs
+  `pnpm exec contract generate` and needs the GitHub App its by-hand steps name.
 
-- **Every project** gets the settings that page lists as shared by every live project.
-- **The release targets are the command line's features**, beside the GitHub release every
-  project makes (AGENTS.md): the npm public registry, the VS Code Marketplace, and the owner's
-  Verdaccio registry ([docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md),
-  "Where a release can go"). The script reads the target from the project's `package.json` and
-  asks only for what it cannot read: `engines.vscode` is the Marketplace, `"private": true` is no
-  target, `publishConfig.registry` naming the owner's registry is Verdaccio, anything else the
-  npm public registry. A flag overrides what it read.
-- **A project with no tag** gets tags without `v`, release-it's default `${version}`, since the
-  configuration sets no `git.tagName` (AGENTS.md).
-- **release-it 21**, the latest stable version the owner's install gate accepts, as the owner's
-  stack takes the latest stable version of each package (the gate refused 21.2.0 on 2026-12-10,
-  published three days before; 21.1.3 is the one before it), and
-  `@release-it/conventional-changelog` 12.0.2; every live project runs Node 26, inside their
-  engines. It is the convergence `renovate-config`'s D-3 waits
-  for.
-- **The release workflow the script writes** is `templates/npm-registry/pnpm11+/release.yml`, or
-  its `pnpm11+-oxc/` sibling (which re-runs oxfmt and oxlint first) for a project that uses Oxc
-  (AGENTS.md: never one written anew). The script changes only the CI workflow it runs after and
-  the action digests the project already pins. `renovate-config` took the template on 2026-12-10
-  (its D-12) and takes this repository's once the script exists.
-- **Each target grants only the permissions it uses**: `contents: write` for every project (the
-  GitHub release), `id-token: write` for the npm registry alone, whose trusted publishing and
-  provenance need it; the VS Code Marketplace and Verdaccio publish with a token
-  ([docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md), "Where a release
-  can go"). The template grants both, so the script drops `id-token: write`, and every npm step
-  (`registry-url`, the npm CLI upgrade and check, `pnpm publish`, the provenance echo), for a
-  project that does not publish to npm.
-- **`CHANGELOG.md` is left out of the project's formatter**: the conventional-changelog plugin
-  writes it in a form oxfmt's check refuses, so the first push after a release failed CI and
-  skipped the next release (`renovate-config`, 2026-12-10: `validate` failed on `e3eded4`, after
-  `v1.0.0`; fixed in its `.oxfmtrc.json`'s `ignorePatterns`, `d45653d`).
-- **A pre-commit hook runs the checks the CI workflow runs** before the release chains after it,
-  so a commit CI would refuse never reaches `main` and skips a release (`renovate-config`'s
-  `.githooks/pre-commit`, enabled by `package.json`'s `prepare`,
-  `git config core.hooksPath .githooks`; a fresh install runs `prepare`, an install with nothing
-  to do skips it).
-- **An npm package's version is `package.json`'s**: `npm.publish: false` keeps the npm plugin,
-  which bumps it, and `package.json` holds the latest tag's version when a project moves to the
-  setup, or release-it computes the next version from what `package.json` says
-  (`renovate-config`'s D-11: `pnpm release:dry` printed "currently at 1.0.1" once the plugin was
-  on; measured again on 2026-12-10: `package.json` `0.0.0` under the tag `1.1.0` releases
-  `0.0.1`). The script refuses a project whose `package.json` version is not its latest tag's,
-  naming both.
-- **Verdaccio releases need a runner on the local network**: GitHub's runners cannot reach the
-  Mac's registry, and the owner's homelab runners do not exist yet (`verdaccio-setup`'s step 2);
-  npm's trusted publishing does not take self-hosted runners, so this target publishes with a
-  publisher's token.
-- **A new npm package's first publish and trusted publisher are the setup's too**, so the owner
-  does nothing but approve: the script publishes the latest release from the project and runs
-  `npm trust github` for its release workflow, each stopping for the owner's two-factor
-  approval, which npm requires and no agent can give
-  ([docs/npm-first-publish-and-trusted-publisher.md](docs/npm-first-publish-and-trusted-publisher.md),
-  measured on `@thyi/renovate-config`, 2026-12-10). For a package npm already holds, it adds the
-  trusted publisher alone.
+## Step 3 in detail
+
+A project installs `@thyi/release-it-config` as a development dependency, and its release
+workflow runs `pnpm ci` on GitHub's runners, which reach npm's public registry and not the Mac's
+Verdaccio. So the package is published to npm: this repository opts in as any project does, its
+own release workflow being `templates/npm-registry/pnpm11+/release.yml` run after `validate`, and
+its first publish and trusted publisher as
+[docs/npm-first-publish-and-trusted-publisher.md](docs/npm-first-publish-and-trusted-publisher.md)
+says. The setup command cannot set this repository up itself: its `.release-it.json` is the
+shared configuration, which the setup would replace with one that extends it.
+
+`@thyi/contract` waits on this step to be released with the setup (its plan's step 2).
+
+## Step 4 in detail
+
+Each project runs the setup from a terminal at its root, its target named when it publishes to
+npm. What each holds today ([docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md)):
+
+| Project                                      | Run with       | What changes for it                                                                                         |
+| -------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------- |
+| `renovate-config`                            | `--target npm` | keeps its validator check; its `release.yml` and the shared commit types end its chore-only releases        |
+| `oxc-config`, `eslint-config`, `webcapt`     | `--target npm` | the shared configuration replaces their copies; tags stay without `v`                                       |
+| `claude-code-schemas`, `one-dark-pro-custom` | (none)         | the VS Code layer; their release name becomes `v${version}`; their `release.yml` runs on every push to main |
+
+A project whose `package.json` version is behind its latest tag is refused until it is set to
+the tag's: the setup names both.
+
+## Open
+
+1. **How `@thyi/release-it-config` is released**: this repository is private (the owner's ruling
+   below), and every project's CI must install the package from a registry GitHub's runners
+   reach. Publishing it to npm makes its built code public; `renovate-config` was made public for
+   the same reason. Make this repository public and opt it in to npm, as step 3 says?
 
 ## The owner's rulings
 
 - This repository is the one-time setup that configures release-it in every project, extracted
   from the templates repository; it is private (2026-12-10).
-- Its contract is recorded and documented with `@thyi/contract`, as `renovate-config`'s is: what
-  it exposes is how to use its script to install the setup in any project (2026-12-10).
 - `renovate-config` uses this setup for its release matters (2026-12-10).
