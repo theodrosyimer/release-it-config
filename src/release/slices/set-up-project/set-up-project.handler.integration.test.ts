@@ -138,6 +138,7 @@ describe(SLICE, () => {
       expect(readJson(scratch, "package.json")).toEqual({
         name: "@acme/tool",
         version: "1.2.0",
+        packageManager: "pnpm@12.11.2",
         scripts: { build: "tsc", release: "release-it", "release:dry": "release-it --dry-run" },
         devDependencies: {
           "@release-it/conventional-changelog": "12.0.2",
@@ -147,7 +148,7 @@ describe(SLICE, () => {
       });
       expect(
         Object.keys(z.record(z.string(), z.unknown()).parse(readJson(scratch, "package.json"))),
-      ).toEqual(["name", "version", "scripts", "devDependencies"]);
+      ).toEqual(["name", "version", "packageManager", "scripts", "devDependencies"]);
     });
 
     it("writes the owner's template unchanged but for the CI workflow's name", () => {
@@ -412,7 +413,7 @@ describe(SLICE, () => {
   describe("Scenario: The npm target and no package name", () => {
     it("refuses", () => {
       const scratch = createScratch({
-        "package.json": `${JSON.stringify({ version: "1.2.0" })}\n`,
+        "package.json": `${JSON.stringify({ version: "1.2.0", packageManager: "pnpm@12.11.2" })}\n`,
       });
 
       expect(setUp(scratch, { target: "npm" })).toMatchObject({
@@ -448,7 +449,7 @@ describe(SLICE, () => {
 
       expect(answer).toMatchObject({
         preCommitHook: { _tag: "Written", checks: ["pnpm lint", "pnpm test"] },
-        written: expect.arrayContaining([".githooks/pre-commit"]),
+        written: expect.arrayContaining([".githooks/pre-commit", ".github/workflows/main.yml"]),
       });
       const hook = scratch.project.readText(".githooks/pre-commit") ?? "";
       expect(hook).toMatch(/^#!\/bin\/sh\n/);
@@ -511,6 +512,68 @@ describe(SLICE, () => {
 
       expect(setUp(scratch)).toMatchObject({
         preCommitHook: { _tag: "Kept", place: "git's core.hooksPath (tools/hooks)" },
+      });
+    });
+  });
+
+  describe("Scenario: A CI workflow that installs with --frozen-lockfile", () => {
+    it("installs with pnpm ci instead, the rest of the workflow as it was", () => {
+      const ci = [
+        "name: NPM Package CI",
+        "on: [push, pull_request]",
+        "jobs:",
+        "  ci:",
+        "    runs-on: ubuntu-latest",
+        "    steps:",
+        "      - name: Install dependencies",
+        "        run: pnpm install --frozen-lockfile",
+        "      - run: pnpm i --frozen-lockfile",
+        "      - run: pnpm install --frozen-lockfile --prefer-offline",
+        "",
+      ].join("\n");
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture(),
+        ".github/workflows/main.yml": ci,
+      });
+
+      const answer = setUp(scratch);
+
+      expect(answer).toMatchObject({
+        written: expect.arrayContaining([".github/workflows/main.yml"]),
+      });
+      expect(scratch.project.readText(".github/workflows/main.yml")).toBe(
+        ci
+          .replace("run: pnpm install --frozen-lockfile\n", "run: pnpm ci\n")
+          .replace("run: pnpm i --frozen-lockfile\n", "run: pnpm ci\n"),
+      );
+    });
+  });
+
+  describe("Scenario: A project on pnpm 10", () => {
+    it("refuses: pnpm 10 has no working pnpm ci", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({ packageManager: "pnpm@10.33.0" }),
+      });
+
+      expect(setUp(scratch)).toMatchObject({
+        _tag: "Refused",
+        error: { _tag: "PackageManagerError", message: expect.stringContaining("pnpm@10.33.0") },
+      });
+    });
+  });
+
+  describe("Scenario: A package.json with no packageManager", () => {
+    it("refuses: the release workflow reads pnpm's version from it", () => {
+      const scratch = createScratch({
+        "package.json": `${JSON.stringify({ name: "@acme/tool", version: "1.2.0" })}\n`,
+      });
+
+      expect(setUp(scratch)).toMatchObject({
+        _tag: "Refused",
+        error: {
+          _tag: "PackageManagerError",
+          message: expect.stringContaining("names no package manager"),
+        },
       });
     });
   });

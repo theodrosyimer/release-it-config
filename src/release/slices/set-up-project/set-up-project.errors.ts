@@ -31,6 +31,17 @@ export class NoPackageNameError {
     "the npm target publishes the package by its package.json name, and package.json has none: add one, then run the setup again";
 }
 
+export class PackageManagerError {
+  readonly _tag = "PackageManagerError";
+  readonly message: string;
+
+  constructor(packageManager: string | undefined) {
+    const found =
+      packageManager === undefined ? "names no package manager" : `is ${packageManager}`;
+    this.message = `package.json's packageManager ${found}: the release workflow installs with \`pnpm ci\`, which pnpm 11 brings (pnpm 10 answers ERR_PNPM_CI_NOT_IMPLEMENTED), and reads pnpm's version from packageManager; set it to pnpm 11 or later (\`corepack use pnpm@latest\`), then run the setup again`;
+  }
+}
+
 export class VerdaccioTargetError {
   readonly _tag = "VerdaccioTargetError";
   readonly message = `the release target is the owner's registry (${OWNER_REGISTRY_URL}), which no runner reaches yet: GitHub's runners cannot reach the Mac, and the homelab runners do not exist; set this target up once they do`;
@@ -75,6 +86,7 @@ export type SetUpProjectError =
   | OtherReleaseConfigurationError
   | OtherRegistryError
   | NoPackageNameError
+  | PackageManagerError
   | VerdaccioTargetError
   | MissingPackageScriptError
   | VersionBehindTagError

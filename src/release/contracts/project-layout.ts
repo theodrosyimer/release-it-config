@@ -27,7 +27,7 @@ export const PROJECT_LAYOUT = {
   packageJson: {
     path: "package.json",
     description:
-      "Tells the release target, gains the `release` and `release:dry` scripts and release-it's development dependencies; a `release-it` key, which release-it would merge too, makes the setup refuse.",
+      "Tells the release target and pnpm's version (`packageManager`, pnpm 11 or later), gains the `release` and `release:dry` scripts and release-it's development dependencies; a `release-it` key, which release-it would merge too, makes the setup refuse.",
   },
   releaseWorkflow: {
     path: ".github/workflows/release.yml",
@@ -37,7 +37,7 @@ export const PROJECT_LAYOUT = {
   workflowsFolder: {
     path: ".github/workflows",
     description:
-      "Where the setup looks for the CI workflow the release runs after (one that runs on push and on pull requests), and for the action digests the project already pins.",
+      "Where the setup looks for the CI workflow the release runs after (one that runs on push and on pull requests), and for the action digests the project already pins; in each workflow but the release workflow, a step that runs `pnpm install --frozen-lockfile` comes to run `pnpm ci`.",
   },
   oxfmtConfiguration: {
     path: ".oxfmtrc.json",

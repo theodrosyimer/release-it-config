@@ -62,7 +62,7 @@ export const createScratchProjectFixture = (files: Record<string, string>): Scra
 
 /** A project's `package.json`, holding its name, version and the fields given. */
 export const createPackageJsonFixture = (fields: Record<string, unknown> = {}): string =>
-  `${JSON.stringify({ name: "@acme/tool", version: "1.2.0", ...fields }, null, 2)}\n`;
+  `${JSON.stringify({ name: "@acme/tool", version: "1.2.0", packageManager: "pnpm@12.11.2", ...fields }, null, 2)}\n`;
 
 /** A CI workflow that runs on push and on pull requests, with the name and the steps given. */
 export const createCiWorkflowFixture = (

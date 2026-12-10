@@ -24,7 +24,9 @@ import {
 import {
   addReleaseSetup,
   findOtherRegistry,
+  getPnpmMajor,
   hasDependency,
+  PNPM_CI_MAJOR,
   hasScript,
   parsePackageJson,
   readTarget,
@@ -41,6 +43,7 @@ import type { ProjectPort } from "#/release/slices/set-up-project/project.port";
 import {
   getActionPins,
   readProjectWorkflows,
+  useCleanInstall,
   type ProjectWorkflow,
 } from "#/release/slices/set-up-project/project-workflows";
 import {
@@ -57,6 +60,7 @@ import {
   NoPackageJsonError,
   NoPackageNameError,
   OtherRegistryError,
+  PackageManagerError,
   OtherReleaseConfigurationError,
   SeveralCiWorkflowsError,
   UnknownCiWorkflowError,
@@ -175,6 +179,10 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     const releaseTarget = this.resolveTarget(packageJson, target, workflows);
     if (isRefusal(releaseTarget)) return releaseTarget;
 
+    const pnpmMajor = getPnpmMajor(packageJson);
+    if (pnpmMajor === undefined || pnpmMajor < PNPM_CI_MAJOR)
+      return refuse(new PackageManagerError(packageJson.packageManager));
+
     const versionRefusal = this.checkVersion(packageJson);
     if (versionRefusal !== undefined) return versionRefusal;
 
@@ -224,6 +232,9 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
       [PACKAGE_JSON_PATH, addReleaseSetup(projectPackageJson, versions, prepare)],
       ...this.getFormatterIgnores(packageJson),
       ...hookFiles,
+      ...workflows
+        .filter((workflow) => workflow.path !== RELEASE_WORKFLOW_PATH)
+        .map((workflow): [string, string] => [workflow.path, useCleanInstall(workflow.text)]),
     ]);
 
     const npmPlan =

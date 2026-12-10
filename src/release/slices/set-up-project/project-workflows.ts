@@ -72,6 +72,13 @@ export const getActionPins = (workflows: ProjectWorkflow[]): Map<string, string>
   return pins;
 };
 
+const FROZEN_INSTALL_PATTERN =
+  /^(\s*(?:-\s+)?run:\s*)pnpm (?:install|i) --frozen-lockfile[ \t]*$/gm;
+
+/** A workflow whose `pnpm install --frozen-lockfile` steps are `pnpm ci` (owner, 2026-12-10). */
+export const useCleanInstall = (text: string): string =>
+  text.replace(FROZEN_INSTALL_PATTERN, "$1pnpm ci");
+
 /** The template's pins replaced by the project's, for every action the project pins. */
 export const usePins = (template: string, pins: ReadonlyMap<string, string>): string =>
   template.replace(PINNED_ACTION_PATTERN, (whole, uses: string, action: string) => {

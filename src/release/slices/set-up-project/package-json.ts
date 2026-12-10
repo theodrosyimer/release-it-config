@@ -13,6 +13,7 @@ const dependenciesSchema = z.record(z.string(), z.string()).optional();
 export const packageJsonSchema = z.looseObject({
   name: z.string().optional(),
   version: z.string().optional(),
+  packageManager: z.string().optional(),
   private: z.boolean().optional(),
   engines: z.looseObject({ vscode: z.string().optional() }).optional(),
   publishConfig: z.looseObject({ registry: z.string().optional() }).optional(),
@@ -64,6 +65,19 @@ export const findOtherRegistry = (packageJson: PackageJson): string | undefined 
     ? undefined
     : registry;
 };
+
+/**
+ * pnpm's major version `packageManager` names; none when it names no pnpm. The release workflow's
+ * `pnpm/action-setup` reads the version from it, and its `pnpm ci` needs pnpm 11: pnpm 10.33.0
+ * answers `ERR_PNPM_CI_NOT_IMPLEMENTED` (measured 2026-12-10).
+ */
+export const getPnpmMajor = (packageJson: PackageJson): number | undefined => {
+  const major = /^pnpm@(\d+)\./.exec(packageJson.packageManager ?? "")?.[1];
+  return major === undefined ? undefined : Number(major);
+};
+
+/** The first pnpm whose `pnpm ci` runs. */
+export const PNPM_CI_MAJOR = 11;
 
 /** Whether the project installs a tool, as a dependency or a development dependency. */
 export const hasDependency = (packageJson: PackageJson, name: string): boolean =>
