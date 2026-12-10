@@ -71,15 +71,24 @@ jobs:
       - name: Verify dependency integrity
         run: pnpm audit signatures
 
+      # release-it cuts no release when no commit since the last tag is a feat, fix, perf, revert
+      # or breaking change ("No new version to release", exit 0): it then makes no release
+      # commit, HEAD stays where it was, and there is nothing to publish.
       - name: Release and Publish
+        id: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: pnpm release --ci
+        run: |
+          before=$(git rev-parse HEAD)
+          pnpm release --ci
+          if [ "$(git rev-parse HEAD)" != "$before" ]; then echo "cut=true" >> "$GITHUB_OUTPUT"; fi
 
       - name: Publish
+        if: steps.release.outputs.cut == 'true'
         run: pnpm publish --access public
 
       - name: Verify Provenance
+        if: steps.release.outputs.cut == 'true'
         run: |
           PACKAGE_NAME=$(node -p "require('./package.json').name")
           echo "✅ Package published with automatic provenance"
