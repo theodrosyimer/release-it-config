@@ -140,7 +140,12 @@ describe(SLICE, () => {
         name: "@acme/tool",
         version: "1.2.0",
         packageManager: "pnpm@12.11.2",
-        scripts: { build: "tsc", release: "release-it", "release:dry": "release-it --dry-run" },
+        scripts: {
+          build: "tsc",
+          release: "release-it",
+          "release:dry": "release-it --dry-run",
+          "release:first-publish": "release-it-config publish",
+        },
         devDependencies: {
           "@release-it/conventional-changelog": "12.0.2",
           "@thyi/release-it-config": "0.1.0",

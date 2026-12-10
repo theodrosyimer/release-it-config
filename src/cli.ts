@@ -18,12 +18,13 @@ import { NodeProject } from "#/release/infrastructure/project/node-project";
 import type { ReleaseVersions } from "#/release/domain/package-json";
 import type { ReleaseWorkflowTemplates } from "#/release/slices/set-up-project/release-workflow";
 import type { NpmOutcome } from "#/release/domain/npm-publisher";
+import { PublishToNpmHandler } from "#/release/slices/publish-to-npm/publish-to-npm.handler";
 import {
   SetUpProjectHandler,
   type PreCommitHookOutcome,
 } from "#/release/slices/set-up-project/set-up-project.handler";
 
-const USAGE = `usage: ${COMMAND_LINE.program} ${Object.keys(COMMAND_LINE.commands).join(" | ")} ${COMMAND_LINE.commands.setup.arguments}`;
+const USAGE = `usage: ${COMMAND_LINE.program} setup ${COMMAND_LINE.commands.setup.arguments} | publish`;
 
 /** What the command prints, where, and the code it exits with. */
 type Outcome = { code: number; lines: string[]; stream: "stdout" | "stderr" };
@@ -60,10 +61,12 @@ const readOwnTemplates = (): ReleaseWorkflowTemplates => ({
 
 const targetSchema = z.enum(RELEASE_TARGET_NAMES);
 
-/** The words given, or none when they are not the setup command's. */
-const parseWords = ():
-  | { target: ReleaseTarget | undefined; after: string | undefined }
-  | undefined => {
+/** The words given, or none when they are no command's. */
+type Words =
+  | { command: "setup"; target: ReleaseTarget | undefined; after: string | undefined }
+  | { command: "publish" };
+
+const parseWords = (): Words | undefined => {
   const parsed = (() => {
     try {
       return parseArgs({
@@ -76,11 +79,14 @@ const parseWords = ():
   })();
   if (parsed === undefined) return undefined;
   const [command, ...extra] = parsed.positionals;
-  if (command !== "setup" || extra.length > 0) return undefined;
+  if (extra.length > 0) return undefined;
+  if (command === "publish")
+    return Object.keys(parsed.values).length === 0 ? { command: "publish" } : undefined;
+  if (command !== "setup") return undefined;
   const target = targetSchema.optional().safeParse(parsed.values.target);
   if (!target.success) return undefined;
   if (parsed.values.after !== undefined && parsed.values.after.length === 0) return undefined;
-  return { target: target.data, after: parsed.values.after };
+  return { command: "setup", target: target.data, after: parsed.values.after };
 };
 
 /** What the setup did about the pre-commit hook, one line, from the command line's words. */
@@ -91,7 +97,7 @@ const describePreCommitHook = (hook: PreCommitHookOutcome): string => {
   return words.NoCiChecks;
 };
 
-/** What the setup did on npm, one line, from the command line's words. */
+/** What was done on npm, one line, from the command line's words. */
 const describeNpm = (npm: NpmOutcome): string => {
   const words = COMMAND_LINE.npmOutcomes;
   if (npm._tag === "NotInTerminal") return words.NotInTerminal;
@@ -105,20 +111,39 @@ const describeNpm = (npm: NpmOutcome): string => {
   return `${published}${words.Trusted} (${npm.name}, ${npm.repository})`;
 };
 
+const isInTerminal = (): boolean => process.stdin.isTTY === true && process.stdout.isTTY === true;
+
+const runPublish = (root: string): Outcome => {
+  const answer = new PublishToNpmHandler(
+    new NodeProject(root),
+    new GitCliRepository(root),
+    new PnpmNpmRegistry(root),
+  ).execute({ interactive: isInTerminal() });
+  if (answer._tag === "Refused")
+    return { code: 1, lines: [answer.error.message], stream: "stderr" };
+  return {
+    code: answer.npm._tag === "Failed" ? 3 : 0,
+    lines: [`npm: ${describeNpm(answer.npm)}`],
+    stream: "stdout",
+  };
+};
+
 const run = (): Outcome => {
   const words = parseWords();
   if (words === undefined) return USAGE_ERROR;
 
   const root = process.cwd();
+  if (words.command === "publish") return runPublish(root);
   const answer = new SetUpProjectHandler(
     new NodeProject(root),
     new GitCliRepository(root),
     new PnpmNpmRegistry(root),
   ).execute({
-    ...words,
+    target: words.target,
+    after: words.after,
     templates: readOwnTemplates(),
     versions: readOwnVersions(),
-    interactive: process.stdin.isTTY === true && process.stdout.isTTY === true,
+    interactive: isInTerminal(),
   });
   if (answer._tag === "Refused")
     return { code: 1, lines: [answer.error.message], stream: "stderr" };

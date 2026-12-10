@@ -207,7 +207,10 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
           },
         }),
       ],
-      [PACKAGE_JSON_PATH, addReleaseSetup(projectPackageJson, versions, prepare, movedTo)],
+      [
+        PACKAGE_JSON_PATH,
+        addReleaseSetup(projectPackageJson, versions, prepare, movedTo, releaseTarget === "npm"),
+      ],
       ...this.getFormatterIgnores(packageJson),
       ...hookFiles,
       ...workflows

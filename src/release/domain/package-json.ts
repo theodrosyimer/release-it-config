@@ -6,6 +6,7 @@
 import { z } from "zod";
 
 import { NPM_REGISTRY_URL, type ReleaseTarget } from "#/release/contracts/release-targets";
+import { COMMAND_LINE } from "#/release/contracts/command-line";
 import { SHARED_CONFIGURATION } from "#/release/contracts/shared-configuration";
 
 const dependenciesSchema = z.record(z.string(), z.string()).optional();
@@ -120,15 +121,18 @@ export const addReleaseSetup = (
   versions: ReleaseVersions,
   prepare: string | undefined,
   packageManager: string | undefined,
+  publishesToNpm: boolean,
 ): string => {
+  const scripts = COMMAND_LINE.packageScripts;
   const updated = {
     ...raw,
     ...(packageManager !== undefined && { packageManager }),
     scripts: {
       ...fields.scripts,
       ...(prepare !== undefined && { prepare }),
-      release: "release-it",
-      "release:dry": "release-it --dry-run",
+      release: scripts.release.command,
+      "release:dry": scripts["release:dry"].command,
+      ...(publishesToNpm && { "release:first-publish": scripts["release:first-publish"].command }),
     },
     devDependencies: sortByKey({
       ...fields.devDependencies,

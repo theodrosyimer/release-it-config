@@ -138,18 +138,35 @@ describe("the command line", () => {
     const usage = {
       status: 2,
       stdout: "",
-      stderr: `usage: release-it-config setup ${COMMAND_LINE.commands.setup.arguments}\n`,
+      stderr: `usage: release-it-config setup ${COMMAND_LINE.commands.setup.arguments} | publish\n`,
     };
     const scratch = createScratch({ "package.json": createPackageJsonFixture() });
 
     expect([
       run(scratch, []),
-      run(scratch, ["publish"]),
+      run(scratch, ["deploy"]),
       run(scratch, ["setup", "--force"]),
       run(scratch, ["setup", "extra"]),
       run(scratch, ["setup", "--target", "pypi"]),
       run(scratch, ["setup", "--target"]),
-    ]).toEqual([usage, usage, usage, usage, usage, usage]);
+      run(scratch, ["publish", "--target", "npm"]),
+      run(scratch, ["publish", "extra"]),
+    ]).toEqual([usage, usage, usage, usage, usage, usage, usage, usage]);
+  });
+
+  it("publish asks nothing of npm outside a terminal, and refuses where there is no package.json", () => {
+    const scratch = createScratch({ "package.json": createPackageJsonFixture() });
+    const empty = createScratch({});
+
+    expect([run(scratch, ["publish"]), run(empty, ["publish"])]).toEqual([
+      { status: 0, stdout: `npm: ${COMMAND_LINE.npmOutcomes.NotInTerminal}\n`, stderr: "" },
+      {
+        status: 1,
+        stdout: "",
+        stderr:
+          "no package.json: run `release-it-config publish` at the root of the package to publish\n",
+      },
+    ]);
   });
 
   it("takes --target and --after", () => {

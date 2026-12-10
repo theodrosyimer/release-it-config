@@ -42,6 +42,7 @@
     "prepare": "git config core.hooksPath .githooks",
     "release": "release-it",
     "release:dry": "release-it --dry-run",
+    "release:first-publish": "pnpm build && node dist/cli.js publish",
     "test": "vitest run",
     "ts:check": "node node_modules/ts7/bin/tsc --noEmit -p tsconfig.json"
   },
