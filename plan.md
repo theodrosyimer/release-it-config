@@ -70,12 +70,21 @@ The settings the script writes come from
 [docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md):
 
 - **Every project** gets the settings that page lists as shared by every live project.
-- **Its kind** adds the settings that differ: npm package, VS Code extension, or nothing
-  published. The script reads the kind from the project's `package.json` (`engines.vscode`,
-  `"private": true`, or neither) and never asks for it.
-- **release-it 21**, the latest stable (21.2.0 and `@release-it/conventional-changelog` 12.0.2 on
-  2026-12-10), as the owner's stack takes the latest stable version of each package; every live
-  project runs Node 26, inside their engines. It is the convergence `renovate-config`'s D-3 waits
+- **The release targets are the command line's features**, beside the GitHub release every
+  project makes (AGENTS.md): the npm public registry, the VS Code Marketplace, and the owner's
+  Verdaccio registry ([docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md),
+  "Where a release can go"). The script reads the target from the project's `package.json` and
+  asks only for what it cannot read: `engines.vscode` is the Marketplace, `"private": true` is no
+  target, `publishConfig.registry` naming the owner's registry is Verdaccio, anything else the
+  npm public registry. A flag overrides what it read.
+- **No `git.tagName`**: each project keeps the form its tags have, and a project with no tag gets
+  tags without `v`, release-it's default `${version}` (measured: the same page, "Which version a
+  release starts from").
+- **release-it 21**, the latest stable version the owner's install gate accepts, as the owner's
+  stack takes the latest stable version of each package (the gate refused 21.2.0 on 2026-12-10,
+  published three days before; 21.1.3 is the one before it), and
+  `@release-it/conventional-changelog` 12.0.2; every live project runs Node 26, inside their
+  engines. It is the convergence `renovate-config`'s D-3 waits
   for.
 - **The release workflow is this repository's, and the script writes it into every project**
   (owner, 2026-12-10: this repository is the source of truth; the templates leave the templates
@@ -100,33 +109,31 @@ The settings the script writes come from
   which bumps it, and `package.json` holds the latest tag's version when a project moves to the
   setup, or release-it computes the next version from what `package.json` says
   (`renovate-config`'s D-11: `pnpm release:dry` printed "currently at 1.0.1" once the plugin was
-  on).
+  on; measured again on 2026-12-10: `package.json` `0.0.0` under the tag `1.1.0` releases
+  `0.0.1`). The script refuses a project whose `package.json` version is not its latest tag's,
+  naming both.
+- **Verdaccio releases need a runner on the local network**: GitHub's runners cannot reach the
+  Mac's registry, and the owner's homelab runners do not exist yet (`verdaccio-setup`'s step 2);
+  npm's trusted publishing does not take self-hosted runners, so this target publishes with a
+  publisher's token.
 
 ## Step 4 in detail
 
-Found in the projects while the copies were assessed, each repaired when its project moves to the
+Found in the projects while the copies were assessed, repaired when its project moves to the
 setup:
 
-- **webcapt**: `release.yml` has no `if: github.event.workflow_run.conclusion == 'success'`, so it
-  releases after a failed CI run as well; its npm version check quotes `'$npm_version'`, so it
-  compares the literal text and checks nothing.
-- **claude-code-schemas**: `before:init` echoes `Verifying theme file exists...`, copied from
-  one-dark-pro-custom; it has no theme.
-- **oxc-config, eslint-config, webcapt**: the two settings that do nothing.
 - **The templates repository**: its three project templates still carry release-it 15 with
   `npx auto-changelog -p`; they point to this setup instead.
 
 ## Open before it is written
 
-1. **The form of a tag**: the npm packages tag `4.2.0` (release-it's default), the VS Code
-   extensions and `renovate-config` tag `v1.0.0`. One form for every project means renaming the
-   tags of one side, and what release-it computes against a project with no tag of the new form is
-   not measured. Recommended: each project keeps the form its tags already have, and a project
-   with no tag gets `v${version}`.
-2. **The `echo` hooks**: the shared copy's say "trusted publishing" and "provenance", which hold
-   only for an npm package, and in a run where release-it publishes nothing. Recommended: none in
-   the shared configuration; a kind keeps only a hook that does something (`git pull`, `pnpm
-   package`, `vsce publish`).
+1. **The hooks**: proposed, no `echo` hook and no `git pull`. release-it already prints each
+   step it takes (`npm version 1.1.1`, `git tag … 1.1.1`, `🏁 Done`), so an `echo` adds nothing,
+   and the shared copy's say "trusted publishing" and "provenance" in a run where release-it
+   publishes nothing. `git pull` in CI merges into the release commits the triggering CI run never
+   checked; without it, a `main` that moved makes release-it's push fail, and the next CI run
+   releases. What stays is a hook that does work for its target (`pnpm package`, `vsce publish`)
+   or the project's own check (`renovate-config`'s validator).
 
 ## The owner's rulings
 
