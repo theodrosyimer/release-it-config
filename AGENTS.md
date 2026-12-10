@@ -126,6 +126,13 @@ its files are the owner's, kept as they were moved.
   to report or to ask the owner about: wait in the background until `pnpm dlx` installs it, then
   go on. The tarball comes later than the metadata: once `npm view` listed `latest: 1.0.1`,
   `pnpm dlx` still answered `ERR_PNPM_TARBALL_HTTP_STATUS`, a 404 for the `.tgz`, the same delay.
+- **Every install goes through npq** (owner, 2026-12-10: "dont ever do that again", after an
+  agent ran `command pnpm install` in renovate-config): in this repository and in every project
+  the setup runs in, a dependency is installed with
+  `NPQ_PKG_MGR=pnpm npq-hero add -D <package>@<version> < /dev/null`, never with `command pnpm
+  install` or `command pnpm add`, which skip its audit. After the setup, that is release-it, its
+  changelog plugin and `@thyi/release-it-config` at the versions it wrote. `command pnpm` stays
+  for calls that install nothing.
 - **Dependency updates are Renovate's, never a session's** (owner, 2026-12-10: "dont bother
   with that it's the job of renovate!"), a security alert GitHub reports on a push included.
 - **CI installs with `pnpm ci`, never `pnpm install --frozen-lockfile`** (owner, 2026-12-10:
