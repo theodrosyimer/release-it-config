@@ -1,5 +1,5 @@
 {
-  "$schema": "https://unpkg.com/release-it@19/schema/release-it.json",
+  "$schema": "https://unpkg.com/release-it@21/schema/release-it.json",
   "git": {
     "requireBranch": "main",
     "commitMessage": "chore(release): release v${version}",
@@ -22,35 +22,54 @@
         "types": [
           {
             "type": "feat",
-            "section": "✨ Features"
+            "section": "✨ Features",
+            "effect": "bump"
           },
           {
             "type": "fix",
-            "section": "🐛 Bug Fixes"
-          },
-          {
-            "type": "chore",
-            "hidden": true
-          },
-          {
-            "type": "docs",
-            "section": "📚 Documentation"
-          },
-          {
-            "type": "style",
-            "section": "💎 Style Changes"
-          },
-          {
-            "type": "refactor",
-            "section": "♻️ Code Refactoring"
+            "section": "🐛 Bug Fixes",
+            "effect": "bump"
           },
           {
             "type": "perf",
-            "section": "⚡ Performance Improvements"
+            "section": "⚡ Performance Improvements",
+            "effect": "bump"
+          },
+          {
+            "type": "revert",
+            "section": "⏪ Reverts",
+            "effect": "bump"
+          },
+          {
+            "type": "docs",
+            "section": "📚 Documentation",
+            "effect": "changelog"
+          },
+          {
+            "type": "style",
+            "section": "💎 Style Changes",
+            "effect": "changelog"
+          },
+          {
+            "type": "refactor",
+            "section": "♻️ Code Refactoring",
+            "effect": "changelog"
+          },
+          {
+            "type": "chore",
+            "effect": "hidden"
           },
           {
             "type": "test",
-            "hidden": true
+            "effect": "hidden"
+          },
+          {
+            "type": "build",
+            "effect": "hidden"
+          },
+          {
+            "type": "ci",
+            "effect": "hidden"
           }
         ]
       }
