@@ -6,19 +6,6 @@
     "requireUpstream": false,
     "requireCleanWorkingDir": false
   },
-  "hooks": {
-    "before:init": [
-      "echo '🚀 Starting secure release process with trusted publishing...'",
-      "git pull"
-    ],
-    "after:bump": [
-      "echo '📦 Version bumped to ${version}, preparing for trusted publish...'"
-    ],
-    "after:release": [
-      "echo '🎉 Successfully released v${version} with provenance!'",
-      "echo '🔍 Verify provenance at: https://npmjs.com/package/${npm.name}'"
-    ]
-  },
   "github": {
     "release": true,
     "releaseName": "v${version}"
