@@ -30,6 +30,7 @@ const VERSIONS = {
   conventionalChangelog: "12.0.2",
   sharedConfiguration: "0.1.0",
   packageManager: "pnpm@12.11.2+sha512.abc",
+  nodeVersion: "v26.15.0",
 };
 
 const NPM_CI = createCiWorkflowFixture("NPM Package CI");
@@ -59,8 +60,9 @@ afterEach(() => {
   for (const scratch of scratches.splice(0)) scratch.remove();
 });
 
-const createScratch = (files: Record<string, string>): ScratchProject => {
-  const scratch = createScratchProjectFixture(files);
+/** A project with the files given, and an `.nvmrc` unless the files say otherwise. */
+const createScratch = (files: Record<string, string>, nvmrc = true): ScratchProject => {
+  const scratch = createScratchProjectFixture(nvmrc ? { ".nvmrc": "v26.14.0\n", ...files } : files);
   scratches.push(scratch);
   return scratch;
 };
@@ -560,6 +562,27 @@ describe(SLICE, () => {
           .replace("run: pnpm install --frozen-lockfile\n", "run: pnpm ci\n")
           .replace("run: pnpm i --frozen-lockfile\n", "run: pnpm ci\n"),
       );
+    });
+  });
+
+  describe("Scenario: A project with no .nvmrc", () => {
+    it("writes the setup's own Node version there", () => {
+      const scratch = createScratch({ "package.json": createPackageJsonFixture() }, false);
+
+      expect(setUp(scratch)).toMatchObject({
+        nodeVersion: "v26.15.0",
+        written: expect.arrayContaining([".nvmrc"]),
+      });
+      expect(scratch.project.readText(".nvmrc")).toBe("v26.15.0\n");
+    });
+  });
+
+  describe("Scenario: A project with its own .nvmrc", () => {
+    it("keeps it", () => {
+      const scratch = createScratch({ "package.json": createPackageJsonFixture() });
+
+      expect(setUp(scratch)).toMatchObject({ nodeVersion: undefined });
+      expect(scratch.project.readText(".nvmrc")).toBe("v26.14.0\n");
     });
   });
 

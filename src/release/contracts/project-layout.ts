@@ -53,6 +53,11 @@ export const PROJECT_LAYOUT = {
     path: "CHANGELOG.md",
     description: "The changelog release-it writes at each release.",
   },
+  nodeVersion: {
+    path: ".nvmrc",
+    description:
+      "The Node version the release workflow sets up (`node-version-file: .nvmrc`). A project without one gets the setup's own, the latest Node, which Renovate keeps current; one the project has is kept.",
+  },
   preCommitHook: {
     path: ".githooks/pre-commit",
     description:
@@ -82,5 +87,6 @@ export const WORKFLOWS_FOLDER_PATH = PROJECT_LAYOUT.workflowsFolder.path;
 export const OXFMT_CONFIGURATION_PATH = PROJECT_LAYOUT.oxfmtConfiguration.path;
 export const PRETTIER_IGNORE_PATH = PROJECT_LAYOUT.prettierIgnore.path;
 export const CHANGELOG_PATH = PROJECT_LAYOUT.changelog.path;
+export const NODE_VERSION_PATH = PROJECT_LAYOUT.nodeVersion.path;
 export const PRE_COMMIT_HOOK_PATH = PROJECT_LAYOUT.preCommitHook.path;
 export const OTHER_PRE_COMMIT_HOOK_PATHS = PROJECT_LAYOUT.otherPreCommitHooks.paths;

@@ -9,6 +9,7 @@ import type { Executable } from "#/core/executable";
 import {
   OTHER_PRE_COMMIT_HOOK_PATHS,
   OTHER_RELEASE_CONFIGURATION_PATHS,
+  NODE_VERSION_PATH,
   OXFMT_CONFIGURATION_PATH,
   PACKAGE_JSON_PATH,
   PRE_COMMIT_HOOK_PATH,
@@ -97,6 +98,8 @@ export type SetUpProjectAnswer =
       preCommitHook: PreCommitHookOutcome;
       /** The pnpm `packageManager` moved to; none when the project kept its own. */
       packageManager: string | undefined;
+      /** The Node version `.nvmrc` was written with; none when the project kept its own. */
+      nodeVersion: string | undefined;
       /**
        * What it did on npm, none for a target other than npm: done on the run that opts in, or
        * while npm does not hold the package, never again after.
@@ -182,6 +185,9 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
         ? getPrepareScript(packageJson.scripts?.["prepare"])
         : undefined;
 
+    const nodeVersion =
+      this.project.readText(NODE_VERSION_PATH) === undefined ? versions.nodeVersion : undefined;
+
     const releaseConfigurationText = this.project.readText(RELEASE_CONFIGURATION_PATH);
     const keptChecks = getProjectChecks(releaseConfigurationText);
     const files = new Map<string, string>([
@@ -211,6 +217,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
         PACKAGE_JSON_PATH,
         addReleaseSetup(projectPackageJson, versions, prepare, movedTo, releaseTarget === "npm"),
       ],
+      ...(nodeVersion === undefined ? [] : [[NODE_VERSION_PATH, `${nodeVersion}\n`] as const]),
       ...this.getFormatterIgnores(packageJson),
       ...hookFiles,
       ...workflows
@@ -246,6 +253,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
       keptChecks,
       preCommitHook,
       packageManager: movedTo,
+      nodeVersion,
       npm: npmPlan === undefined ? undefined : this.npmPublisher.trust(npmPlan, firstFailure),
     };
   }

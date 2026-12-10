@@ -47,6 +47,8 @@ export type ReleaseVersions = {
   conventionalChangelog: string;
   sharedConfiguration: string;
   packageManager: string;
+  /** The setup's own `.nvmrc`, the latest Node, which Renovate keeps current. */
+  nodeVersion: string;
 };
 
 const withoutTrailingSlash = (url: string): string => url.replace(/\/+$/, "");

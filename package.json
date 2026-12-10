@@ -11,6 +11,7 @@
   },
   "files": [
     "dist",
+    ".nvmrc",
     ".release-it.json",
     "targets",
     "templates/npm-registry"

@@ -20,6 +20,9 @@ import {
 
 const CLI = resolve(import.meta.dirname, "cli.ts");
 
+/** The Node version the command writes into a project without `.nvmrc`: this package's own. */
+const OWN_NODE_VERSION = readFileSync(resolve(import.meta.dirname, "../.nvmrc"), "utf8").trim();
+
 const OWN_PACKAGE = z
   .object({
     version: z.string(),
@@ -78,6 +81,8 @@ describe("the command line", () => {
         "wrote .release-it.json",
         "wrote .github/workflows/release.yml",
         "wrote package.json",
+        "wrote .nvmrc",
+        `${COMMAND_LINE.nodeVersionWritten}: ${OWN_NODE_VERSION}`,
         COMMAND_LINE.preCommitHook.NoCiChecks,
         `npm: ${COMMAND_LINE.npmOutcomes.NotInTerminal}`,
         ...byHand("npm"),

@@ -51,6 +51,7 @@ const readOwnVersions = (): ReleaseVersions => {
     conventionalChangelog: ownPackage.devDependencies["@release-it/conventional-changelog"],
     sharedConfiguration: ownPackage.version,
     packageManager: ownPackage.packageManager,
+    nodeVersion: readOwnFile(".nvmrc").trim(),
   };
 };
 
@@ -176,6 +177,9 @@ const run = (): Outcome => {
       ...(answer.packageManager === undefined
         ? []
         : [`${COMMAND_LINE.packageManagerMoved}: ${answer.packageManager}`]),
+      ...(answer.nodeVersion === undefined
+        ? []
+        : [`${COMMAND_LINE.nodeVersionWritten}: ${answer.nodeVersion}`]),
       describePreCommitHook(answer.preCommitHook),
       ...npm,
       "What to do by hand:",
