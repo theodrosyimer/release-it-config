@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.0](https://github.com/theodrosyimer/release-it-config/compare/0.1.1...0.2.0) (2026-12-10)
+
+### ✨ Features
+
+* release-it-config publish, run as pnpm release:first-publish ([3804e96](https://github.com/theodrosyimer/release-it-config/commit/3804e969e5fe9e56f23b4d33d9e3916582d4cfc5))
+
+### 📚 Documentation
+
+* the first publish is pnpm release:first-publish ([5f845f6](https://github.com/theodrosyimer/release-it-config/commit/5f845f6c521d801fc1d2060369cff2e423aba2da))
+
+### ♻️ Code Refactoring
+
+* the npm steps and the ports into src/release/domain/ ([0653872](https://github.com/theodrosyimer/release-it-config/commit/065387224b5f988439f2e917e531234a7e57e415))
+
 ## [0.1.1](https://github.com/theodrosyimer/release-it-config/compare/0.1.0...0.1.1) (2026-12-10)
 
 ### 🐛 Bug Fixes
