@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 2,
+  "taxonomies": {
+    "applicationSurfaces": ["web-ui", "public-web", "mobile-ui", "api", "background"],
+    "applicationComponents": [
+      "domain",
+      "application",
+      "presentation",
+      "infrastructure",
+      "persistence",
+      "integration"
+    ],
+    "nfrCategories": [
+      "performance",
+      "accessibility",
+      "security",
+      "scalability",
+      "observability",
+      "compliance",
+      "visual",
+      "responsive",
+      "seo"
+    ]
+  },
+  "sliceTypes": [
+    {
+      "id": "state-change",
+      "whenPolicy": "required",
+      "edgeCaseCategories": [
+        "broken-rule",
+        "state-variant",
+        "boundary",
+        "zero-one-many",
+        "before-at-after-deadline",
+        "actor-and-permission",
+        "duplicate-command",
+        "concurrent-commands",
+        "rule-combination",
+        "invalid-input",
+        "format-at-the-boundary"
+      ],
+      "allowedResultsByComplexity": {
+        "crud": ["entity", "error"],
+        "cqrs": ["events", "error"],
+        "cross-context": ["events", "error"]
+      }
+    },
+    {
+      "id": "state-view",
+      "whenPolicy": "forbidden",
+      "edgeCaseCategories": [
+        "empty-view",
+        "event-delivered-twice",
+        "update-before-creation",
+        "read-right-after-write"
+      ],
+      "allowedResultsByComplexity": {
+        "crud": ["view"],
+        "cqrs": ["view"],
+        "cross-context": ["view"]
+      }
+    },
+    {
+      "id": "automation",
+      "whenPolicy": "forbidden",
+      "edgeCaseCategories": ["trigger-sent-again", "events-out-of-order", "external-system-fails"],
+      "allowedResultsByComplexity": {
+        "crud": ["command"],
+        "cqrs": ["command"],
+        "cross-context": ["command"]
+      }
+    },
+    {
+      "id": "translation",
+      "whenPolicy": "forbidden",
+      "edgeCaseCategories": ["trigger-sent-again", "events-out-of-order", "external-system-fails"],
+      "allowedResultsByComplexity": {
+        "crud": ["command"],
+        "cqrs": ["command"],
+        "cross-context": ["command"]
+      }
+    }
+  ],
+  "complexities": [
+    {
+      "id": "crud",
+      "requiresCrossContextDependencies": false
+    },
+    {
+      "id": "cqrs",
+      "requiresCrossContextDependencies": false
+    },
+    {
+      "id": "cross-context",
+      "requiresCrossContextDependencies": true
+    }
+  ],
+  "prdConventions": {
+    "requiredProfiles": ["baseline"],
+    "profileSelectionRules": [
+      {
+        "id": "event-sourced-consistency-strategy",
+        "kind": "exactly-one-of-if-trigger-selected",
+        "triggerProfile": "event-sourced",
+        "candidateProfiles": [
+          "event-sourced-aggregate",
+          "event-sourced-dynamic-consistency-boundary",
+          "event-sourced-command-context-consistency"
+        ]
+      }
+    ]
+  },
+  "allowedRuleKinds": ["scenario-test", "result-assertion", "guarantee-test", "nfr-coverage"]
+}

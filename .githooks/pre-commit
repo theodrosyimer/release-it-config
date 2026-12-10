@@ -1,0 +1,10 @@
+#!/bin/sh
+# The checks validate.yml runs, before a commit rather than after a push: a
+# file oxfmt would change, or a type error or failing test of the setup
+# command, fails `validate` on main and skips the release.
+# Enabled by package.json's "prepare", which a fresh `pnpm install` or
+# `pnpm ci` runs; an install with nothing to do skips it, so an existing clone
+# runs `pnpm run prepare` once.
+set -e
+pnpm fmt:check
+exec pnpm check

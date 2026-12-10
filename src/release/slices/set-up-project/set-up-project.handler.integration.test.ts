@@ -1,0 +1,545 @@
+/**
+ * The setup's scenarios (src/release/prd.json), each in a scratch project on the real disk and
+ * with real git: its Given written as files, its When run through the handler.
+ */
+import { afterEach, describe, expect, it } from "vitest";
+import { parse } from "yaml";
+import { z } from "zod";
+
+import { GitCliRepository } from "#/release/infrastructure/git/git-cli-repository";
+import {
+  createCiWorkflowFixture,
+  createPackageJsonFixture,
+  createReleaseWorkflowTemplatesFixture,
+  createScratchProjectFixture,
+  type ScratchProject,
+} from "#/release/infrastructure/project/scratch-project.fixture";
+import {
+  SetUpProjectHandler,
+  type SetUpProjectInput,
+} from "#/release/slices/set-up-project/set-up-project.handler";
+
+const SLICE = "release-it-config/release/set-up-project";
+
+const VERSIONS = {
+  releaseIt: "21.1.3",
+  conventionalChangelog: "12.0.2",
+  sharedConfiguration: "0.1.0",
+};
+
+const NPM_CI = createCiWorkflowFixture("NPM Package CI");
+
+const stepSchema = z.looseObject({
+  name: z.string().optional(),
+  uses: z.string().optional(),
+  run: z.string().optional(),
+  env: z.record(z.string(), z.string()).optional(),
+  with: z.record(z.string(), z.unknown()).optional(),
+});
+
+const releaseWorkflowSchema = z.looseObject({
+  on: z.record(z.string(), z.unknown()),
+  jobs: z.object({
+    "release-and-publish": z.looseObject({
+      if: z.string().optional(),
+      permissions: z.record(z.string(), z.string()),
+      steps: z.array(stepSchema),
+    }),
+  }),
+});
+
+const scratches: ScratchProject[] = [];
+
+afterEach(() => {
+  for (const scratch of scratches.splice(0)) scratch.remove();
+});
+
+const createScratch = (files: Record<string, string>): ScratchProject => {
+  const scratch = createScratchProjectFixture(files);
+  scratches.push(scratch);
+  return scratch;
+};
+
+const setUp = (scratch: ScratchProject, input: Partial<SetUpProjectInput> = {}) =>
+  new SetUpProjectHandler(scratch.project, new GitCliRepository(scratch.root)).execute({
+    templates: createReleaseWorkflowTemplatesFixture(),
+    versions: VERSIONS,
+    ...input,
+  });
+
+const readWorkflow = (scratch: ScratchProject) => {
+  const workflow = releaseWorkflowSchema.parse(
+    parse(scratch.project.readText(".github/workflows/release.yml") ?? ""),
+  );
+  const job = workflow.jobs["release-and-publish"];
+  return { on: workflow.on, job, stepNames: job.steps.map((step) => step.name ?? step.uses) };
+};
+
+const readJson = (scratch: ScratchProject, path: string): unknown =>
+  JSON.parse(scratch.project.readText(path) ?? "null");
+
+const NPM_STEPS = [
+  "Upgrade to Latest NPM CLI",
+  "Verify NPM CLI for Trusted Publishing",
+  "Publish",
+  "Verify Provenance",
+];
+
+describe(SLICE, () => {
+  describe("Scenario: The owner sets up an npm package", () => {
+    it("extends the shared configuration, writes the release workflow after the CI workflow, and adds the release scripts and exact devDependencies", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({ scripts: { build: "tsc" } }),
+        ".github/workflows/main.yml": NPM_CI,
+      });
+      scratch.tag("v1.2.0");
+
+      const answer = setUp(scratch, { target: "npm" });
+
+      expect(answer).toEqual({
+        _tag: "SetUp",
+        target: "npm",
+        chainedAfter: "NPM Package CI",
+        written: [".release-it.json", ".github/workflows/release.yml", "package.json"],
+        keptChecks: [],
+      });
+      expect(readJson(scratch, ".release-it.json")).toEqual({
+        $schema: "https://unpkg.com/release-it@21/schema/release-it.json",
+        extends: "./node_modules/@thyi/release-it-config",
+        hooks: { "before:init": ["test -f node_modules/@thyi/release-it-config/.release-it.json"] },
+      });
+      const { on, job, stepNames } = readWorkflow(scratch);
+      expect(on).toEqual({
+        workflow_run: { workflows: ["NPM Package CI"], types: ["completed"], branches: ["main"] },
+      });
+      expect(job.if).toBe("github.event.workflow_run.conclusion == 'success'");
+      expect(job.permissions).toEqual({ contents: "write", "id-token": "write" });
+      expect(stepNames).toEqual(expect.arrayContaining(["Build Package", ...NPM_STEPS]));
+      expect(readJson(scratch, "package.json")).toEqual({
+        name: "@acme/tool",
+        version: "1.2.0",
+        scripts: { build: "tsc", release: "release-it", "release:dry": "release-it --dry-run" },
+        devDependencies: {
+          "@release-it/conventional-changelog": "12.0.2",
+          "@thyi/release-it-config": "0.1.0",
+          "release-it": "21.1.3",
+        },
+      });
+      expect(
+        Object.keys(z.record(z.string(), z.unknown()).parse(readJson(scratch, "package.json"))),
+      ).toEqual(["name", "version", "scripts", "devDependencies"]);
+    });
+
+    it("writes the owner's template unchanged but for the CI workflow's name", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({ scripts: { build: "tsc" } }),
+        ".github/workflows/validate.yml": createCiWorkflowFixture("validate"),
+      });
+
+      setUp(scratch, { target: "npm" });
+
+      expect(scratch.project.readText(".github/workflows/release.yml")).toBe(
+        createReleaseWorkflowTemplatesFixture().standard.replace(
+          '["NPM Package CI"]',
+          '["validate"]',
+        ),
+      );
+    });
+  });
+
+  describe("Scenario: A project with no CI workflow", () => {
+    it("runs the release on every push to main, with no condition on a CI run", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({ scripts: { build: "tsc" } }),
+      });
+
+      const answer = setUp(scratch);
+
+      expect(answer).toMatchObject({ _tag: "SetUp", chainedAfter: undefined });
+      const { on, job } = readWorkflow(scratch);
+      expect(on).toEqual({ push: { branches: ["main"] } });
+      expect(job.if).toBeUndefined();
+    });
+  });
+
+  describe("Scenario: A VS Code extension", () => {
+    it("extends the vscode-marketplace layer, and gives the release VSCE_PAT and no npm step", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({
+          engines: { vscode: "^1.110.0" },
+          scripts: { build: "tsc", package: "vsce package" },
+        }),
+        ".github/workflows/main.yml": NPM_CI,
+      });
+
+      const answer = setUp(scratch);
+
+      expect(answer).toMatchObject({ _tag: "SetUp", target: "vscode-marketplace" });
+      expect(readJson(scratch, ".release-it.json")).toMatchObject({
+        extends: "./node_modules/@thyi/release-it-config/targets/vscode-marketplace/",
+        hooks: {
+          "before:init": [
+            "test -f node_modules/@thyi/release-it-config/targets/vscode-marketplace/.release-it.json",
+          ],
+        },
+      });
+      const { job, stepNames } = readWorkflow(scratch);
+      expect(job.permissions).toEqual({ contents: "write" });
+      expect(stepNames).not.toEqual(expect.arrayContaining([NPM_STEPS[0]]));
+      for (const step of NPM_STEPS) expect(stepNames).not.toContain(step);
+      expect(job.steps.find((step) => step.name === "Release and Publish")?.env).toEqual({
+        GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}",
+        VSCE_PAT: "${{ secrets.VSCE_PAT }}",
+      });
+      expect(job.steps.find((step) => step.name === "Install Node.js")?.with).not.toHaveProperty(
+        "registry-url",
+      );
+    });
+  });
+
+  describe("Scenario: A private project", () => {
+    it("releases to GitHub alone: contents: write, no npm step", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({ private: true }),
+      });
+
+      const answer = setUp(scratch);
+
+      expect(answer).toMatchObject({ _tag: "SetUp", target: "github-release" });
+      const { job, stepNames } = readWorkflow(scratch);
+      expect(job.permissions).toEqual({ contents: "write" });
+      for (const step of NPM_STEPS) expect(stepNames).not.toContain(step);
+      expect(job.steps.find((step) => step.name === "Release and Publish")?.env).toEqual({
+        GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}",
+      });
+    });
+  });
+
+  describe("Scenario: A public package with no --target", () => {
+    it("publishes nothing: npm is opt-in, so the release is the GitHub release alone", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({ publishConfig: { access: "public" } }),
+      });
+
+      const answer = setUp(scratch);
+
+      expect(answer).toMatchObject({ _tag: "SetUp", target: "github-release" });
+      const { job, stepNames } = readWorkflow(scratch);
+      expect(job.permissions).toEqual({ contents: "write" });
+      for (const step of NPM_STEPS) expect(stepNames).not.toContain(step);
+    });
+  });
+
+  describe("Scenario: A project set up for npm before", () => {
+    it("keeps publishing to npm when run again with no --target", () => {
+      const scratch = createScratch({ "package.json": createPackageJsonFixture() });
+      setUp(scratch, { target: "npm" });
+
+      expect(setUp(scratch)).toMatchObject({ _tag: "SetUp", target: "npm", written: [] });
+    });
+  });
+
+  describe("Scenario: A project set up for npm before, set up again for the GitHub release", () => {
+    it("stops publishing to npm", () => {
+      const scratch = createScratch({ "package.json": createPackageJsonFixture() });
+      setUp(scratch, { target: "npm" });
+
+      expect(setUp(scratch, { target: "github-release" })).toMatchObject({
+        _tag: "SetUp",
+        target: "github-release",
+        written: [".github/workflows/release.yml"],
+      });
+      expect(readWorkflow(scratch).stepNames).not.toContain("Publish");
+    });
+  });
+
+  describe("Scenario: The target named on the command line", () => {
+    it("uses the target named, whatever package.json tells", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({ private: true }),
+      });
+
+      const answer = setUp(scratch, { target: "npm" });
+
+      expect(answer).toMatchObject({ _tag: "SetUp", target: "npm" });
+      const { job, stepNames } = readWorkflow(scratch);
+      expect(job.permissions).toEqual({ contents: "write", "id-token": "write" });
+      expect(stepNames).toContain("Publish");
+    });
+  });
+
+  describe("Scenario: A project that uses oxfmt", () => {
+    it("writes the Oxc template with its oxfmt check and without its oxlint step", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({ devDependencies: { oxfmt: "0.64.0" } }),
+      });
+
+      setUp(scratch);
+
+      const { stepNames } = readWorkflow(scratch);
+      expect(stepNames).toContain("Check formatting (oxfmt)");
+      expect(stepNames).not.toContain("Lint and typecheck (oxlint, replaces `tsc --noEmit`)");
+    });
+  });
+
+  describe("Scenario: A project with no build script", () => {
+    it("writes no Build Package step", () => {
+      const scratch = createScratch({ "package.json": createPackageJsonFixture() });
+
+      setUp(scratch);
+
+      expect(readWorkflow(scratch).stepNames).not.toContain("Build Package");
+    });
+  });
+
+  describe("Scenario: The project pins newer action digests", () => {
+    it("uses the project's digest and comment for an action it pins", () => {
+      const digest = "3d3c42e5aac5ba805825da76410c181273ba90b1";
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture(),
+        ".github/workflows/main.yml": createCiWorkflowFixture(
+          "NPM Package CI",
+          `      - uses: actions/checkout@${digest} # v7.0.1\n`,
+        ),
+      });
+
+      setUp(scratch);
+
+      const text = scratch.project.readText(".github/workflows/release.yml") ?? "";
+      expect(text).toContain(`uses: actions/checkout@${digest} # v7.0.1`);
+      expect(text).not.toContain("actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd");
+    });
+  });
+
+  describe("Scenario: A release configuration with the project's own check", () => {
+    it("keeps the project's check after the guard hook, and drops the echo and git pull", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({ private: true }),
+        ".release-it.json": `${JSON.stringify({
+          hooks: {
+            "before:init": [
+              "echo 'Starting'",
+              "git pull",
+              "pnpm exec renovate-config-validator --strict default.json",
+            ],
+          },
+        })}\n`,
+      });
+
+      const answer = setUp(scratch);
+
+      expect(answer).toMatchObject({
+        _tag: "SetUp",
+        keptChecks: ["pnpm exec renovate-config-validator --strict default.json"],
+      });
+      expect(readJson(scratch, ".release-it.json")).toMatchObject({
+        hooks: {
+          "before:init": [
+            "test -f node_modules/@thyi/release-it-config/.release-it.json",
+            "pnpm exec renovate-config-validator --strict default.json",
+          ],
+        },
+      });
+    });
+  });
+
+  describe("Scenario: A project that uses Prettier", () => {
+    it("writes .prettierignore holding CHANGELOG.md", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({ devDependencies: { prettier: "3.6.2" } }),
+      });
+
+      const answer = setUp(scratch);
+
+      expect(answer).toMatchObject({ written: expect.arrayContaining([".prettierignore"]) });
+      expect(scratch.project.readText(".prettierignore")).toBe("CHANGELOG.md\n");
+    });
+  });
+
+  describe("Scenario: A project with an oxfmt configuration", () => {
+    it("keeps its ignorePatterns and adds CHANGELOG.md", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture(),
+        ".oxfmtrc.json": `${JSON.stringify({ ignorePatterns: ["dist"] })}\n`,
+      });
+
+      setUp(scratch);
+
+      expect(readJson(scratch, ".oxfmtrc.json")).toEqual({
+        ignorePatterns: ["dist", "CHANGELOG.md"],
+      });
+    });
+  });
+
+  describe("Scenario: A project already set up", () => {
+    it("writes nothing the second time", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({ devDependencies: { prettier: "3.6.2" } }),
+        ".github/workflows/main.yml": NPM_CI,
+        ".oxfmtrc.json": `${JSON.stringify({ ignorePatterns: ["dist"] })}\n`,
+      });
+      setUp(scratch);
+
+      expect(setUp(scratch)).toMatchObject({ _tag: "SetUp", written: [] });
+    });
+  });
+
+  describe("Scenario: A package.json at its latest tag's version", () => {
+    it("sets the project up", () => {
+      const scratch = createScratch({ "package.json": createPackageJsonFixture() });
+      scratch.tag("1.2.0");
+
+      expect(setUp(scratch)).toMatchObject({ _tag: "SetUp" });
+    });
+  });
+
+  describe("Scenario: A package.json behind its latest tag", () => {
+    it("refuses, writing nothing", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({ version: "0.0.0" }),
+      });
+      scratch.tag("v1.2.0");
+
+      expect(setUp(scratch)).toMatchObject({
+        _tag: "Refused",
+        error: { _tag: "VersionBehindTagError" },
+      });
+      expect(scratch.project.readText(".release-it.json")).toBeUndefined();
+    });
+  });
+
+  describe("Scenario: No package.json", () => {
+    it("refuses", () => {
+      const scratch = createScratch({});
+
+      expect(setUp(scratch)).toMatchObject({
+        _tag: "Refused",
+        error: { _tag: "NoPackageJsonError" },
+      });
+    });
+  });
+
+  describe("Scenario: A release-it key in package.json", () => {
+    it("refuses, writing nothing", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({ "release-it": { git: {} } }),
+      });
+
+      expect(setUp(scratch)).toMatchObject({
+        _tag: "Refused",
+        error: { _tag: "OtherReleaseConfigurationError" },
+      });
+      expect(scratch.project.readText(".release-it.json")).toBeUndefined();
+    });
+  });
+
+  describe("Scenario: Another release-it configuration file", () => {
+    it("refuses, naming the file", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture(),
+        ".release-it.yaml": "git:\n  requireBranch: main\n",
+      });
+
+      expect(setUp(scratch)).toMatchObject({
+        _tag: "Refused",
+        error: {
+          _tag: "OtherReleaseConfigurationError",
+          message: expect.stringMatching(/^\.release-it\.yaml /),
+        },
+      });
+    });
+  });
+
+  describe("Scenario: The Verdaccio target", () => {
+    it("refuses: no runner reaches the owner's registry yet", () => {
+      const scratch = createScratch({ "package.json": createPackageJsonFixture() });
+
+      expect(setUp(scratch, { target: "verdaccio" })).toMatchObject({
+        _tag: "Refused",
+        error: { _tag: "VerdaccioTargetError" },
+      });
+    });
+  });
+
+  describe("Scenario: The npm target and another registry", () => {
+    it("refuses, naming the registry", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({
+          publishConfig: { registry: "https://npm.example.com" },
+        }),
+      });
+
+      expect(setUp(scratch, { target: "npm" })).toMatchObject({
+        _tag: "Refused",
+        error: {
+          _tag: "OtherRegistryError",
+          message: expect.stringContaining("https://npm.example.com"),
+        },
+      });
+    });
+  });
+
+  describe("Scenario: A VS Code extension with no package script", () => {
+    it("refuses", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({ engines: { vscode: "^1.110.0" } }),
+      });
+
+      expect(setUp(scratch)).toMatchObject({
+        _tag: "Refused",
+        error: { _tag: "MissingPackageScriptError" },
+      });
+    });
+  });
+
+  describe("Scenario: Several CI workflows and no --after", () => {
+    it("refuses, naming them", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture(),
+        ".github/workflows/lint.yml": createCiWorkflowFixture("lint"),
+        ".github/workflows/test.yml": createCiWorkflowFixture("test"),
+      });
+
+      expect(setUp(scratch)).toMatchObject({
+        _tag: "Refused",
+        error: {
+          _tag: "SeveralCiWorkflowsError",
+          message: expect.stringContaining("(lint, test)"),
+        },
+      });
+    });
+  });
+
+  describe("Scenario: Several CI workflows and an --after", () => {
+    it("runs the release after the workflow named", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture(),
+        ".github/workflows/lint.yml": createCiWorkflowFixture("lint"),
+        ".github/workflows/test.yml": createCiWorkflowFixture("test"),
+      });
+
+      expect(setUp(scratch, { after: "test" })).toMatchObject({
+        _tag: "SetUp",
+        chainedAfter: "test",
+      });
+      expect(readWorkflow(scratch).on).toMatchObject({ workflow_run: { workflows: ["test"] } });
+    });
+  });
+
+  describe("Scenario: An --after that names no workflow", () => {
+    it("refuses, naming the project's workflows", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture(),
+        ".github/workflows/main.yml": NPM_CI,
+      });
+
+      expect(setUp(scratch, { after: "deploy" })).toMatchObject({
+        _tag: "Refused",
+        error: {
+          _tag: "UnknownCiWorkflowError",
+          message: expect.stringContaining("NPM Package CI"),
+        },
+      });
+    });
+  });
+});

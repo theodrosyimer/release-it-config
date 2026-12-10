@@ -1,0 +1,126 @@
+/**
+ * The project's release workflow: the owner's template, never one written anew (AGENTS.md). The
+ * setup changes only what the project makes it change: the CI workflow it runs after (or every
+ * push to main when there is none), the action digests the project already pins, the steps of a
+ * tool the project does not have, and, for a target other than npm, every npm step and the
+ * `id-token: write` permission only npm's trusted publishing uses.
+ */
+import { isMap, isScalar, isSeq, parseDocument, Scalar, type Document, type YAMLMap } from "yaml";
+
+import type { ReleaseTarget } from "#/release/contracts/release-targets";
+import { usePins } from "#/release/slices/set-up-project/project-workflows";
+
+/** The owner's two release workflows (templates/npm-registry/): the second re-runs Oxc's checks first. */
+export type ReleaseWorkflowTemplates = { standard: string; oxc: string };
+
+export type ReleaseWorkflowOptions = {
+  templates: ReleaseWorkflowTemplates;
+  target: ReleaseTarget;
+  /** The CI workflow the release runs after; none runs it on every push to main. */
+  ciWorkflowName: string | undefined;
+  actionPins: ReadonlyMap<string, string>;
+  hasBuildScript: boolean;
+  tools: { oxfmt: boolean; oxlint: boolean };
+};
+
+const JOB = "release-and-publish";
+
+const STEP = {
+  installNode: "Install Node.js",
+  upgradeNpm: "Upgrade to Latest NPM CLI",
+  verifyNpm: "Verify NPM CLI for Trusted Publishing",
+  build: "Build Package",
+  oxfmt: "Check formatting (oxfmt)",
+  oxlint: "Lint and typecheck (oxlint, replaces `tsc --noEmit`)",
+  release: "Release and Publish",
+  publish: "Publish",
+  verifyProvenance: "Verify Provenance",
+} as const;
+
+const NON_NPM_PERMISSIONS_COMMENT =
+  " ✅ Only the permissions the release uses: its commit, its tag and its GitHub release";
+
+/** A map the template must hold; the template is this package's own, so a missing one is a bug. */
+const getMap = (node: unknown, place: string): YAMLMap => {
+  if (isMap(node)) return node;
+  throw new Error(`the release workflow template has no ${place}`);
+};
+
+const getJob = (document: Document): YAMLMap =>
+  getMap(getMap(document.get("jobs"), "jobs").get(JOB), `job ${JOB}`);
+
+const getSteps = (job: YAMLMap) => {
+  const steps = job.get("steps");
+  if (isSeq(steps)) return steps;
+  throw new Error(`the release workflow template's job ${JOB} has no steps`);
+};
+
+const findStep = (job: YAMLMap, name: string): YAMLMap =>
+  getMap(
+    getSteps(job).items.find((step) => isMap(step) && step.get("name") === name),
+    `step ${name}`,
+  );
+
+const removeSteps = (job: YAMLMap, names: string[]): void => {
+  const steps = getSteps(job);
+  steps.items = steps.items.filter(
+    (step) => !(isMap(step) && names.includes(String(step.get("name")))),
+  );
+};
+
+const chainAfter = (document: Document, job: YAMLMap, ciWorkflowName: string | undefined): void => {
+  if (ciWorkflowName === undefined) {
+    document.set("on", document.createNode({ push: { branches: ["main"] } }));
+    job.delete("if");
+    return;
+  }
+  const name = new Scalar(ciWorkflowName);
+  name.type = Scalar.QUOTE_DOUBLE;
+  const workflows = getMap(
+    getMap(document.get("on"), "on").get("workflow_run"),
+    "workflow_run",
+  ).get("workflows");
+  if (!isSeq(workflows))
+    throw new Error("the release workflow template's workflow_run names no workflows");
+  workflows.items = [name];
+};
+
+const removeNpm = (job: YAMLMap): void => {
+  const permissionsPair = job.items.find(
+    (pair) => isScalar(pair.key) && pair.key.value === "permissions",
+  );
+  if (permissionsPair !== undefined && isScalar(permissionsPair.key))
+    permissionsPair.key.commentBefore = NON_NPM_PERMISSIONS_COMMENT;
+  getMap(job.get("permissions"), "permissions").delete("id-token");
+  getMap(findStep(job, STEP.installNode).get("with"), `${STEP.installNode}'s with`).delete(
+    "registry-url",
+  );
+  removeSteps(job, [STEP.upgradeNpm, STEP.verifyNpm, STEP.publish, STEP.verifyProvenance]);
+};
+
+const giveVsceToken = (document: Document, job: YAMLMap): void => {
+  const environment = getMap(findStep(job, STEP.release).get("env"), `${STEP.release}'s env`);
+  environment.set("VSCE_PAT", document.createNode("${{ secrets.VSCE_PAT }}"));
+};
+
+export const createReleaseWorkflow = ({
+  templates,
+  target,
+  ciWorkflowName,
+  actionPins,
+  hasBuildScript,
+  tools,
+}: ReleaseWorkflowOptions): string => {
+  const usesOxc = tools.oxfmt || tools.oxlint;
+  const document = parseDocument(usePins(usesOxc ? templates.oxc : templates.standard, actionPins));
+  const job = getJob(document);
+
+  chainAfter(document, job, ciWorkflowName);
+  if (usesOxc && !tools.oxfmt) removeSteps(job, [STEP.oxfmt]);
+  if (usesOxc && !tools.oxlint) removeSteps(job, [STEP.oxlint]);
+  if (!hasBuildScript) removeSteps(job, [STEP.build]);
+  if (target !== "npm") removeNpm(job);
+  if (target === "vscode-marketplace") giveVsceToken(document, job);
+
+  return document.toString({ lineWidth: 0, flowCollectionPadding: false });
+};

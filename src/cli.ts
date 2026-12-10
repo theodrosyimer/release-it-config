@@ -1,0 +1,127 @@
+#!/usr/bin/env node
+/**
+ * The command line, run at the project's root: the folder it runs in is the project. Its command,
+ * its options, its output and its exit codes are `COMMAND_LINE` (`release/contracts/command-line.ts`),
+ * which the contract records: written once, there. The versions it writes are its own package's:
+ * its version, and the release-it and changelog plugin it releases itself with.
+ */
+import { readFileSync } from "node:fs";
+import { parseArgs } from "node:util";
+
+import { z } from "zod";
+
+import { COMMAND_LINE } from "#/release/contracts/command-line";
+import { RELEASE_TARGET_NAMES, type ReleaseTarget } from "#/release/contracts/release-targets";
+import { GitCliRepository } from "#/release/infrastructure/git/git-cli-repository";
+import { NodeProject } from "#/release/infrastructure/project/node-project";
+import type { ReleaseVersions } from "#/release/slices/set-up-project/package-json";
+import type { ReleaseWorkflowTemplates } from "#/release/slices/set-up-project/release-workflow";
+import { SetUpProjectHandler } from "#/release/slices/set-up-project/set-up-project.handler";
+
+const USAGE = `usage: ${COMMAND_LINE.program} ${Object.keys(COMMAND_LINE.commands).join(" | ")} ${COMMAND_LINE.commands.setup.arguments}`;
+
+/** What the command prints, where, and the code it exits with. */
+type Outcome = { code: number; lines: string[]; stream: "stdout" | "stderr" };
+
+const USAGE_ERROR = { code: 2, lines: [USAGE], stream: "stderr" } as const satisfies Outcome;
+
+/** This package's own files: `src/cli.ts` and `dist/cli.js` both sit one folder below its root. */
+const readOwnFile = (path: string): string =>
+  readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+const ownPackageSchema = z.object({
+  version: z.string().regex(/^\d+\.\d+\.\d+$/),
+  devDependencies: z.object({
+    "release-it": z.string(),
+    "@release-it/conventional-changelog": z.string(),
+  }),
+});
+
+const readOwnVersions = (): ReleaseVersions => {
+  const ownPackage = ownPackageSchema.parse(JSON.parse(readOwnFile("package.json")));
+  return {
+    releaseIt: ownPackage.devDependencies["release-it"],
+    conventionalChangelog: ownPackage.devDependencies["@release-it/conventional-changelog"],
+    sharedConfiguration: ownPackage.version,
+  };
+};
+
+const readOwnTemplates = (): ReleaseWorkflowTemplates => ({
+  standard: readOwnFile("templates/npm-registry/pnpm11+/release.yml"),
+  oxc: readOwnFile("templates/npm-registry/pnpm11+-oxc/release.yml"),
+});
+
+const targetSchema = z.enum(RELEASE_TARGET_NAMES);
+
+/** The words given, or none when they are not the setup command's. */
+const parseWords = ():
+  | { target: ReleaseTarget | undefined; after: string | undefined }
+  | undefined => {
+  const parsed = (() => {
+    try {
+      return parseArgs({
+        allowPositionals: true,
+        options: { target: { type: "string" }, after: { type: "string" } },
+      });
+    } catch {
+      return undefined;
+    }
+  })();
+  if (parsed === undefined) return undefined;
+  const [command, ...extra] = parsed.positionals;
+  if (command !== "setup" || extra.length > 0) return undefined;
+  const target = targetSchema.optional().safeParse(parsed.values.target);
+  if (!target.success) return undefined;
+  if (parsed.values.after !== undefined && parsed.values.after.length === 0) return undefined;
+  return { target: target.data, after: parsed.values.after };
+};
+
+const run = (): Outcome => {
+  const words = parseWords();
+  if (words === undefined) return USAGE_ERROR;
+
+  const root = process.cwd();
+  const answer = new SetUpProjectHandler(new NodeProject(root), new GitCliRepository(root)).execute(
+    {
+      ...words,
+      templates: readOwnTemplates(),
+      versions: readOwnVersions(),
+    },
+  );
+  if (answer._tag === "Refused")
+    return { code: 1, lines: [answer.error.message], stream: "stderr" };
+
+  const chained =
+    answer.chainedAfter === undefined
+      ? "the release runs on every push to main: the project has no CI workflow"
+      : `the release runs after the CI workflow "${answer.chainedAfter}" passes on main`;
+  const written =
+    answer.written.length > 0
+      ? answer.written.map((path) => `wrote ${path}`)
+      : ["wrote nothing: the project is already set up"];
+  const kept = answer.keptChecks.map(
+    (check) => `kept the project's check before a release: ${check}`,
+  );
+  const byHand = [
+    COMMAND_LINE.byHand.install,
+    COMMAND_LINE.byHandForTarget[answer.target],
+    COMMAND_LINE.byHand.commit,
+  ].map((step) => `- ${step}`);
+  return {
+    code: 0,
+    lines: [
+      `release target: ${answer.target}`,
+      chained,
+      ...written,
+      ...kept,
+      "What to do by hand:",
+      ...byHand,
+    ],
+    stream: "stdout",
+  };
+};
+
+// The exit code is set, never forced with process.exit, so the output is written whole first.
+const { code, lines, stream } = run();
+process[stream].write(lines.map((line) => `${line}\n`).join(""));
+process.exitCode = code;

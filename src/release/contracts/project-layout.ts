@@ -1,0 +1,65 @@
+/**
+ * Where the setup reads and writes in a project, each path from the project's root. The command
+ * reads them from here, and the contract records them, so the contract reference and the program
+ * cannot say different things.
+ */
+export const PROJECT_LAYOUT = {
+  releaseConfiguration: {
+    path: ".release-it.json",
+    description:
+      "release-it's configuration, which the setup writes: it extends the shared configuration installed in node_modules, and keeps the project's own `before:init` checks.",
+  },
+  otherReleaseConfigurations: {
+    paths: [
+      ".release-it.js",
+      ".release-it.cjs",
+      ".release-it.mjs",
+      ".release-it.ts",
+      ".release-it.yaml",
+      ".release-it.yml",
+      ".release-it.toml",
+      ".release-it.json5",
+      ".release-it.jsonc",
+    ],
+    description:
+      "Every other file release-it reads its configuration from: one makes the setup refuse, since release-it would merge it with the one the setup writes.",
+  },
+  packageJson: {
+    path: "package.json",
+    description:
+      "Tells the release target, gains the `release` and `release:dry` scripts and release-it's development dependencies; a `release-it` key, which release-it would merge too, makes the setup refuse.",
+  },
+  releaseWorkflow: {
+    path: ".github/workflows/release.yml",
+    description:
+      "The release workflow, the owner's template for the target. It runs after the project's CI workflow, or on every push to main when the project has none.",
+  },
+  workflowsFolder: {
+    path: ".github/workflows",
+    description:
+      "Where the setup looks for the CI workflow the release runs after (one that runs on push and on pull requests), and for the action digests the project already pins.",
+  },
+  oxfmtConfiguration: {
+    path: ".oxfmtrc.json",
+    description:
+      "When the project holds it, CHANGELOG.md joins its `ignorePatterns`: release-it writes the changelog in a form the format check refuses.",
+  },
+  prettierIgnore: {
+    path: ".prettierignore",
+    description:
+      "In a project that uses Prettier, CHANGELOG.md joins it, for the same reason; the setup writes the file when it is absent.",
+  },
+  changelog: {
+    path: "CHANGELOG.md",
+    description: "The changelog release-it writes at each release.",
+  },
+} as const;
+
+export const RELEASE_CONFIGURATION_PATH = PROJECT_LAYOUT.releaseConfiguration.path;
+export const OTHER_RELEASE_CONFIGURATION_PATHS = PROJECT_LAYOUT.otherReleaseConfigurations.paths;
+export const PACKAGE_JSON_PATH = PROJECT_LAYOUT.packageJson.path;
+export const RELEASE_WORKFLOW_PATH = PROJECT_LAYOUT.releaseWorkflow.path;
+export const WORKFLOWS_FOLDER_PATH = PROJECT_LAYOUT.workflowsFolder.path;
+export const OXFMT_CONFIGURATION_PATH = PROJECT_LAYOUT.oxfmtConfiguration.path;
+export const PRETTIER_IGNORE_PATH = PROJECT_LAYOUT.prettierIgnore.path;
+export const CHANGELOG_PATH = PROJECT_LAYOUT.changelog.path;
