@@ -56,11 +56,13 @@ import {
   type ReleaseWorkflowTemplates,
 } from "#/release/slices/set-up-project/release-workflow";
 import type { RepositoryPort } from "#/release/domain/repository.port";
+import { getPublishedPackageNames, type WorkspacePort } from "#/release/domain/workspace.port";
 import {
   MissingPackageScriptError,
   NoCiWorkflowError,
   NoPackageJsonError,
   NoPackageNameError,
+  NothingToPublishError,
   OtherRegistryError,
   OtherPackageManagerError,
   OtherReleaseConfigurationError,
@@ -101,6 +103,8 @@ export type SetUpProjectAnswer =
       packageManager: string | undefined;
       /** The Node version `.nvmrc` was written with; none when the project kept its own. */
       nodeVersion: string | undefined;
+      /** In a monorepo opted in to npm, the workspace packages it publishes, at one version; else none. */
+      monorepoPackages: string[];
       /**
        * What it did on npm, none for a target other than npm: done on the run that opts in, or
        * while npm does not hold the package, never again after.
@@ -116,11 +120,15 @@ const refuse = (error: SetUpProjectError): Refusal => ({ _tag: "Refused", error 
 const isRefusal = <Value>(value: Value | Refusal): value is Refusal =>
   typeof value === "object" && value !== null && "_tag" in value && value._tag === "Refused";
 
-/** Whether the project's release workflow publishes to npm: the opt-in a first run with `--target npm` made. */
+/**
+ * Whether the project's release workflow publishes to npm, `pnpm publish` or, in a monorepo,
+ * `pnpm -r publish`: the opt-in a first run with `--target npm` made.
+ */
 const isPublishingToNpm = (workflows: ProjectWorkflow[]): boolean =>
   workflows.some(
     (workflow) =>
-      workflow.path === RELEASE_WORKFLOW_PATH && /^\s*run:\s*pnpm publish\b/m.test(workflow.text),
+      workflow.path === RELEASE_WORKFLOW_PATH &&
+      /^\s*run:\s*pnpm (?:-r )?publish\b/m.test(workflow.text),
   );
 
 const RELEASE_VERSION_PATTERN = /^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/;
@@ -128,11 +136,18 @@ const RELEASE_VERSION_PATTERN = /^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/;
 export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpProjectAnswer> {
   readonly project: ProjectPort;
   readonly repository: RepositoryPort;
+  readonly workspace: WorkspacePort;
   readonly npmPublisher: NpmPublisher;
 
-  constructor(project: ProjectPort, repository: RepositoryPort, npmRegistry: NpmRegistryPort) {
+  constructor(
+    project: ProjectPort,
+    repository: RepositoryPort,
+    npmRegistry: NpmRegistryPort,
+    workspace: WorkspacePort,
+  ) {
     this.project = project;
     this.repository = repository;
+    this.workspace = workspace;
     this.npmPublisher = new NpmPublisher(repository, npmRegistry);
   }
 
@@ -171,9 +186,16 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     const ciWorkflowName = this.findCiWorkflow(workflows, after);
     if (isRefusal(ciWorkflowName)) return ciWorkflowName;
 
+    // A monorepo publishes its workspace packages at one version, the root's (owner, 2026-12-10).
+    const monorepoPackages =
+      releaseTarget === "npm" ? getPublishedPackageNames(this.workspace.listPackages()) : [];
+    const isMonorepo = monorepoPackages.length > 0;
     const packageName = packageJson.name;
-    if (releaseTarget === "npm" && packageName === undefined)
+    if (releaseTarget === "npm" && !isMonorepo && packageJson.private === true)
+      return refuse(new NothingToPublishError());
+    if (releaseTarget === "npm" && !isMonorepo && packageName === undefined)
       return refuse(new NoPackageNameError());
+    const npmNames = isMonorepo ? monorepoPackages : packageName === undefined ? [] : [packageName];
 
     const ciWorkflow = workflows.find((workflow) => workflow.name === ciWorkflowName);
     const preCommitHook = this.planPreCommitHook(packageJson, ciWorkflow);
@@ -198,6 +220,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
           target: releaseTarget,
           releaseItMajor: versions.releaseIt.replace(/\..*$/, ""),
           projectChecks: keptChecks,
+          isMonorepo,
         }),
       ],
       [
@@ -208,6 +231,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
           ciWorkflowName,
           actionPins: getActionPins(workflows),
           hasBuildScript: hasScript(packageJson, "build"),
+          isMonorepo,
           tools: {
             oxfmt: hasDependency(packageJson, "oxfmt"),
             oxlint: hasDependency(packageJson, "oxlint"),
@@ -227,10 +251,9 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     ]);
 
     const npmPlan =
-      releaseTarget === "npm" && packageName !== undefined
+      releaseTarget === "npm"
         ? this.npmPublisher.plan(
-            packageName,
-            packageJson.version ?? "",
+            { names: npmNames, version: packageJson.version ?? "", isMonorepo },
             isPublishingToNpm(workflows),
             interactive,
           )
@@ -238,7 +261,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     const firstFailure =
       npmPlan === undefined
         ? undefined
-        : this.npmPublisher.signInAndPublish(npmPlan, hasScript(packageJson, "build"));
+        : this.npmPublisher.signInAndPublish(npmPlan, hasScript(packageJson, "build"), isMonorepo);
 
     const written = [...files].flatMap(([path, text]) => {
       if (this.project.readText(path) === text) return [];
@@ -255,6 +278,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
       preCommitHook,
       packageManager: movedTo,
       nodeVersion,
+      monorepoPackages,
       npm: npmPlan === undefined ? undefined : this.npmPublisher.trust(npmPlan, firstFailure),
     };
   }

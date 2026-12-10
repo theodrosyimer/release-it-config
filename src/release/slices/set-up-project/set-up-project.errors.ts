@@ -66,6 +66,12 @@ export class NoCiWorkflowError {
     "a CI workflow is required to add release-it to a project: the release runs only after the project's CI workflow passes on main, and no workflow in .github/workflows runs on push and on pull requests; add one, then run the setup again";
 }
 
+export class NothingToPublishError {
+  readonly _tag = "NothingToPublishError";
+  readonly message =
+    "the npm target publishes nothing here: package.json is private, and no workspace package is public; make the package, or one workspace package, public, or choose another target";
+}
+
 export class SeveralCiWorkflowsError {
   readonly _tag = "SeveralCiWorkflowsError";
   readonly message: string;
@@ -95,5 +101,6 @@ export type SetUpProjectError =
   | MissingPackageScriptError
   | VersionBehindTagError
   | NoCiWorkflowError
+  | NothingToPublishError
   | SeveralCiWorkflowsError
   | UnknownCiWorkflowError;

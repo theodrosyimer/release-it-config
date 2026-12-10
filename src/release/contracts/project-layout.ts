@@ -53,6 +53,11 @@ export const PROJECT_LAYOUT = {
     path: "CHANGELOG.md",
     description: "The changelog release-it writes at each release.",
   },
+  workspace: {
+    path: "pnpm-workspace.yaml",
+    description:
+      "A monorepo: its `packages` patterns name the workspace packages. Opted in to npm, the ones that are not private publish at the root's one version; all private, the repository makes one GitHub release.",
+  },
   nodeVersion: {
     path: ".nvmrc",
     description:

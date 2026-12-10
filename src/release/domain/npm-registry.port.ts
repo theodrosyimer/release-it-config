@@ -13,6 +13,8 @@ export interface NpmRegistryPort {
   build(): boolean;
   /** Publishes the project as it is, `pnpm publish --access public`; whether it succeeded. */
   publish(): boolean;
+  /** Publishes every package of the workspace that is not private, `pnpm -r publish --access public`. */
+  publishWorkspace(): boolean;
   /** Adds the release workflow as the package's trusted publisher; whether it succeeded. */
   trust(name: string, repository: string, workflowFile: string): boolean;
   /** The versions npm lists for the package, none when it holds no such package. */

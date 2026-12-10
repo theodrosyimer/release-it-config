@@ -26,6 +26,11 @@ export class NpmRegistryFake implements NpmRegistryPort {
     return this.buildToReturn;
   }
 
+  publishWorkspace(): boolean {
+    this.calls.push("publishWorkspace");
+    return this.publishToReturn;
+  }
+
   publish(): boolean {
     this.calls.push("publish");
     return this.publishToReturn;

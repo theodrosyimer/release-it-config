@@ -64,6 +64,19 @@ export const createScratchProjectFixture = (files: Record<string, string>): Scra
 export const createPackageJsonFixture = (fields: Record<string, unknown> = {}): string =>
   `${JSON.stringify({ name: "@acme/tool", version: "1.2.0", packageManager: "pnpm@12.11.2", ...fields }, null, 2)}\n`;
 
+/**
+ * A pnpm monorepo's files: a private root at 1.2.0, two public packages (`@acme/core`,
+ * `@acme/hours`) and a private app (`@acme/web`); `publicPackages: false` makes every package
+ * private.
+ */
+export const createMonorepoFilesFixture = (publicPackages = true): Record<string, string> => ({
+  "pnpm-workspace.yaml": 'packages:\n  - "packages/*"\n  - "apps/*"\n',
+  "package.json": createPackageJsonFixture({ name: "acme", private: true }),
+  "packages/core/package.json": `${JSON.stringify({ name: "@acme/core", version: "1.2.0", private: !publicPackages })}\n`,
+  "packages/hours/package.json": `${JSON.stringify({ name: "@acme/hours", version: "1.2.0", private: !publicPackages })}\n`,
+  "apps/web/package.json": `${JSON.stringify({ name: "@acme/web", version: "1.2.0", private: true })}\n`,
+});
+
 /** A CI workflow that runs on push and on pull requests, with the name and the steps given. */
 export const createCiWorkflowFixture = (
   name: string,

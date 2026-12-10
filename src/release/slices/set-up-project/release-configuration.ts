@@ -34,17 +34,30 @@ export type ReleaseConfigurationOptions = {
   /** release-it's major version, which names the schema the file declares. */
   releaseItMajor: string;
   projectChecks: string[];
+  /**
+   * A monorepo publishing to npm: after release-it bumps the root, every workspace package takes
+   * the same version, which the release commit carries (measured with release-it 21.1.3 and pnpm
+   * 12.11.2 in a scratch workspace, 2026-12-10).
+   */
+  isMonorepo: boolean;
 };
+
+/** The hook that gives every workspace package the root's new version; `pnpm -r` leaves the root out. */
+export const MONOREPO_VERSION_HOOK = "pnpm -r exec npm pkg set version=${version}";
 
 export const createReleaseConfiguration = ({
   target,
   releaseItMajor,
   projectChecks,
+  isMonorepo,
 }: ReleaseConfigurationOptions): string => {
   const configuration = {
     $schema: `https://unpkg.com/release-it@${releaseItMajor}/schema/release-it.json`,
     extends: SHARED_CONFIGURATION.extendsPaths[target],
-    hooks: { "before:init": [getGuardHook(target), ...projectChecks] },
+    hooks: {
+      "before:init": [getGuardHook(target), ...projectChecks],
+      ...(isMonorepo && { "after:bump": [MONOREPO_VERSION_HOOK] }),
+    },
   };
   return `${JSON.stringify(configuration, null, 2)}\n`;
 };

@@ -180,7 +180,7 @@ describe("the command line", () => {
 
   it("takes --target and --after", () => {
     const scratch = createScratch({
-      "package.json": createPackageJsonFixture({ private: true }),
+      "package.json": createPackageJsonFixture(),
       ".github/workflows/lint.yml": createCiWorkflowFixture("lint"),
       ".github/workflows/test.yml": createCiWorkflowFixture("test"),
     });

@@ -14,6 +14,7 @@ import { COMMAND_LINE } from "#/release/contracts/command-line";
 import { RELEASE_TARGET_NAMES, type ReleaseTarget } from "#/release/contracts/release-targets";
 import { GitCliRepository } from "#/release/infrastructure/git/git-cli-repository";
 import { PnpmNpmRegistry } from "#/release/infrastructure/npm/pnpm-npm-registry";
+import { PnpmWorkspace } from "#/release/infrastructure/pnpm/pnpm-workspace";
 import { NodeProject } from "#/release/infrastructure/project/node-project";
 import type { ReleaseVersions } from "#/release/domain/package-json";
 import type { ReleaseWorkflowTemplates } from "#/release/slices/set-up-project/release-workflow";
@@ -104,13 +105,18 @@ const describeNpm = (npm: NpmOutcome): string => {
   if (npm._tag === "NotInTerminal") return words.NotInTerminal;
   if (npm._tag === "AlreadyOptedIn") return words.AlreadyOptedIn;
   if (npm._tag === "NoGitHubRepository") return words.NoGitHubRepository;
-  if (npm._tag === "NoReleaseYet") return `${npm.name}: ${words.NoReleaseYet}`;
-  if (npm._tag === "NotAtRelease") return `${npm.name}, ${npm.tag}: ${words.NotAtRelease}`;
+  if (npm._tag === "NoReleaseYet") return `${npm.packages.join(", ")}: ${words.NoReleaseYet}`;
+  if (npm._tag === "NotAtRelease")
+    return `${npm.packages.join(", ")}, ${npm.tag}: ${words.NotAtRelease}`;
   if (npm._tag === "Failed") return `${npm.step}: ${words.Failed}`;
+  const packages = npm.packages.join(", ");
   const published =
-    npm.published === undefined ? "" : `published ${npm.name}@${npm.published}, then `;
-  const removed = npm.removedPlaceholder ? `, then ${words.RemovedPlaceholder}` : "";
-  return `${published}${words.Trusted} (${npm.name}, ${npm.repository})${removed}`;
+    npm.published === undefined ? "" : `published ${packages} at ${npm.published}, then `;
+  const removed =
+    npm.removedPlaceholders.length > 0
+      ? `, then ${words.RemovedPlaceholder}: ${npm.removedPlaceholders.join(", ")}`
+      : "";
+  return `${published}${words.Trusted} (${packages}, ${npm.repository})${removed}`;
 };
 
 const isInTerminal = (): boolean => process.stdin.isTTY === true && process.stdout.isTTY === true;
@@ -120,6 +126,7 @@ const runPublish = (root: string): Outcome => {
     new NodeProject(root),
     new GitCliRepository(root),
     new PnpmNpmRegistry(root),
+    new PnpmWorkspace(root),
   ).execute({ interactive: isInTerminal() });
   if (answer._tag === "Refused")
     return { code: 1, lines: [answer.error.message], stream: "stderr" };
@@ -140,6 +147,7 @@ const run = (): Outcome => {
     new NodeProject(root),
     new GitCliRepository(root),
     new PnpmNpmRegistry(root),
+    new PnpmWorkspace(root),
   ).execute({
     target: words.target,
     after: words.after,
@@ -164,10 +172,15 @@ const run = (): Outcome => {
     COMMAND_LINE.byHand.commit,
   ].map((step) => `- ${step}`);
   const npm = answer.npm === undefined ? [] : [`npm: ${describeNpm(answer.npm)}`];
+  const monorepo =
+    answer.monorepoPackages.length > 0
+      ? [`${COMMAND_LINE.monorepoPublishes}: ${answer.monorepoPackages.join(", ")}`]
+      : [];
   return {
     code: answer.npm?._tag === "Failed" ? 3 : 0,
     lines: [
       `release target: ${answer.target}`,
+      ...monorepo,
       chained,
       ...written,
       ...kept,

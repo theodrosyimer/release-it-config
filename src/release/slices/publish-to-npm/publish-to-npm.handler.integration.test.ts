@@ -7,7 +7,9 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { GitCliRepository } from "#/release/infrastructure/git/git-cli-repository";
 import { NpmRegistryFake } from "#/release/infrastructure/npm/npm-registry.fake";
+import { PnpmWorkspace } from "#/release/infrastructure/pnpm/pnpm-workspace";
 import {
+  createMonorepoFilesFixture,
   createPackageJsonFixture,
   createScratchProjectFixture,
   type ScratchProject,
@@ -32,9 +34,12 @@ const createReleasedPackage = (fields: Record<string, unknown> = {}): ScratchPro
 };
 
 const publish = (scratch: ScratchProject, npmRegistry: NpmRegistryFake, interactive = true) =>
-  new PublishToNpmHandler(scratch.project, new GitCliRepository(scratch.root), npmRegistry).execute(
-    { interactive },
-  );
+  new PublishToNpmHandler(
+    scratch.project,
+    new GitCliRepository(scratch.root),
+    npmRegistry,
+    new PnpmWorkspace(scratch.root),
+  ).execute({ interactive });
 
 describe(SLICE, () => {
   describe("Scenario: The owner publishes a new package's release", () => {
@@ -49,10 +54,10 @@ describe(SLICE, () => {
         _tag: "Done",
         npm: {
           _tag: "Trusted",
-          name: "@acme/tool",
+          packages: ["@acme/tool"],
           repository: "acme/tool",
           published: "1.2.0",
-          removedPlaceholder: false,
+          removedPlaceholders: [],
         },
       });
       expect(npmRegistry.calls).toEqual([
@@ -93,7 +98,7 @@ describe(SLICE, () => {
       npmRegistry.versionsToReturn = ["0.0.0-stage", "1.2.0"];
 
       expect(publish(scratch, npmRegistry)).toMatchObject({
-        npm: { _tag: "Trusted", removedPlaceholder: true },
+        npm: { _tag: "Trusted", removedPlaceholders: ["@acme/tool"] },
       });
       expect(npmRegistry.calls).toEqual([
         "isPublished @acme/tool",
@@ -117,6 +122,30 @@ describe(SLICE, () => {
         _tag: "Done",
         npm: { _tag: "Failed", step: "remove-placeholder" },
       });
+    });
+  });
+
+  describe("Scenario: The owner publishes a monorepo's packages", () => {
+    it("publishes the workspace once, then adds each package's trusted publisher", () => {
+      const scratch = createScratchProjectFixture(createMonorepoFilesFixture());
+      scratches.push(scratch);
+      scratch.tag("v1.2.0");
+      scratch.setOrigin("git@github.com:acme/tool.git");
+      const npmRegistry = new NpmRegistryFake();
+
+      expect(publish(scratch, npmRegistry)).toMatchObject({
+        npm: { _tag: "Trusted", packages: ["@acme/core", "@acme/hours"], published: "1.2.0" },
+      });
+      expect(npmRegistry.calls).toEqual([
+        "isPublished @acme/core",
+        "isPublished @acme/hours",
+        "signIn",
+        "publishWorkspace",
+        "trust @acme/core acme/tool release.yml",
+        "listVersions @acme/core",
+        "trust @acme/hours acme/tool release.yml",
+        "listVersions @acme/hours",
+      ]);
     });
   });
 

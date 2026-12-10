@@ -11,8 +11,10 @@ import { z } from "zod";
 
 import { GitCliRepository } from "#/release/infrastructure/git/git-cli-repository";
 import { NpmRegistryFake } from "#/release/infrastructure/npm/npm-registry.fake";
+import { PnpmWorkspace } from "#/release/infrastructure/pnpm/pnpm-workspace";
 import {
   createCiWorkflowFixture,
+  createMonorepoFilesFixture,
   createPackageJsonFixture,
   createReleaseWorkflowTemplatesFixture,
   createScratchProjectFixture,
@@ -80,13 +82,16 @@ const setUp = (
   input: Partial<SetUpProjectInput> = {},
   npmRegistry = new NpmRegistryFake(),
 ) =>
-  new SetUpProjectHandler(scratch.project, new GitCliRepository(scratch.root), npmRegistry).execute(
-    {
-      templates: createReleaseWorkflowTemplatesFixture(),
-      versions: VERSIONS,
-      ...input,
-    },
-  );
+  new SetUpProjectHandler(
+    scratch.project,
+    new GitCliRepository(scratch.root),
+    npmRegistry,
+    new PnpmWorkspace(scratch.root),
+  ).execute({
+    templates: createReleaseWorkflowTemplatesFixture(),
+    versions: VERSIONS,
+    ...input,
+  });
 
 /** An npm package in a git repository whose origin is acme/tool on GitHub, tagged at its release. */
 const createReleasedPackage = (fields: Record<string, unknown> = {}): ScratchProject => {
@@ -132,6 +137,7 @@ describe(SLICE, () => {
         written: [".release-it.json", ".github/workflows/release.yml", "package.json"],
         keptChecks: [],
         preCommitHook: { _tag: "NoCiChecks" },
+        monorepoPackages: [],
         npm: { _tag: "NotInTerminal" },
       });
       expect(readJson(scratch, ".release-it.json")).toEqual({
@@ -306,10 +312,10 @@ describe(SLICE, () => {
         _tag: "SetUp",
         npm: {
           _tag: "Trusted",
-          name: "@acme/tool",
+          packages: ["@acme/tool"],
           repository: "acme/tool",
           published: "1.2.0",
-          removedPlaceholder: false,
+          removedPlaceholders: [],
         },
         written: [".release-it.json", ".github/workflows/release.yml", "package.json"],
       });
@@ -332,7 +338,7 @@ describe(SLICE, () => {
 
       const answer = setUp(scratch, { target: "npm", interactive: true }, npmRegistry);
 
-      expect(answer).toMatchObject({ npm: { _tag: "NoReleaseYet", name: "@acme/tool" } });
+      expect(answer).toMatchObject({ npm: { _tag: "NoReleaseYet", packages: ["@acme/tool"] } });
       expect(npmRegistry.calls).toEqual(["isPublished @acme/tool"]);
     });
   });
@@ -652,11 +658,98 @@ describe(SLICE, () => {
     });
   });
 
+  describe("Scenario: A monorepo opted in to npm", () => {
+    it("publishes every public workspace package at the root's one version", () => {
+      const scratch = createScratch(createMonorepoFilesFixture());
+
+      const answer = setUp(scratch, { target: "npm" });
+
+      expect(answer).toMatchObject({
+        _tag: "SetUp",
+        target: "npm",
+        monorepoPackages: ["@acme/core", "@acme/hours"],
+      });
+      expect(readJson(scratch, ".release-it.json")).toMatchObject({
+        hooks: { "after:bump": ["pnpm -r exec npm pkg set version=${version}"] },
+      });
+      const { job } = readWorkflow(scratch);
+      expect(job.steps.find((step) => step.name === "Publish")?.run).toBe(
+        "pnpm -r publish --access public",
+      );
+      expect(job.steps.find((step) => step.name === "Verify Provenance")?.run).toMatch(
+        /^pnpm -r exec node -e /,
+      );
+      expect(readJson(scratch, "package.json")).toMatchObject({
+        scripts: { "release:first-publish": "release-it-config publish" },
+      });
+    });
+  });
+
+  describe("Scenario: A monorepo set up for npm before", () => {
+    it("keeps publishing its packages when run again with no --target", () => {
+      const scratch = createScratch(createMonorepoFilesFixture());
+      setUp(scratch, { target: "npm" });
+
+      expect(setUp(scratch)).toMatchObject({
+        target: "npm",
+        monorepoPackages: ["@acme/core", "@acme/hours"],
+        written: [],
+      });
+    });
+  });
+
+  describe("Scenario: A monorepo whose packages are all private", () => {
+    it("makes one GitHub release for the whole repository", () => {
+      const scratch = createScratch(createMonorepoFilesFixture(false));
+
+      expect(setUp(scratch)).toMatchObject({ target: "github-release", monorepoPackages: [] });
+      expect(readJson(scratch, ".release-it.json")).not.toHaveProperty(["hooks", "after:bump"]);
+    });
+  });
+
+  describe("Scenario: The npm target where nothing would publish", () => {
+    it("refuses", () => {
+      const scratch = createScratch(createMonorepoFilesFixture(false));
+
+      expect(setUp(scratch, { target: "npm" })).toMatchObject({
+        _tag: "Refused",
+        error: { _tag: "NothingToPublishError" },
+      });
+    });
+  });
+
+  describe("Scenario: A new monorepo at its release", () => {
+    it("publishes the workspace once, then adds each package's trusted publisher", () => {
+      const scratch = createScratch(createMonorepoFilesFixture());
+      scratch.tag("v1.2.0");
+      scratch.setOrigin("git@github.com:acme/tool.git");
+      const npmRegistry = new NpmRegistryFake();
+
+      const answer = setUp(scratch, { target: "npm", interactive: true }, npmRegistry);
+
+      expect(answer).toMatchObject({
+        npm: {
+          _tag: "Trusted",
+          packages: ["@acme/core", "@acme/hours"],
+          published: "1.2.0",
+        },
+      });
+      expect(npmRegistry.calls).toEqual([
+        "isPublished @acme/core",
+        "isPublished @acme/hours",
+        "signIn",
+        "publishWorkspace",
+        "trust @acme/core acme/tool release.yml",
+        "listVersions @acme/core",
+        "trust @acme/hours acme/tool release.yml",
+        "listVersions @acme/hours",
+      ]);
+    });
+  });
+
   describe("Scenario: The target named on the command line", () => {
     it("uses the target named, whatever package.json tells", () => {
-      const scratch = createScratch({
-        "package.json": createPackageJsonFixture({ private: true }),
-      });
+      const scratch = createScratch({ "package.json": createPackageJsonFixture() });
 
       const answer = setUp(scratch, { target: "npm" });
 

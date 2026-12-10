@@ -67,6 +67,10 @@ export class PnpmNpmRegistry implements NpmRegistryPort {
     return this.runInTerminal("pnpm", ["publish", "--access", "public"]);
   }
 
+  publishWorkspace(): boolean {
+    return this.runInTerminal("pnpm", ["-r", "publish", "--access", "public"]);
+  }
+
   trust(name: string, repository: string, workflowFile: string): boolean {
     return this.runInTerminal("npx", [
       "--yes",

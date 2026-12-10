@@ -20,8 +20,16 @@ export type ReleaseWorkflowOptions = {
   ciWorkflowName: string;
   actionPins: ReadonlyMap<string, string>;
   hasBuildScript: boolean;
+  /** A monorepo publishes every workspace package that is not private, at one version. */
+  isMonorepo: boolean;
   tools: { oxfmt: boolean; oxlint: boolean };
 };
+
+/** The publish of a monorepo: every workspace package that is not private, the root left out. */
+const MONOREPO_PUBLISH = "pnpm -r publish --access public";
+
+/** The provenance line of a monorepo: one per published workspace package. */
+const MONOREPO_PROVENANCE = `pnpm -r exec node -e "const p = require('./package.json'); if (!p.private) console.log('🔍 Verify at: https://npmjs.com/package/' + p.name)"`;
 
 const JOB = "release-and-publish";
 
@@ -93,6 +101,11 @@ const removeNpm = (job: YAMLMap): void => {
   removeSteps(job, [STEP.upgradeNpm, STEP.verifyNpm, STEP.publish, STEP.verifyProvenance]);
 };
 
+const publishWorkspace = (document: Document, job: YAMLMap): void => {
+  findStep(job, STEP.publish).set("run", document.createNode(MONOREPO_PUBLISH));
+  findStep(job, STEP.verifyProvenance).set("run", document.createNode(MONOREPO_PROVENANCE));
+};
+
 const giveVsceToken = (document: Document, job: YAMLMap): void => {
   const environment = getMap(findStep(job, STEP.release).get("env"), `${STEP.release}'s env`);
   environment.set("VSCE_PAT", document.createNode("${{ secrets.VSCE_PAT }}"));
@@ -104,6 +117,7 @@ export const createReleaseWorkflow = ({
   ciWorkflowName,
   actionPins,
   hasBuildScript,
+  isMonorepo,
   tools,
 }: ReleaseWorkflowOptions): string => {
   const usesOxc = tools.oxfmt || tools.oxlint;
@@ -115,6 +129,7 @@ export const createReleaseWorkflow = ({
   if (usesOxc && !tools.oxlint) removeSteps(job, [STEP.oxlint]);
   if (!hasBuildScript) removeSteps(job, [STEP.build]);
   if (target !== "npm") removeNpm(job);
+  if (target === "npm" && isMonorepo) publishWorkspace(document, job);
   if (target === "vscode-marketplace") giveVsceToken(document, job);
 
   return document.toString({ lineWidth: 0, flowCollectionPadding: false });
