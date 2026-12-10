@@ -52,7 +52,7 @@ table was made by flattening each file to its paths and grouping the values
 | `@release-it/conventional-changelog` `infile`   | `"CHANGELOG.md"` (ten of ten)            |
 | its `header`                                    | `"# Changelog"`                          |
 | its `preset.name`                               | `"conventionalcommits"` (ten of ten)     |
-| its `preset.types`                              | the same eight: `feat`, `fix`, `docs`, `style`, `refactor`, `perf` with their sections; `chore` and `test` hidden |
+| its `preset.types`                              | the same eight: `feat`, `fix`, `docs`, `style`, `refactor`, `perf` with their sections; `chore` and `test` hidden; the shared copy gives each type its `effect` since 2026-12-10 ("When a release is cut") |
 
 Every live project also releases in CI alone: each `.github/workflows/release.yml` runs
 `pnpm release --ci` (webcapt's `release` script is `release-it --ci` itself).
@@ -136,6 +136,43 @@ So:
 - **Every tag must be a version**: `--match=*` takes any tag. In the six projects, no tag is
   anything else (`git tag | rg -v '^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'` prints none
   of the 165).
+
+## When a release is cut
+
+A release is cut only when a commit since the last tag gives a consumer something new: a `feat`,
+`fix`, `perf` or `revert`, or a breaking change of any type. `docs`, `style` and `refactor` reach
+the next release's changelog without cutting one; `chore`, `test`, `build` and `ci` cut none and
+never show. Without a release, release-it prints `No new version to release` and exits 0.
+
+The preset decides it from each type's `effect` (`bump`, `changelog` or `hidden`;
+conventional-changelog-conventionalcommits 10.4.0, `src/whatBump.js`): a type with no `effect`
+bumps, and the `hidden: true` the copies carried is no longer read, so before 2026-12-10 every
+commit cut a release (the D-5 noise of `renovate-config`). Measured with release-it 21.0.2 and
+`@release-it/conventional-changelog` 12.0.0, a dry run after the tag `1.0.0`
+(`/private/tmp/claude-501/s/060508087329/scratchpad/probe/bump.sh`, 2026-12-10):
+
+| Commits since the tag                         | With `hidden: true` (the copies) | With `effect` (this configuration) |
+| --------------------------------------------- | -------------------------------- | ---------------------------------- |
+| `chore(deps): update renovate`                | `1.0.1`, its line in the changelog with no section | none                 |
+| `test: …`, `ci: …`, `build: …`                | `1.0.1`                          | none                               |
+| `docs: a typo`                                | `1.0.1`                          | none                               |
+| `refactor: …`, `style: …`                     | `1.0.1`                          | none                               |
+| `fix(deps): update zod`                       | `1.0.1`                          | `1.0.1`                            |
+| `docs: a typo`, `feat: a flag`                | `1.1.0`                          | `1.1.0`, the `docs` line included  |
+| `chore!: drop node 22`                        | `2.0.0`                          | `2.0.0`                            |
+
+Renovate's updates follow it: `config:recommended` gives an update of `dependencies` the type
+`fix` and every other update `chore` (`:semanticPrefixFixDepsChoreOthers`, renovate 45.16.3), so
+a runtime dependency's update cuts a release and a development tool's does not. A pnpm catalog
+entry is `chore` whatever it holds (its dependency type is `pnpm.catalog.default`).
+
+The release workflow publishes only after a release: its release step reports `cut=true` when
+HEAD moved (release-it's release commit), and `Publish` and `Verify Provenance` run only then.
+Run for real in a scratch repository with this configuration
+(`/private/tmp/claude-501/s/060508087329/scratchpad/probe/cut.sh`): after a `chore(deps)` commit,
+no tag, version `1.0.0`, no output; after a `fix(deps)` commit, the tag `1.0.1`, `package.json` at
+`1.0.1`, `cut=true`. Without that gate, `pnpm publish` would send a version the registry already
+holds, which it refuses.
 
 ## Where a release can go
 

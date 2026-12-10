@@ -39,28 +39,17 @@ The script is the only entry a project uses. What a project can do:
 
 ## Next
 
-1. Step 1: a release only when a consumer gets something new.
-2. Step 2: the setup script.
-3. Step 3: released.
-4. Step 4: every project uses it, `renovate-config` first.
+1. Step 2: the setup script.
+2. Step 3: released.
+3. Step 4: every project uses it, `renovate-config` first.
 
 ## The steps
 
 | #   | Step                                                                                        | Status        |
 | --- | ------------------------------------------------------------------------------------------- | ------------- |
-| 1   | **A release only when a consumer gets something new**, `renovate-config`'s release noise    | not started   |
 | 2   | **The setup script**, the only entry, with its recorded contract and its contract reference | not started   |
 | 3   | **Released**, so a project can install it                                                  | not started   |
 | 4   | **Every project uses it**: `renovate-config` first, then each of the owner's projects       | waits on 2, 3 |
-
-## Step 1 in detail
-
-In `renovate-config`, every push to `main` whose checks pass cuts a release (its D-5), a push of
-`chore` commits alone included (a Renovate update of its own tools), whose preset is unchanged.
-Its projects extend an exact release (its D-9) and take each new one as a pull request (its
-D-10), so each such release is one more pull request and CI run in every project. Its D-5 names a
-way out: release only when a commit since the last tag touched what consumers read
-(`default.json` there). This setup decides how a project says what its consumers read.
 
 ## Step 2 in detail
 

@@ -34,6 +34,10 @@ projects: a shared `.release-it.json`, and one script, the only entry a project 
 - **No `git.tagName`** (owner, 2026-12-10): each project keeps the form its tags have; a form
   its tags lack makes the changelog repeat every past release (measured: `docs/settings-by-kind-of-project.md`, "Which
   version a release starts from").
+- **A release only when a consumer gets something new**: a `feat`, `fix`, `perf`, `revert` or a
+  breaking change cuts one; the commit types carry their `effect`, and the release workflow
+  publishes only when release-it cut a release (`docs/settings-by-kind-of-project.md`, "When a
+  release is cut").
 - **No `echo` hook and no `git pull`** (owner, 2026-12-10): release-it prints each step itself,
   and `git pull` in CI merges commits the triggering CI run never checked. A hook stays only when
   it does work for its target (`pnpm package`, `vsce publish`) or is the project's own check.
