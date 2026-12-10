@@ -7,15 +7,12 @@ which are `plan.md`'s and `AGENTS.md`'s.
 
 ## State
 
-- Everything is committed here. An agent's `git push` now asks the owner in the permission prompt
-  (claude-code `4b155750`); a force, delete, mirror or prune push is still refused.
-- Not pushed, here: every commit after `c79f87d` (`origin/main`). A push runs `validate.yml`;
-  there is no release workflow here yet, so it cuts no release.
-- Not pushed, elsewhere: webcapt (`4e96ce0`, `81399cd`), oxc-config (`8d0fe09`), eslint-config
-  (`7c99c59`), claude-code-schemas (`76e765c`), templates (`619a175`), claude-code (`4b155750`).
-  A push to `main` cuts a release in oxc-config, eslint-config and webcapt (their copies still
-  bump on every commit type) and in claude-code-schemas (its release runs on every push). Each of
-  the four also holds an uncommitted `.nvmrc` change that is not this work's.
+- An agent's `git push` asks the owner in the permission prompt (claude-code `4b155750`); a force,
+  delete, mirror or prune push is still refused.
+- The owner pushed this repository up to `73ea562`, and webcapt, oxc-config, eslint-config,
+  claude-code-schemas and claude-code whole (checked with `git fetch`, 2026-12-10). The templates
+  repository's `619a175` (the move) is not pushed; beside it that repository holds uncommitted
+  changes of its own (prettier, typescript-config).
 
 ## Waits on the owner
 
@@ -27,10 +24,10 @@ which are `plan.md`'s and `AGENTS.md`'s.
 
 - A real first publish and `npm trust`: never run (each changes the owner's npm packages). What is
   measured: `pnpm whoami` answered `thyi`; npm 12 answered 401 with its own configuration and the
-  account with `--userconfig ~/Library/Preferences/pnpm/auth.ini`; `npm trust github
-@thyi/renovate-config --file release.yml --repository theodrosyimer/renovate-config
---allow-publish --dry-run` with that flag was accepted, saying two-factor authentication is
-  required; the adapter's `isPublished` answered true for `@thyi/renovate-config` and false for
+  account with `--userconfig ~/Library/Preferences/pnpm/auth.ini`; a dry run of
+  `npm trust github` for `@thyi/renovate-config` and its `release.yml`, with that flag and
+  `--allow-publish --dry-run`, was accepted, saying two-factor authentication is required; the
+  adapter's `isPublished` answered true for `@thyi/renovate-config` and false for
   `@thyi/release-it-config`.
 - What `npm trust github` answers when the trusted publisher already exists: the setup avoids a
   second run, but none was seen.
