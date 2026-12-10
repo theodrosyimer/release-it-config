@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.0.3](https://github.com/theodrosyimer/release-it-config/compare/1.0.2...1.0.3) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* a package that asks for Oxc as a peer gets the Oxc release workflow ([d7272f9](https://github.com/theodrosyimer/release-it-config/commit/d7272f97db24e5c4eb6a7253734e205530ffb11c))
+
+### 📚 Documentation
+
+* every install goes through npq, never plain pnpm ([3927c95](https://github.com/theodrosyimer/release-it-config/commit/3927c954de5b934c799e4cb5201539dcb99d70db))
+* **handoff:** what the next session needs after renovate-config ([8fb1286](https://github.com/theodrosyimer/release-it-config/commit/8fb1286af4f936e279397daf6a52449a8f790cbc))
+* **plan:** renovate-config is set up; oxc-config and eslint-config next ([3c3c5f5](https://github.com/theodrosyimer/release-it-config/commit/3c3c5f513a114741369f0a0e59976c13f84f7892))
+
 ## [1.0.2](https://github.com/theodrosyimer/release-it-config/compare/1.0.1...1.0.2) (2026-12-10)
 
 ### 🐛 Bug Fixes
