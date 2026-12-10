@@ -17,7 +17,7 @@ files. Seven are live projects, three are project templates.
 | `oss/webcapt`                        | npm package          | `^20.0.1`   | 19                 | `1.1.1` (35)                    |
 | `oss/claude-code-schemas`            | VS Code extension    | `^19.2.4`   | none               | `v0.3.4` (9)                    |
 | `oss/one-dark-pro-custom`            | VS Code extension    | `^20.0.1`   | none               | `v1.0.4` (4)                    |
-| `personal/renovate-setup`            | nothing published    | 21.0.2      | 21                 | `v1.0.0` (1)                    |
+| `personal/renovate-setup`            | nothing published    | 21.0.2      | 21                 | `v1.2.0` (4)                    |
 | templates `dev/ts/browser-package/`  | npm package template | `^15.10.3`  | none               | —                               |
 | templates `dev/ts/node/package/`     | npm package template | `^15.10.3`  | none               | —                               |
 | templates `dev/ts/node/app/`         | application template | not a dependency | none          | —                               |
@@ -79,9 +79,9 @@ Measured in release-it's source (`lib/plugin/npm/npm.js`, 21.0.2 and 19.2.4): wi
 
 | Setting                                        | In                                              | Why it does nothing |
 | ---------------------------------------------- | ----------------------------------------------- | ------------------- |
-| `hooks["after:npm:publish"]`                   | oxc-config, eslint-config, webcapt; the shared copy until 2026-12-10 | release-it runs a hook `before:`/`after:` + plugin + one of its lifecycle methods: `init`, `beforeBump`, `bump`, `beforeRelease`, `release`, `afterRelease` (`lib/index.js` lines 56, 119, 128 in 21.0.2; 56, 121, 130 in 19.2.4). `publish` is none of them, so no `after:npm:publish` hook ever runs |
-| `npm.skipChecks: true`                         | oxc-config, eslint-config, webcapt; the shared copy until 2026-12-10 | `init` returns at `if (publish === false \|\| isPrivate) return;` (line 38) before it reads `skipChecks` (line 40), in 19.2.4 and 21.0.2 |
-| `hooks["before:init"]` `echo 'Verifying theme file exists...'` | claude-code-schemas            | copied from one-dark-pro-custom, a theme; claude-code-schemas has no theme file to verify, and the echo checks nothing in either |
+| `hooks["after:npm:publish"]`                   | the shared copy, oxc-config, eslint-config, webcapt; removed from each on 2026-12-10 | release-it runs a hook `before:`/`after:` + plugin + one of its lifecycle methods: `init`, `beforeBump`, `bump`, `beforeRelease`, `release`, `afterRelease` (`lib/index.js` lines 56, 119, 128 in 21.0.2; 56, 121, 130 in 19.2.4). `publish` is none of them, so no `after:npm:publish` hook ever runs |
+| `npm.skipChecks: true`                         | the shared copy, oxc-config, eslint-config, webcapt; removed from each on 2026-12-10 | `init` returns at `if (publish === false \|\| isPrivate) return;` (line 38) before it reads `skipChecks` (line 40), in 19.2.4 and 21.0.2 |
+| `hooks["before:init"]` `echo 'Verifying theme file exists...'` | claude-code-schemas; removed on 2026-12-10 | copied from one-dark-pro-custom, a theme; claude-code-schemas has no theme file to verify, and the echo checks nothing in either |
 
 The `echo` lines that name "trusted publishing" and "provenance" (the shared copy, eslint-config,
 webcapt) print in a run where release-it publishes nothing: the workflow's next step does.
@@ -95,13 +95,72 @@ The templates repository's three project templates are an older practice, not a 
 conventional-changelog has written it. Their changelog is grouped by scope
 (`writerOpts.groupBy: "scope"`), which no live project keeps.
 
+## Which version a release starts from, and the form of its tag
+
+release-it takes the last version from the first plugin that gives one, in this order: the
+external plugins (`@release-it/conventional-changelog` gives none), then `npm`, `git`, `github`,
+`version` (`lib/plugin/factory.js`, `pluginNames`; `lib/index.js` line 62, `reduceUntil`). The npm
+plugin gives `package.json`'s `version`; the git plugin gives the latest tag's. With no answer it
+starts from `0.0.0`. The bump itself comes from the commits since the latest tag
+(conventional-changelog's bumper).
+
+Without `git.tagName`, release-it looks for any tag (`git describe --tags --match=*`) and writes
+the next one in the latest tag's form: `v${version}` when it starts with `v`, `${version}`
+otherwise (`lib/plugin/GitBase.js`, `tagTemplate`). A project with no tag gets `${version}`.
+
+Measured with release-it 21.0.2 and `@release-it/conventional-changelog` 12.0.0, `--ci -d` in a
+scratch repository holding the releases `1.0.0` (`feat!`) and `1.1.0` (`feat`), then one `fix`
+commit (`/private/tmp/claude-501/s/060508087329/scratchpad/probe/run.sh`, 2026-12-10):
+
+| `package.json` | Tags     | `npm`               | `git.tagName`   | Started from | Next version and tag | Changelog                     |
+| -------------- | -------- | ------------------- | --------------- | ------------ | -------------------- | ----------------------------- |
+| `1.1.0`        | `1.1.0`  | `{publish: false}`  | none            | `1.1.0`      | `1.1.1`, `1.1.1`     | the `fix` alone               |
+| `0.0.0`        | `1.1.0`  | `{publish: false}`  | none            | `0.0.0`      | `0.0.1`, `0.0.1`     | the `fix` alone               |
+| `1.1.0`        | `v1.1.0` | `{publish: false}`  | none            | `1.1.0`      | `1.1.1`, `v1.1.1`    | the `fix` alone               |
+| `1.1.0`        | `1.1.0`  | `{publish: false}`  | `v${version}`   | `1.1.0`      | `1.1.1`, `v1.1.1`    | every release again, `1.0.0` included |
+| `1.1.0`        | `v1.1.0` | `{publish: false}`  | `${version}`    | `1.1.0`      | `1.1.1`, `1.1.1`     | the `fix` alone               |
+| `0.0.0`        | `v1.1.0` | `false`             | none            | `1.1.0`      | `1.1.1`, `v1.1.1`    | the `fix` alone               |
+| `0.0.0`        | `1.1.0`  | `false`             | `v${version}`   | `0.0.0`      | `0.0.1`, `v0.0.1`    | every release again           |
+
+So:
+
+- **With the npm plugin on, `package.json`'s version is the start, whatever the tags say**: a
+  project whose `package.json` lags its tags releases a lower version than it already has.
+- **With it off, the latest tag is the start.**
+- **Leaving `git.tagName` out keeps each project's form** with nothing to set; setting a form the
+  project's tags do not have makes the changelog repeat every past release, and, with the npm
+  plugin off, restarts the version at `0.0.1`.
+- **Every tag must be a version**: `--match=*` takes any tag. In the six projects, no tag is
+  anything else (`git tag | rg -v '^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'` prints none
+  of the 165).
+
+## Where a release can go
+
+| Target                                    | Used by                                  | Runs on                                                                                       |
+| ----------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------- |
+| GitHub release                            | every project                            | release-it's `github` plugin, with the workflow's `GITHUB_TOKEN`                              |
+| npm's public registry                     | oxc-config, eslint-config, webcapt       | the release workflow's `pnpm publish`, through OIDC trusted publishing                        |
+| VS Code Marketplace                       | claude-code-schemas, one-dark-pro-custom | `vsce publish -p "$VSCE_PAT"`, a hook of release-it                                           |
+| The owner's registry, Verdaccio on the Mac | none yet (`verdaccio-setup`'s step 1)   | not GitHub's runners: they cannot reach `192.168.1.160:4873` (`verdaccio-setup/plan.md`, "The design") |
+
+npm's trusted publishing ties a package to one workflow file: the publisher configured on
+npmjs.com names the repository and the workflow's file name, `.yml` included, which must exist in
+`.github/workflows/`; it needs `id-token: write`, and only GitHub-hosted runners, not self-hosted
+ones ([docs.npmjs.com/trusted-publishers](https://docs.npmjs.com/trusted-publishers/), read
+2026-12-10). So an npm package publishes only from its release workflow, and that file's name is
+part of what the setup promises.
+
+No other target was found: `rg -i` over every project's YAML files, `package.json` and
+`.release-it.json` for Open VSX, JSR, GitHub Packages, `ghcr.io` and `docker push` matched the
+forks (gpt-crawler, shadcn-ui, radashi), the work projects under `work/` (not read), letters of
+lockfile hashes, and `tt-package-demo`, which releases with changesets, not to another target.
+
 ## Facts the setup relies on
 
-- **release-it reads the last release from the tags `tagName` matches.** A project that changes the
-  form of its tags (`4.2.0` to `v4.2.0`) has no tag of the new form; what version and changelog
-  release-it then computes is not measured.
 - **The latest versions** (`pnpm view`, 2026-12-10): release-it 21.2.0 and
   `@release-it/conventional-changelog` 12.0.2, both with engines
   `^22.22.2 || ^24.15.0 || >=26.0.0`; the plugin's peer range takes release-it 18 to 21. Every live
   project's `.nvmrc` is Node 26 (26.14.0, renovate-setup 26.15.0). Node 24.14.1, the floor the
-  owner's stack names, is outside `^24.15.0`.
+  owner's stack names, is outside `^24.15.0`. The install gate refused release-it 21.2.0 on
+  2026-12-10, "published only 3 days ago" (2026-12-06); 21.1.3 (2026-11-22) is the newest
+  older one.
