@@ -25,7 +25,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
   - **2**: A usage error: no command, an unknown one, an unknown option, a target that is none of the four, or an argument the command does not take.
   - **3**: `setup`: the project is set up, but a step on npm failed. `publish`: a step on npm failed (`npmOutcomes.Failed`): its output says why; run the command again once it is fixed.
 - **byHand**:
-  - **install**: Run `pnpm install`: package.json gained release-it's development dependencies, and its `prepare` enables a pre-commit hook the setup wrote.
+  - **install**: Run `pnpm install`: package.json gained release-it's development dependencies, and when the setup wrote a pre-commit hook, its `prepare` enables it.
   - **commit**: Commit the changes. The next `feat`, `fix`, `perf`, `revert` or breaking change on main cuts a release; the other commit types cut none.
 - **packageScripts**:
   - **release**:
