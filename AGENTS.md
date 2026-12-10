@@ -12,7 +12,10 @@ projects: a shared `.release-it.json`, and one script, the only entry a project 
 
 ## Always true
 
-- **The setup writes the release workflow, and takes it from the owner's templates**, never one
-  written anew (owner, 2026-12-10: "dont invent the release workflow you have my config to take
-  from"; "it does the publishing by default to npm registry"): templates
-  `dev-config/github/.github/workflows/npm-registry/`.
+- **This repository is the source of truth of every project's release setup** (owner,
+  2026-12-10): its setup script writes the release configuration and the release workflow into
+  each project, and the templates repository holds none of them once they moved here.
+- **The release workflow is never written anew**: it starts as the owner's npm-registry release
+  workflows from the templates repository (owner, 2026-12-10: "dont invent the release workflow
+  you have my config to take from"), and an npm package's publishes to the npm registry by
+  default ("it does the publishing by default to npm registry").

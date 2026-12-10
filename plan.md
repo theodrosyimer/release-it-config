@@ -39,15 +39,17 @@ The script is the only entry a project uses. What a project can do:
 
 ## Next
 
-1. Step 1: a release only when a consumer gets something new.
-2. Step 2: the setup script.
-3. Step 3: released.
-4. Step 4: every project uses it, `renovate-config` first.
+1. Step 5: the release workflows move here from the templates repository.
+2. Step 1: a release only when a consumer gets something new.
+3. Step 2: the setup script.
+4. Step 3: released.
+5. Step 4: every project uses it, `renovate-config` first.
 
 ## The steps
 
 | #   | Step                                                                                        | Status        |
 | --- | ------------------------------------------------------------------------------------------- | ------------- |
+| 5   | **The release workflows move here**: templates' `npm-registry/*/release.yml` become this repository's, and leave templates with a pointer here | not started   |
 | 1   | **A release only when a consumer gets something new**, `renovate-config`'s release noise    | not started   |
 | 2   | **The setup script**, the only entry, with its recorded contract and its contract reference | not started   |
 | 3   | **Released**, so a project can install it                                                  | not started   |
@@ -75,12 +77,17 @@ The settings the script writes come from
   2026-12-10), as the owner's stack takes the latest stable version of each package; every live
   project runs Node 26, inside their engines. It is the convergence `renovate-config`'s D-3 waits
   for.
-- **The release workflow is the owner's template**, never one written anew (owner, 2026-12-10:
-  "dont invent the release workflow you have my config to take from"): for an npm package,
-  templates `dev-config/github/.github/workflows/npm-registry/pnpm11+/release.yml`, or its
-  `pnpm11+-oxc/` sibling, which re-runs oxfmt and oxlint first; the script changes only the CI
-  workflow it runs after and the action digests the project already pins. `renovate-config`
-  took it so on 2026-12-10 (its D-12).
+- **The release workflow is this repository's, and the script writes it into every project**
+  (owner, 2026-12-10: this repository is the source of truth; the templates leave the templates
+  repository, and every project uses the setup script). It starts as the owner's npm-registry
+  release workflows, moved here from templates
+  `dev-config/github/.github/workflows/npm-registry/pnpm11+/release.yml` and its `pnpm11+-oxc/`
+  sibling (which re-runs oxfmt and oxlint first), never one written anew (owner, 2026-12-10:
+  "dont invent the release workflow you have my config to take from"). The script changes only
+  the CI workflow it runs after and the action digests the project already pins. An npm package's
+  workflow publishes to the npm registry by default (owner, 2026-12-10), with `pnpm publish
+  --access public` through OIDC trusted publishing. `renovate-config` took the template so on
+  2026-12-10 (its D-12) and takes this repository's once the script exists.
 - **`CHANGELOG.md` is left out of the project's formatter**: the conventional-changelog plugin
   writes it in a form oxfmt's check refuses, so the first push after a release failed CI and
   skipped the next release (`renovate-config`, 2026-12-10: `validate` failed on `e3eded4`, after
