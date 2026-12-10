@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.0.1](https://github.com/theodrosyimer/release-it-config/compare/1.0.0...1.0.1) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* the published setup reads its own pnpm from package-manager.txt ([3d3cf37](https://github.com/theodrosyimer/release-it-config/commit/3d3cf37e985733ef39f30fc2b45d1b30c7966030))
+
+### 📚 Documentation
+
+* **handoff:** what step 4's session needs ([d400ed5](https://github.com/theodrosyimer/release-it-config/commit/d400ed5033b9fa6117f3df26fa567b8b192098b3))
+
 ## [1.0.0](https://github.com/theodrosyimer/release-it-config/compare/0.3.1...1.0.0) (2026-12-10)
 
 ### ⚠ BREAKING CHANGES
