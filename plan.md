@@ -48,7 +48,7 @@ The script is the only entry a project uses. What a project can do:
 | #   | Step                                                                                        | Status        |
 | --- | ------------------------------------------------------------------------------------------- | ------------- |
 | 2   | **The setup script**, the only entry, with its recorded contract and its contract reference | not started   |
-| 3   | **Released**, so a project can install it                                                  | not started   |
+| 3   | **Released**, so a project can install it                                                   | not started   |
 | 4   | **Every project uses it**: `renovate-config` first, then each of the owner's projects       | waits on 2, 3 |
 
 ## Step 2 in detail
@@ -90,8 +90,9 @@ The settings the script writes come from
   `v1.0.0`; fixed in its `.oxfmtrc.json`'s `ignorePatterns`, `d45653d`).
 - **A pre-commit hook runs the checks the CI workflow runs** before the release chains after it,
   so a commit CI would refuse never reaches `main` and skips a release (`renovate-config`'s
-  `.githooks/pre-commit`, enabled by `package.json`'s `prepare`, `git config core.hooksPath
-  .githooks`; a fresh install runs `prepare`, an install with nothing to do skips it).
+  `.githooks/pre-commit`, enabled by `package.json`'s `prepare`,
+  `git config core.hooksPath .githooks`; a fresh install runs `prepare`, an install with nothing
+  to do skips it).
 - **An npm package's version is `package.json`'s**: `npm.publish: false` keeps the npm plugin,
   which bumps it, and `package.json` holds the latest tag's version when a project moves to the
   setup, or release-it computes the next version from what `package.json` says

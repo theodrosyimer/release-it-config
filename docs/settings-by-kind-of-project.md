@@ -9,29 +9,29 @@ script and the shared `.release-it.json` follow it.
 Found with `fd -H -t f -g '.release-it.json*' -E node_modules ~/dev/projects ~/dev/templates`: ten
 files. Seven are live projects, three are project templates.
 
-| Project                              | Kind                 | release-it  | Schema in the file | Tags (count)                    |
-| ------------------------------------ | -------------------- | ----------- | ------------------ | ------------------------------- |
-| `personal/release-it-config` (this)  | the shared copy      | none        | 19                 | none                            |
-| `oss/oxc-config`                     | npm package          | 21.0.2      | 21                 | `4.2.0` (9)                     |
-| `oss/eslint-config`                  | npm package          | `^19.2.4`   | 19                 | `3.1.1` (104)                   |
-| `oss/webcapt`                        | npm package          | `^20.0.1`   | 19                 | `1.1.1` (35)                    |
-| `oss/claude-code-schemas`            | VS Code extension    | `^19.2.4`   | none               | `v0.3.4` (9)                    |
-| `oss/one-dark-pro-custom`            | VS Code extension    | `^20.0.1`   | none               | `v1.0.4` (4)                    |
-| `personal/renovate-setup`            | nothing published; an npm package since its `af6446f`, later that day | 21.0.2      | 21                 | `v1.2.0` (4)                    |
-| templates `dev/ts/browser-package/`  | npm package template | `^15.10.3`  | none               | —                               |
-| templates `dev/ts/node/package/`     | npm package template | `^15.10.3`  | none               | —                               |
-| templates `dev/ts/node/app/`         | application template | not a dependency | none          | —                               |
+| Project                             | Kind                                                                  | release-it       | Schema in the file | Tags (count)  |
+| ----------------------------------- | --------------------------------------------------------------------- | ---------------- | ------------------ | ------------- |
+| `personal/release-it-config` (this) | the shared copy                                                       | none             | 19                 | none          |
+| `oss/oxc-config`                    | npm package                                                           | 21.0.2           | 21                 | `4.2.0` (9)   |
+| `oss/eslint-config`                 | npm package                                                           | `^19.2.4`        | 19                 | `3.1.1` (104) |
+| `oss/webcapt`                       | npm package                                                           | `^20.0.1`        | 19                 | `1.1.1` (35)  |
+| `oss/claude-code-schemas`           | VS Code extension                                                     | `^19.2.4`        | none               | `v0.3.4` (9)  |
+| `oss/one-dark-pro-custom`           | VS Code extension                                                     | `^20.0.1`        | none               | `v1.0.4` (4)  |
+| `personal/renovate-setup`           | nothing published; an npm package since its `af6446f`, later that day | 21.0.2           | 21                 | `v1.2.0` (4)  |
+| templates `dev/ts/browser-package/` | npm package template                                                  | `^15.10.3`       | none               | —             |
+| templates `dev/ts/node/package/`    | npm package template                                                  | `^15.10.3`       | none               | —             |
+| templates `dev/ts/node/app/`        | application template                                                  | not a dependency | none               | —             |
 
 The release-it column is each `package.json`'s `devDependencies`; the tags are
 `git -C <project> tag --sort=-creatordate` and `git tag | wc -l`.
 
 The kind can be read from `package.json`, so the setup can derive it instead of asking:
 
-| Kind              | `package.json` marks it by                                          |
-| ----------------- | ------------------------------------------------------------------- |
-| VS Code extension | `engines.vscode` (and `publisher`)                                  |
-| nothing published | `"private": true`                                                   |
-| npm package       | neither: `publishConfig` set, `private` absent                      |
+| Kind              | `package.json` marks it by                     |
+| ----------------- | ---------------------------------------------- |
+| VS Code extension | `engines.vscode` (and `publisher`)             |
+| nothing published | `"private": true`                              |
+| npm package       | neither: `publishConfig` set, `private` absent |
 
 No live project is an application: the `node/app` template carries a `.release-it.json`, but no
 release-it dependency and no `release` script.
@@ -42,33 +42,33 @@ Seven of seven live files (this one and the six projects) give each of these the
 table was made by flattening each file to its paths and grouping the values
 (`jq 'paths(type != "object" and type != "array")'`):
 
-| Setting                                         | Value                                    |
-| ----------------------------------------------- | ---------------------------------------- |
-| `git.requireBranch`                             | `"main"` (ten of ten)                    |
-| `git.commitMessage`                             | `"chore(release): release v${version}"` (ten of ten) |
-| `git.requireUpstream`                           | `false`                                  |
-| `git.requireCleanWorkingDir`                    | `false`                                  |
-| `github.release`                                | `true` (ten of ten)                      |
-| `@release-it/conventional-changelog` `infile`   | `"CHANGELOG.md"` (ten of ten)            |
-| its `header`                                    | `"# Changelog"`                          |
-| its `preset.name`                               | `"conventionalcommits"` (ten of ten)     |
-| its `preset.types`                              | the same eight: `feat`, `fix`, `docs`, `style`, `refactor`, `perf` with their sections; `chore` and `test` hidden; the shared copy gives each type its `effect` since 2026-12-10 ("When a release is cut") |
+| Setting                                       | Value                                                                                                                                                                                                      |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `git.requireBranch`                           | `"main"` (ten of ten)                                                                                                                                                                                      |
+| `git.commitMessage`                           | `"chore(release): release v${version}"` (ten of ten)                                                                                                                                                       |
+| `git.requireUpstream`                         | `false`                                                                                                                                                                                                    |
+| `git.requireCleanWorkingDir`                  | `false`                                                                                                                                                                                                    |
+| `github.release`                              | `true` (ten of ten)                                                                                                                                                                                        |
+| `@release-it/conventional-changelog` `infile` | `"CHANGELOG.md"` (ten of ten)                                                                                                                                                                              |
+| its `header`                                  | `"# Changelog"`                                                                                                                                                                                            |
+| its `preset.name`                             | `"conventionalcommits"` (ten of ten)                                                                                                                                                                       |
+| its `preset.types`                            | the same eight: `feat`, `fix`, `docs`, `style`, `refactor`, `perf` with their sections; `chore` and `test` hidden; the shared copy gives each type its `effect` since 2026-12-10 ("When a release is cut") |
 
 Every live project also releases in CI alone: each `.github/workflows/release.yml` runs
 `pnpm release --ci` (webcapt's `release` script is `release-it --ci` itself).
 
 ## What differs by kind
 
-| Setting                    | npm package                                    | VS Code extension                                  | nothing published           |
-| -------------------------- | ---------------------------------------------- | -------------------------------------------------- | --------------------------- |
-| `npm`                      | `{ "publish": false }`: release-it bumps `package.json`, CI publishes | `{ "publish": false }`                | `false`: the plugin is off, `package.json` keeps `0.0.0` |
-| Who publishes              | the workflow's own `pnpm publish --access public`, through OIDC trusted publishing | `after:git:release`: `pnpm exec vsce publish -p "$VSCE_PAT"` | nobody |
-| `git.tagName`              | release-it's default, `${version}`: tags `4.2.0` | `v${version}`                                     | `v${version}`               |
-| `github.releaseName`       | `v${version}`                                  | `<Product name> v${version}`                       | `v${version}`               |
-| `github.assets`            | none                                           | `["*.vsix"]`                                       | none                        |
-| `after:bump`               | an `echo`                                      | an `echo`, then `pnpm package` (builds the `.vsix`) | none                       |
-| `before:init`              | an `echo`, `git pull`                          | two `echo`, `git pull`                             | the project's own check: `renovate-config-validator --strict default.json` |
-| `release.yml` trigger      | `workflow_run` after "NPM Package CI" on `main` | `push` to `main`                                  | `workflow_run` after "validate" on `main` |
+| Setting               | npm package                                                                        | VS Code extension                                            | nothing published                                                          |
+| --------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| `npm`                 | `{ "publish": false }`: release-it bumps `package.json`, CI publishes              | `{ "publish": false }`                                       | `false`: the plugin is off, `package.json` keeps `0.0.0`                   |
+| Who publishes         | the workflow's own `pnpm publish --access public`, through OIDC trusted publishing | `after:git:release`: `pnpm exec vsce publish -p "$VSCE_PAT"` | nobody                                                                     |
+| `git.tagName`         | release-it's default, `${version}`: tags `4.2.0`                                   | `v${version}`                                                | `v${version}`                                                              |
+| `github.releaseName`  | `v${version}`                                                                      | `<Product name> v${version}`                                 | `v${version}`                                                              |
+| `github.assets`       | none                                                                               | `["*.vsix"]`                                                 | none                                                                       |
+| `after:bump`          | an `echo`                                                                          | an `echo`, then `pnpm package` (builds the `.vsix`)          | none                                                                       |
+| `before:init`         | an `echo`, `git pull`                                                              | two `echo`, `git pull`                                       | the project's own check: `renovate-config-validator --strict default.json` |
+| `release.yml` trigger | `workflow_run` after "NPM Package CI" on `main`                                    | `push` to `main`                                             | `workflow_run` after "validate" on `main`                                  |
 
 Measured in release-it's source (`lib/plugin/npm/npm.js`, 21.0.2 and 19.2.4): with
 `publish: false` the npm plugin still runs `npm version <version> --no-git-tag-version` in its
@@ -77,11 +77,11 @@ Measured in release-it's source (`lib/plugin/npm/npm.js`, 21.0.2 and 19.2.4): wi
 
 ## Settings that do nothing
 
-| Setting                                        | In                                              | Why it does nothing |
-| ---------------------------------------------- | ----------------------------------------------- | ------------------- |
-| `hooks["after:npm:publish"]`                   | the shared copy, oxc-config, eslint-config, webcapt; removed from each on 2026-12-10 | release-it runs a hook `before:`/`after:` + plugin + one of its lifecycle methods: `init`, `beforeBump`, `bump`, `beforeRelease`, `release`, `afterRelease` (`lib/index.js` lines 56, 119, 128 in 21.0.2; 56, 121, 130 in 19.2.4). `publish` is none of them, so no `after:npm:publish` hook ever runs |
-| `npm.skipChecks: true`                         | the shared copy, oxc-config, eslint-config, webcapt; removed from each on 2026-12-10 | `init` returns at `if (publish === false \|\| isPrivate) return;` (line 38) before it reads `skipChecks` (line 40), in 19.2.4 and 21.0.2 |
-| `hooks["before:init"]` `echo 'Verifying theme file exists...'` | claude-code-schemas; removed on 2026-12-10 | copied from one-dark-pro-custom, a theme; claude-code-schemas has no theme file to verify, and the echo checks nothing in either |
+| Setting                                                        | In                                                                                   | Why it does nothing                                                                                                                                                                                                                                                                                    |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `hooks["after:npm:publish"]`                                   | the shared copy, oxc-config, eslint-config, webcapt; removed from each on 2026-12-10 | release-it runs a hook `before:`/`after:` + plugin + one of its lifecycle methods: `init`, `beforeBump`, `bump`, `beforeRelease`, `release`, `afterRelease` (`lib/index.js` lines 56, 119, 128 in 21.0.2; 56, 121, 130 in 19.2.4). `publish` is none of them, so no `after:npm:publish` hook ever runs |
+| `npm.skipChecks: true`                                         | the shared copy, oxc-config, eslint-config, webcapt; removed from each on 2026-12-10 | `init` returns at `if (publish === false \|\| isPrivate) return;` (line 38) before it reads `skipChecks` (line 40), in 19.2.4 and 21.0.2                                                                                                                                                               |
+| `hooks["before:init"]` `echo 'Verifying theme file exists...'` | claude-code-schemas; removed on 2026-12-10                                           | copied from one-dark-pro-custom, a theme; claude-code-schemas has no theme file to verify, and the echo checks nothing in either                                                                                                                                                                       |
 
 The `echo` lines that name "trusted publishing" and "provenance" (the shared copy, eslint-config,
 webcapt) print in a run where release-it publishes nothing: the workflow's next step does.
@@ -115,15 +115,15 @@ Measured with release-it 21.0.2 and `@release-it/conventional-changelog` 12.0.0,
 scratch repository holding the releases `1.0.0` (`feat!`) and `1.1.0` (`feat`), then one `fix`
 commit (`/private/tmp/claude-501/s/060508087329/scratchpad/probe/run.sh`, 2026-12-10):
 
-| `package.json` | Tags     | `npm`               | `git.tagName`   | Started from | Next version and tag | Changelog                     |
-| -------------- | -------- | ------------------- | --------------- | ------------ | -------------------- | ----------------------------- |
-| `1.1.0`        | `1.1.0`  | `{publish: false}`  | none            | `1.1.0`      | `1.1.1`, `1.1.1`     | the `fix` alone               |
-| `0.0.0`        | `1.1.0`  | `{publish: false}`  | none            | `0.0.0`      | `0.0.1`, `0.0.1`     | the `fix` alone               |
-| `1.1.0`        | `v1.1.0` | `{publish: false}`  | none            | `1.1.0`      | `1.1.1`, `v1.1.1`    | the `fix` alone               |
-| `1.1.0`        | `1.1.0`  | `{publish: false}`  | `v${version}`   | `1.1.0`      | `1.1.1`, `v1.1.1`    | every release again, `1.0.0` included |
-| `1.1.0`        | `v1.1.0` | `{publish: false}`  | `${version}`    | `1.1.0`      | `1.1.1`, `1.1.1`     | the `fix` alone               |
-| `0.0.0`        | `v1.1.0` | `false`             | none            | `1.1.0`      | `1.1.1`, `v1.1.1`    | the `fix` alone               |
-| `0.0.0`        | `1.1.0`  | `false`             | `v${version}`   | `0.0.0`      | `0.0.1`, `v0.0.1`    | every release again           |
+| `package.json` | Tags     | `npm`              | `git.tagName` | Started from | Next version and tag | Changelog                             |
+| -------------- | -------- | ------------------ | ------------- | ------------ | -------------------- | ------------------------------------- |
+| `1.1.0`        | `1.1.0`  | `{publish: false}` | none          | `1.1.0`      | `1.1.1`, `1.1.1`     | the `fix` alone                       |
+| `0.0.0`        | `1.1.0`  | `{publish: false}` | none          | `0.0.0`      | `0.0.1`, `0.0.1`     | the `fix` alone                       |
+| `1.1.0`        | `v1.1.0` | `{publish: false}` | none          | `1.1.0`      | `1.1.1`, `v1.1.1`    | the `fix` alone                       |
+| `1.1.0`        | `1.1.0`  | `{publish: false}` | `v${version}` | `1.1.0`      | `1.1.1`, `v1.1.1`    | every release again, `1.0.0` included |
+| `1.1.0`        | `v1.1.0` | `{publish: false}` | `${version}`  | `1.1.0`      | `1.1.1`, `1.1.1`     | the `fix` alone                       |
+| `0.0.0`        | `v1.1.0` | `false`            | none          | `1.1.0`      | `1.1.1`, `v1.1.1`    | the `fix` alone                       |
+| `0.0.0`        | `1.1.0`  | `false`            | `v${version}` | `0.0.0`      | `0.0.1`, `v0.0.1`    | every release again                   |
 
 So:
 
@@ -151,15 +151,15 @@ commit cut a release (the D-5 noise of `renovate-config`). Measured with release
 `@release-it/conventional-changelog` 12.0.0, a dry run after the tag `1.0.0`
 (`/private/tmp/claude-501/s/060508087329/scratchpad/probe/bump.sh`, 2026-12-10):
 
-| Commits since the tag                         | With `hidden: true` (the copies) | With `effect` (this configuration) |
-| --------------------------------------------- | -------------------------------- | ---------------------------------- |
-| `chore(deps): update renovate`                | `1.0.1`, its line in the changelog with no section | none                 |
-| `test: …`, `ci: …`, `build: …`                | `1.0.1`                          | none                               |
-| `docs: a typo`                                | `1.0.1`                          | none                               |
-| `refactor: …`, `style: …`                     | `1.0.1`                          | none                               |
-| `fix(deps): update zod`                       | `1.0.1`                          | `1.0.1`                            |
-| `docs: a typo`, `feat: a flag`                | `1.1.0`                          | `1.1.0`, the `docs` line included  |
-| `chore!: drop node 22`                        | `2.0.0`                          | `2.0.0`                            |
+| Commits since the tag          | With `hidden: true` (the copies)                   | With `effect` (this configuration) |
+| ------------------------------ | -------------------------------------------------- | ---------------------------------- |
+| `chore(deps): update renovate` | `1.0.1`, its line in the changelog with no section | none                               |
+| `test: …`, `ci: …`, `build: …` | `1.0.1`                                            | none                               |
+| `docs: a typo`                 | `1.0.1`                                            | none                               |
+| `refactor: …`, `style: …`      | `1.0.1`                                            | none                               |
+| `fix(deps): update zod`        | `1.0.1`                                            | `1.0.1`                            |
+| `docs: a typo`, `feat: a flag` | `1.1.0`                                            | `1.1.0`, the `docs` line included  |
+| `chore!: drop node 22`         | `2.0.0`                                            | `2.0.0`                            |
 
 Renovate's updates follow it: `config:recommended` gives an update of `dependencies` the type
 `fix` and every other update `chore` (`:semanticPrefixFixDepsChoreOthers`, renovate 45.16.3), so
@@ -176,12 +176,12 @@ holds, which it refuses.
 
 ## Where a release can go
 
-| Target                                    | Used by                                  | Runs on                                                                                       |
-| ----------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------- |
-| GitHub release                            | every project                            | release-it's `github` plugin, with the workflow's `GITHUB_TOKEN`                              |
-| npm's public registry                     | oxc-config, eslint-config, webcapt       | the release workflow's `pnpm publish`, through OIDC trusted publishing                        |
-| VS Code Marketplace                       | claude-code-schemas, one-dark-pro-custom | `vsce publish -p "$VSCE_PAT"`, a hook of release-it                                           |
-| The owner's registry, Verdaccio on the Mac | none yet (`verdaccio-setup`'s step 1)   | not GitHub's runners: they cannot reach `192.168.1.160:4873` (`verdaccio-setup/plan.md`, "The design") |
+| Target                                     | Used by                                  | Runs on                                                                                                |
+| ------------------------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| GitHub release                             | every project                            | release-it's `github` plugin, with the workflow's `GITHUB_TOKEN`                                       |
+| npm's public registry                      | oxc-config, eslint-config, webcapt       | the release workflow's `pnpm publish`, through OIDC trusted publishing                                 |
+| VS Code Marketplace                        | claude-code-schemas, one-dark-pro-custom | `vsce publish -p "$VSCE_PAT"`, a hook of release-it                                                    |
+| The owner's registry, Verdaccio on the Mac | none yet (`verdaccio-setup`'s step 1)    | not GitHub's runners: they cannot reach `192.168.1.160:4873` (`verdaccio-setup/plan.md`, "The design") |
 
 npm's trusted publishing ties a package to one workflow file: the publisher configured on
 npmjs.com names the repository and the workflow's file name, `.yml` included, which must exist in

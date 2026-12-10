@@ -36,17 +36,17 @@ with `EOTP` and a browser link.
      case-sensitive, and a mismatch is the first cause of `ENEEDAUTH` it names);
    - or from the command line, npm 12's `npm trust` ("the command-line equivalent of managing
      trusted publisher configurations on the npm website"):
-     `npx --yes npm@latest trust github <package> --file release.yml --repository
-     <owner>/<repository> --allow-publish` (flags from npm 12.2.3's `npm trust github --help`;
-     the Mac's npm 10.9.0 has no `trust`).
+     `npx --yes npm@latest trust github <package> --file release.yml --repository <owner>/<repository> --allow-publish`
+     (flags from npm 12.2.3's `npm trust github --help`; the Mac's npm 10.9.0 has no `trust`).
 
 From then on the release workflow publishes each release, needing nobody.
 
 ## What to expect after the first publish
 
 - **npm takes a while to show it**: right after the publish, npm listed the package's only
-  version as `0.0.0-stage`; minutes later `1.3.0` was `latest` (`pnpm view <package> versions
-  dist-tags`), while its tarball still answered 404 to `pnpm dlx` for some minutes more.
+  version as `0.0.0-stage`; minutes later `1.3.0` was `latest`
+  (`pnpm view <package> versions dist-tags`), while its tarball still answered 404 to `pnpm dlx`
+  for some minutes more.
 - **`0.0.0-stage` stays**: "Temporary package placeholder for staged publishing", `"stub": true`,
   a version npm made when the package came to exist. Removing it is
   `npm unpublish <package>@0.0.0-stage`, with the two-factor code.
