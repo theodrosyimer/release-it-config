@@ -2,6 +2,9 @@
  * The setup's scenarios (src/release/prd.json), each in a scratch project on the real disk and
  * with real git: its Given written as files, its When run through the handler.
  */
+import { statSync } from "node:fs";
+import { join } from "node:path";
+
 import { afterEach, describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { z } from "zod";
@@ -117,6 +120,7 @@ describe(SLICE, () => {
         chainedAfter: "NPM Package CI",
         written: [".release-it.json", ".github/workflows/release.yml", "package.json"],
         keptChecks: [],
+        preCommitHook: { _tag: "NoCiChecks" },
         npm: { _tag: "NotInTerminal" },
       });
       expect(readJson(scratch, ".release-it.json")).toEqual({
@@ -283,6 +287,7 @@ describe(SLICE, () => {
       });
       expect(npmRegistry.calls).toEqual([
         "isPublished @acme/tool",
+        "signIn",
         "build",
         "publish",
         "trust @acme/tool acme/tool release.yml",
@@ -327,6 +332,7 @@ describe(SLICE, () => {
       expect(answer).toMatchObject({ npm: { _tag: "Trusted", published: undefined } });
       expect(npmRegistry.calls).toEqual([
         "isPublished @acme/tool",
+        "signIn",
         "trust @acme/tool acme/tool release.yml",
       ]);
     });
@@ -370,7 +376,23 @@ describe(SLICE, () => {
         npm: { _tag: "Failed", step: "publish" },
         written: [".release-it.json", ".github/workflows/release.yml", "package.json"],
       });
-      expect(npmRegistry.calls).toEqual(["isPublished @acme/tool", "publish"]);
+      expect(npmRegistry.calls).toEqual(["isPublished @acme/tool", "signIn", "publish"]);
+    });
+  });
+
+  describe("Scenario: The owner does not sign in to npm", () => {
+    it("still writes the files, and neither publishes nor adds a trusted publisher", () => {
+      const scratch = createReleasedPackage();
+      const npmRegistry = new NpmRegistryFake();
+      npmRegistry.signInToReturn = false;
+
+      const answer = setUp(scratch, { target: "npm", interactive: true }, npmRegistry);
+
+      expect(answer).toMatchObject({
+        npm: { _tag: "Failed", step: "sign-in" },
+        written: [".release-it.json", ".github/workflows/release.yml", "package.json"],
+      });
+      expect(npmRegistry.calls).toEqual(["isPublished @acme/tool", "signIn"]);
     });
   });
 
@@ -396,6 +418,99 @@ describe(SLICE, () => {
       expect(setUp(scratch, { target: "npm" })).toMatchObject({
         _tag: "Refused",
         error: { _tag: "NoPackageNameError" },
+      });
+    });
+  });
+
+  describe("Scenario: A project with no pre-commit hook", () => {
+    it("writes one that runs the CI workflow's pnpm checks, and enables it through prepare", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({ scripts: { lint: "oxlint", test: "vitest" } }),
+        ".github/workflows/main.yml": createCiWorkflowFixture(
+          "NPM Package CI",
+          [
+            "      - uses: actions/checkout@v4",
+            "      - run: pnpm install --frozen-lockfile",
+            "      - run: pnpm ci",
+            "      - run: pnpm lint",
+            "      - name: Test",
+            "        run: pnpm test",
+            "      - run: |",
+            "          pnpm test",
+            "          pnpm build",
+            "      - run: echo done",
+            "",
+          ].join("\n"),
+        ),
+      });
+
+      const answer = setUp(scratch);
+
+      expect(answer).toMatchObject({
+        preCommitHook: { _tag: "Written", checks: ["pnpm lint", "pnpm test"] },
+        written: expect.arrayContaining([".githooks/pre-commit"]),
+      });
+      const hook = scratch.project.readText(".githooks/pre-commit") ?? "";
+      expect(hook).toMatch(/^#!\/bin\/sh\n/);
+      expect(hook.split("\n").slice(-4)).toEqual(["set -e", "pnpm lint", "exec pnpm test", ""]);
+      expect(statSync(join(scratch.root, ".githooks/pre-commit")).mode & 0o111).not.toBe(0);
+      expect(readJson(scratch, "package.json")).toMatchObject({
+        scripts: { prepare: "git config core.hooksPath .githooks" },
+      });
+    });
+  });
+
+  describe("Scenario: A project with a prepare script and no pre-commit hook", () => {
+    it("enables the hook after what its prepare already does", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({ scripts: { prepare: "tsc" } }),
+        ".github/workflows/main.yml": createCiWorkflowFixture(
+          "NPM Package CI",
+          "      - run: pnpm test\n",
+        ),
+      });
+
+      setUp(scratch);
+
+      expect(readJson(scratch, "package.json")).toMatchObject({
+        scripts: { prepare: "tsc && git config core.hooksPath .githooks" },
+      });
+    });
+  });
+
+  describe("Scenario: A project with its own pre-commit hook", () => {
+    it("keeps it, and writes none", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture(),
+        ".husky/pre-commit": "pnpm lint\n",
+        ".github/workflows/main.yml": createCiWorkflowFixture(
+          "NPM Package CI",
+          "      - run: pnpm test\n",
+        ),
+      });
+
+      const answer = setUp(scratch);
+
+      expect(answer).toMatchObject({ preCommitHook: { _tag: "Kept", place: ".husky/pre-commit" } });
+      expect(scratch.project.readText(".githooks/pre-commit")).toBeUndefined();
+      expect(readJson(scratch, "package.json")).not.toHaveProperty("scripts.prepare");
+    });
+  });
+
+  describe("Scenario: A project whose git points at its own hooks", () => {
+    it("keeps them, and writes none", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture(),
+        ".github/workflows/main.yml": createCiWorkflowFixture(
+          "NPM Package CI",
+          "      - run: pnpm test\n",
+        ),
+      });
+      scratch.setOrigin("https://github.com/acme/tool.git");
+      scratch.setHooksPath("tools/hooks");
+
+      expect(setUp(scratch)).toMatchObject({
+        preCommitHook: { _tag: "Kept", place: "git's core.hooksPath (tools/hooks)" },
       });
     });
   });

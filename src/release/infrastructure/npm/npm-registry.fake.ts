@@ -3,6 +3,7 @@ import type { NpmRegistryPort } from "#/release/slices/set-up-project/npm-regist
 
 export class NpmRegistryFake implements NpmRegistryPort {
   isPublishedToReturn = false;
+  signInToReturn = true;
   buildToReturn = true;
   publishToReturn = true;
   trustToReturn = true;
@@ -11,6 +12,11 @@ export class NpmRegistryFake implements NpmRegistryPort {
   isPublished(name: string): boolean {
     this.calls.push(`isPublished ${name}`);
     return this.isPublishedToReturn;
+  }
+
+  signIn(): boolean {
+    this.calls.push("signIn");
+    return this.signInToReturn;
   }
 
   build(): boolean {

@@ -12,7 +12,7 @@ export const COMMAND_LINE = {
       arguments:
         "[--target <npm|vscode-marketplace|github-release|verdaccio>] [--after <workflow>]",
       description:
-        "Sets the project up, once, from its root, for its release target. Publishing is opt-in: with no `--target`, a project makes the GitHub release alone, unless package.json has `engines.vscode` (the VS Code Marketplace) or its release workflow already publishes to npm (a first run with `--target npm` opted in, and a later run keeps it); `--target npm` publishes to npm, `--target github-release` stops it. Writes `.release-it.json` extending the shared configuration, keeping the project's own `before:init` checks; writes `.github/workflows/release.yml` from the owner's template for the target, run after the project's CI workflow (`--after` names it when several run on push and pull requests), or on every push to main when it has none; adds the `release` and `release:dry` scripts and the exact versions of release-it, its changelog plugin and the shared configuration to package.json; keeps CHANGELOG.md out of the project's formatter. For the npm target, run from a terminal on the run that opts in, or while npm does not hold the package: publishes a package npm does not hold yet from its latest release (its clean, tagged commit), then adds the release workflow as the package's trusted publisher, each stopping for the owner's two-factor approval (`npmOutcomes`). Refused, writing nothing, when the project cannot release with it (`exitCodes`). Prints what it wrote, then what the owner does by hand (`byHand`).",
+        "Sets the project up, once, from its root, for its release target. Publishing is opt-in: with no `--target`, a project makes the GitHub release alone, unless package.json has `engines.vscode` (the VS Code Marketplace) or its release workflow already publishes to npm (a first run with `--target npm` opted in, and a later run keeps it); `--target npm` publishes to npm, `--target github-release` stops it. Writes `.release-it.json` extending the shared configuration, keeping the project's own `before:init` checks; writes `.github/workflows/release.yml` from the owner's template for the target, run after the project's CI workflow (`--after` names it when several run on push and pull requests), or on every push to main when it has none; adds the `release` and `release:dry` scripts and the exact versions of release-it, its changelog plugin and the shared configuration to package.json; keeps CHANGELOG.md out of the project's formatter; in a project with no pre-commit hook, writes `.githooks/pre-commit` running the `pnpm` checks its CI workflow runs, enabled by package.json's `prepare` (`preCommitHook`). For the npm target, run from a terminal on the run that opts in, or while npm does not hold the package: publishes a package npm does not hold yet from its latest release (its clean, tagged commit), then adds the release workflow as the package's trusted publisher, each stopping for the owner's two-factor approval (`npmOutcomes`). Refused, writing nothing, when the project cannot release with it (`exitCodes`). Prints what it wrote, then what the owner does by hand (`byHand`).",
     },
   },
   options: {
@@ -30,9 +30,16 @@ export const COMMAND_LINE = {
     "2": "A usage error: no command, an unknown one, an unknown option, a target that is none of the four, or an argument the command does not take.",
   },
   byHand: {
-    install: "Run `pnpm install`: package.json gained release-it's development dependencies.",
+    install:
+      "Run `pnpm install`: package.json gained release-it's development dependencies, and its `prepare` enables the pre-commit hook the setup wrote.",
     commit:
       "Commit the changes. The next `feat`, `fix`, `perf`, `revert` or breaking change on main cuts a release; the other commit types cut none.",
+  },
+  preCommitHook: {
+    Kept: "kept the project's pre-commit hook",
+    Written: "wrote the pre-commit hook, running the CI workflow's checks",
+    NoCiChecks:
+      "wrote no pre-commit hook: the project's CI workflow runs no single-line `pnpm` check, or the project has none",
   },
   npmOutcomes: {
     NotInTerminal:

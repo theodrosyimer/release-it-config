@@ -20,6 +20,7 @@ export const packageJsonSchema = z.looseObject({
   dependencies: dependenciesSchema,
   devDependencies: dependenciesSchema,
   "release-it": z.unknown().optional(),
+  "simple-git-hooks": z.unknown().optional(),
 });
 
 export type PackageJson = z.infer<typeof packageJsonSchema>;
@@ -80,11 +81,13 @@ const sortByKey = (record: Record<string, string>): Record<string, string> =>
 export const addReleaseSetup = (
   { fields, raw }: ProjectPackageJson,
   versions: ReleaseVersions,
+  prepare: string | undefined,
 ): string => {
   const updated = {
     ...raw,
     scripts: {
       ...fields.scripts,
+      ...(prepare !== undefined && { prepare }),
       release: "release-it",
       "release:dry": "release-it --dry-run",
     },

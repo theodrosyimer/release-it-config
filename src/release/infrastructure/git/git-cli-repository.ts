@@ -28,6 +28,11 @@ export class GitCliRepository implements RepositoryPort {
     return tagsAtHead.includes(tag) && this.read(["status", "--porcelain"]) === "";
   }
 
+  findHooksPath(): string | undefined {
+    const path = this.read(["config", "--get", "core.hooksPath"]);
+    return path === undefined || path.length === 0 ? undefined : path;
+  }
+
   findGitHubRepository(): string | undefined {
     const url = this.read(["remote", "get-url", "origin"]);
     return url === undefined ? undefined : GITHUB_REMOTE_PATTERN.exec(url)?.[1];

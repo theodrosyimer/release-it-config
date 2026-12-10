@@ -7,9 +7,11 @@
  */
 import type { Executable } from "#/core/executable";
 import {
+  OTHER_PRE_COMMIT_HOOK_PATHS,
   OTHER_RELEASE_CONFIGURATION_PATHS,
   OXFMT_CONFIGURATION_PATH,
   PACKAGE_JSON_PATH,
+  PRE_COMMIT_HOOK_PATH,
   PRETTIER_IGNORE_PATH,
   RELEASE_CONFIGURATION_PATH,
   RELEASE_WORKFLOW_PATH,
@@ -30,6 +32,11 @@ import {
   type ReleaseVersions,
 } from "#/release/slices/set-up-project/package-json";
 import type { NpmRegistryPort } from "#/release/slices/set-up-project/npm-registry.port";
+import {
+  createPreCommitHook,
+  getCiChecks,
+  getPrepareScript,
+} from "#/release/slices/set-up-project/pre-commit-hook";
 import type { ProjectPort } from "#/release/slices/set-up-project/project.port";
 import {
   getActionPins,
@@ -82,8 +89,17 @@ export type NpmOutcome =
   | { _tag: "NoGitHubRepository" }
   | { _tag: "NoReleaseYet"; name: string }
   | { _tag: "NotAtRelease"; name: string; tag: string }
-  | { _tag: "Failed"; step: "build" | "publish" | "trust" }
+  | { _tag: "Failed"; step: NpmStep }
   | { _tag: "Trusted"; name: string; repository: string; published: string | undefined };
+
+/** The project's pre-commit hook: the one it had, the one the setup wrote, or none. */
+export type PreCommitHookOutcome =
+  | { _tag: "Kept"; place: string }
+  | { _tag: "Written"; checks: string[] }
+  | { _tag: "NoCiChecks" };
+
+/** The steps on npm that can fail, in their order. */
+export type NpmStep = "sign-in" | "build" | "publish" | "trust";
 
 /** What the setup plans on npm before it writes anything: a publish needs the clean release commit. */
 type NpmPlan =
@@ -99,6 +115,7 @@ export type SetUpProjectAnswer =
       chainedAfter: string | undefined;
       written: string[];
       keptChecks: string[];
+      preCommitHook: PreCommitHookOutcome;
       /** What it did on npm; none for a target other than npm. */
       npm: NpmOutcome | undefined;
     }
@@ -168,6 +185,17 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     if (releaseTarget === "npm" && packageName === undefined)
       return refuse(new NoPackageNameError());
 
+    const ciWorkflow = workflows.find((workflow) => workflow.name === ciWorkflowName);
+    const preCommitHook = this.planPreCommitHook(packageJson, ciWorkflow);
+    const hookFiles: [string, string][] =
+      preCommitHook._tag === "Written" && ciWorkflow !== undefined
+        ? [[PRE_COMMIT_HOOK_PATH, createPreCommitHook(ciWorkflow.name, preCommitHook.checks)]]
+        : [];
+    const prepare =
+      preCommitHook._tag === "Written"
+        ? getPrepareScript(packageJson.scripts?.["prepare"])
+        : undefined;
+
     const releaseConfigurationText = this.project.readText(RELEASE_CONFIGURATION_PATH);
     const keptChecks = getProjectChecks(releaseConfigurationText);
     const files = new Map<string, string>([
@@ -193,8 +221,9 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
           },
         }),
       ],
-      [PACKAGE_JSON_PATH, addReleaseSetup(projectPackageJson, versions)],
+      [PACKAGE_JSON_PATH, addReleaseSetup(projectPackageJson, versions, prepare)],
       ...this.getFormatterIgnores(packageJson),
+      ...hookFiles,
     ]);
 
     const npmPlan =
@@ -206,12 +235,12 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
             interactive,
           )
         : undefined;
-    const publishFailure =
-      npmPlan?._tag === "PublishThenTrust" ? this.publishFirstRelease(packageJson) : undefined;
+    const firstFailure =
+      npmPlan === undefined ? undefined : this.signInAndPublish(npmPlan, packageJson);
 
     const written = [...files].flatMap(([path, text]) => {
       if (this.project.readText(path) === text) return [];
-      this.project.writeText(path, text);
+      this.project.writeText(path, text, { executable: path === PRE_COMMIT_HOOK_PATH });
       return [path];
     });
 
@@ -221,7 +250,8 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
       chainedAfter: ciWorkflowName,
       written,
       keptChecks,
-      npm: npmPlan === undefined ? undefined : this.trustPublisher(npmPlan, publishFailure),
+      preCommitHook,
+      npm: npmPlan === undefined ? undefined : this.trustPublisher(npmPlan, firstFailure),
     };
   }
 
@@ -256,16 +286,22 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     return { _tag: "PublishThenTrust", name, repository, version };
   }
 
-  /** The latest release, published by hand from its clean commit: the step that failed, or none. */
-  publishFirstRelease(packageJson: PackageJson): "build" | "publish" | undefined {
+  /**
+   * Before any file is written: the owner signed in, then a package npm does not hold published by
+   * hand from its clean release commit. The step that failed, or none.
+   */
+  signInAndPublish(plan: NpmPlan, packageJson: PackageJson): NpmStep | undefined {
+    if (plan._tag !== "Trust" && plan._tag !== "PublishThenTrust") return undefined;
+    if (!this.npmRegistry.signIn()) return "sign-in";
+    if (plan._tag === "Trust") return undefined;
     if (hasScript(packageJson, "build") && !this.npmRegistry.build()) return "build";
     if (!this.npmRegistry.publish()) return "publish";
     return undefined;
   }
 
-  trustPublisher(plan: NpmPlan, publishFailure: "build" | "publish" | undefined): NpmOutcome {
+  trustPublisher(plan: NpmPlan, firstFailure: NpmStep | undefined): NpmOutcome {
     if (plan._tag !== "Trust" && plan._tag !== "PublishThenTrust") return plan;
-    if (publishFailure !== undefined) return { _tag: "Failed", step: publishFailure };
+    if (firstFailure !== undefined) return { _tag: "Failed", step: firstFailure };
     if (!this.npmRegistry.trust(plan.name, plan.repository, RELEASE_WORKFLOW_FILE))
       return { _tag: "Failed", step: "trust" };
     return {
@@ -274,6 +310,25 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
       repository: plan.repository,
       published: plan._tag === "PublishThenTrust" ? plan.version : undefined,
     };
+  }
+
+  /** The hook the project has, kept; else the CI workflow's checks, written as one. */
+  planPreCommitHook(
+    packageJson: PackageJson,
+    ciWorkflow: ProjectWorkflow | undefined,
+  ): PreCommitHookOutcome {
+    const hooksPath = this.repository.findHooksPath();
+    if (hooksPath !== undefined)
+      return { _tag: "Kept", place: `git's core.hooksPath (${hooksPath})` };
+    const existing = [PRE_COMMIT_HOOK_PATH, ...OTHER_PRE_COMMIT_HOOK_PATHS].find(
+      (path) => this.project.readText(path) !== undefined,
+    );
+    if (existing !== undefined) return { _tag: "Kept", place: existing };
+    if (packageJson["simple-git-hooks"] !== undefined)
+      return { _tag: "Kept", place: "package.json's simple-git-hooks" };
+    const checks = ciWorkflow === undefined ? [] : getCiChecks(ciWorkflow.text);
+    if (checks.length === 0) return { _tag: "NoCiChecks" };
+    return { _tag: "Written", checks };
   }
 
   /** release-it starts from package.json's version: it must be the latest tag's. */

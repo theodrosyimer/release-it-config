@@ -7,6 +7,8 @@
 export interface NpmRegistryPort {
   /** Whether npm holds a package by this name. */
   isPublished(name: string): boolean;
+  /** Whether the owner is signed in to npm, signing them in when they are not. */
+  signIn(): boolean;
   /** Runs the project's `build` script; whether it succeeded. */
   build(): boolean;
   /** Publishes the project as it is, `pnpm publish --access public`; whether it succeeded. */

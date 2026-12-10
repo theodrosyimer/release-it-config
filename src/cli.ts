@@ -20,6 +20,7 @@ import type { ReleaseWorkflowTemplates } from "#/release/slices/set-up-project/r
 import {
   SetUpProjectHandler,
   type NpmOutcome,
+  type PreCommitHookOutcome,
 } from "#/release/slices/set-up-project/set-up-project.handler";
 
 const USAGE = `usage: ${COMMAND_LINE.program} ${Object.keys(COMMAND_LINE.commands).join(" | ")} ${COMMAND_LINE.commands.setup.arguments}`;
@@ -80,6 +81,14 @@ const parseWords = ():
   return { target: target.data, after: parsed.values.after };
 };
 
+/** What the setup did about the pre-commit hook, one line, from the command line's words. */
+const describePreCommitHook = (hook: PreCommitHookOutcome): string => {
+  const words = COMMAND_LINE.preCommitHook;
+  if (hook._tag === "Kept") return `${words.Kept}: ${hook.place}`;
+  if (hook._tag === "Written") return `${words.Written}: ${hook.checks.join(", ")}`;
+  return words.NoCiChecks;
+};
+
 /** What the setup did on npm, one line, from the command line's words. */
 const describeNpm = (npm: NpmOutcome): string => {
   const words = COMMAND_LINE.npmOutcomes;
@@ -136,6 +145,7 @@ const run = (): Outcome => {
       chained,
       ...written,
       ...kept,
+      describePreCommitHook(answer.preCommitHook),
       ...npm,
       "What to do by hand:",
       ...byHand,

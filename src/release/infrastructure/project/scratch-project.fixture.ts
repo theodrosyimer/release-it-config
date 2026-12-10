@@ -17,6 +17,8 @@ export type ScratchProject = {
   tag(tag: string): void;
   /** Gives the folder's git repository, made when it has none, the `origin` given. */
   setOrigin(url: string): void;
+  /** Points the git repository's `core.hooksPath` at the folder given. */
+  setHooksPath(path: string): void;
   remove(): void;
 };
 
@@ -50,6 +52,9 @@ export const createScratchProjectFixture = (files: Record<string, string>): Scra
     setOrigin: (url) => {
       git(root, ["init", "--quiet", "--initial-branch=main"]);
       git(root, ["remote", "add", "origin", url]);
+    },
+    setHooksPath: (path) => {
+      git(root, ["config", "core.hooksPath", path]);
     },
     remove: () => rmSync(root, { recursive: true, force: true }),
   };

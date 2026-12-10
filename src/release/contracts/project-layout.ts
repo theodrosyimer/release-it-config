@@ -53,6 +53,25 @@ export const PROJECT_LAYOUT = {
     path: "CHANGELOG.md",
     description: "The changelog release-it writes at each release.",
   },
+  preCommitHook: {
+    path: ".githooks/pre-commit",
+    description:
+      "In a project that has no pre-commit hook, the setup writes one that runs the single-line `pnpm` checks its CI workflow runs (its installs left out), and package.json's `prepare` points git at `.githooks`; the hook is the project's own to change after.",
+  },
+  otherPreCommitHooks: {
+    paths: [
+      ".husky/pre-commit",
+      "lefthook.yml",
+      "lefthook.yaml",
+      "lefthook.json",
+      ".lefthook.yml",
+      ".lefthook.yaml",
+      ".pre-commit-config.yaml",
+      ".git/hooks/pre-commit",
+    ],
+    description:
+      "A hook the project already has, as git's `core.hooksPath` or package.json's `simple-git-hooks` also tell: the setup writes none then, and leaves it as it is.",
+  },
 } as const;
 
 export const RELEASE_CONFIGURATION_PATH = PROJECT_LAYOUT.releaseConfiguration.path;
@@ -63,3 +82,5 @@ export const WORKFLOWS_FOLDER_PATH = PROJECT_LAYOUT.workflowsFolder.path;
 export const OXFMT_CONFIGURATION_PATH = PROJECT_LAYOUT.oxfmtConfiguration.path;
 export const PRETTIER_IGNORE_PATH = PROJECT_LAYOUT.prettierIgnore.path;
 export const CHANGELOG_PATH = PROJECT_LAYOUT.changelog.path;
+export const PRE_COMMIT_HOOK_PATH = PROJECT_LAYOUT.preCommitHook.path;
+export const OTHER_PRE_COMMIT_HOOK_PATHS = PROJECT_LAYOUT.otherPreCommitHooks.paths;
