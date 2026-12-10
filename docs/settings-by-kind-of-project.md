@@ -17,7 +17,7 @@ files. Seven are live projects, three are project templates.
 | `oss/webcapt`                        | npm package          | `^20.0.1`   | 19                 | `1.1.1` (35)                    |
 | `oss/claude-code-schemas`            | VS Code extension    | `^19.2.4`   | none               | `v0.3.4` (9)                    |
 | `oss/one-dark-pro-custom`            | VS Code extension    | `^20.0.1`   | none               | `v1.0.4` (4)                    |
-| `personal/renovate-setup`            | nothing published    | 21.0.2      | 21                 | `v1.2.0` (4)                    |
+| `personal/renovate-setup`            | nothing published; an npm package since its `af6446f`, later that day | 21.0.2      | 21                 | `v1.2.0` (4)                    |
 | templates `dev/ts/browser-package/`  | npm package template | `^15.10.3`  | none               | —                               |
 | templates `dev/ts/node/package/`     | npm package template | `^15.10.3`  | none               | —                               |
 | templates `dev/ts/node/app/`         | application template | not a dependency | none          | —                               |
@@ -85,11 +85,14 @@ Measured in release-it's source (`lib/plugin/npm/npm.js`, 21.0.2 and 19.2.4): wi
 
 The `echo` lines that name "trusted publishing" and "provenance" (the shared copy, eslint-config,
 webcapt) print in a run where release-it publishes nothing: the workflow's next step does.
-oxc-config's rewrite says so (`the CI Publish step sends it to npm with provenance`).
+oxc-config's rewrite says so (`the CI Publish step sends it to npm with provenance`). The shared
+copy has no `echo` hook and no `git pull` since 2026-12-10 (AGENTS.md).
 
 ## The templates
 
-The templates repository's three project templates are an older practice, not a kind: release-it
+The templates repository's three project templates were an older practice, not a kind; their
+`.release-it.json` and `release.yml`, identical in all three, moved here unchanged as
+[`templates/npm-token-release-it-15/`](../templates/npm-token-release-it-15/) (templates `619a175`): release-it
 15, `npm.publish: true` with an `NPM_TOKEN` set in CI, Node 16, 18 and 20, and
 `npx auto-changelog -p` after the bump, which writes `CHANGELOG.md` a second time after
 conventional-changelog has written it. Their changelog is grouped by scope
@@ -149,6 +152,14 @@ npmjs.com names the repository and the workflow's file name, `.yml` included, wh
 ones ([docs.npmjs.com/trusted-publishers](https://docs.npmjs.com/trusted-publishers/), read
 2026-12-10). So an npm package publishes only from its release workflow, and that file's name is
 part of what the setup promises.
+
+`id-token: write` is the npm registry's alone: it lets the job ask GitHub for the OIDC token
+trusted publishing trades for a publish, and provenance signs with. A GitHub release needs
+`contents: write` only (it creates the tag, the commit and the release with `GITHUB_TOKEN`); the
+VS Code Marketplace publishes with `VSCE_PAT`, and claude-code-schemas' and one-dark-pro-custom's
+workflows grant `contents: write` alone; Verdaccio takes a publisher's token. renovate-setup
+granted `contents: write` alone while it published nothing, and `id-token: write` came with its
+first npm publish (`af6446f`, `git log -S'id-token: write'`).
 
 No other target was found: `rg -i` over every project's YAML files, `package.json` and
 `.release-it.json` for Open VSX, JSR, GitHub Packages, `ghcr.io` and `docker push` matched the
