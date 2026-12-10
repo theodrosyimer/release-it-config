@@ -15,11 +15,11 @@ import { RELEASE_TARGET_NAMES, type ReleaseTarget } from "#/release/contracts/re
 import { GitCliRepository } from "#/release/infrastructure/git/git-cli-repository";
 import { PnpmNpmRegistry } from "#/release/infrastructure/npm/pnpm-npm-registry";
 import { NodeProject } from "#/release/infrastructure/project/node-project";
-import type { ReleaseVersions } from "#/release/slices/set-up-project/package-json";
+import type { ReleaseVersions } from "#/release/domain/package-json";
 import type { ReleaseWorkflowTemplates } from "#/release/slices/set-up-project/release-workflow";
+import type { NpmOutcome } from "#/release/domain/npm-publisher";
 import {
   SetUpProjectHandler,
-  type NpmOutcome,
   type PreCommitHookOutcome,
 } from "#/release/slices/set-up-project/set-up-project.handler";
 

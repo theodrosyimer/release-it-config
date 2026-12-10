@@ -1,7 +1,7 @@
 /** The project's git repository, read with the git command line from the project's root. */
 import { spawnSync } from "node:child_process";
 
-import type { RepositoryPort } from "#/release/slices/set-up-project/repository.port";
+import type { RepositoryPort } from "#/release/domain/repository.port";
 
 const GITHUB_REMOTE_PATTERN = /github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?\/?$/;
 

@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 
-import type { ProjectPort } from "#/release/slices/set-up-project/project.port";
+import type { ProjectPort } from "#/release/domain/project.port";
 
 export class NodeProject implements ProjectPort {
   readonly root: string;

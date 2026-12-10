@@ -12,7 +12,7 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-import type { NpmRegistryPort } from "#/release/slices/set-up-project/npm-registry.port";
+import type { NpmRegistryPort } from "#/release/domain/npm-registry.port";
 
 /** Where pnpm keeps its sign-in: macOS's preferences, else the XDG configuration folder. */
 const getPnpmAuthFiles = (): string[] => [

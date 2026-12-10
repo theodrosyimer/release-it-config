@@ -1,5 +1,5 @@
 /** npm for the scenarios: what it answers is set by the test, what the setup asked of it is kept. */
-import type { NpmRegistryPort } from "#/release/slices/set-up-project/npm-registry.port";
+import type { NpmRegistryPort } from "#/release/domain/npm-registry.port";
 
 export class NpmRegistryFake implements NpmRegistryPort {
   isPublishedToReturn = false;

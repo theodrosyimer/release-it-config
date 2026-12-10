@@ -7,7 +7,7 @@ import { parse } from "yaml";
 import { z } from "zod";
 
 import { RELEASE_WORKFLOW_PATH, WORKFLOWS_FOLDER_PATH } from "#/release/contracts/project-layout";
-import type { ProjectPort } from "#/release/slices/set-up-project/project.port";
+import type { ProjectPort } from "#/release/domain/project.port";
 
 const workflowSchema = z.looseObject({
   name: z.string().optional(),

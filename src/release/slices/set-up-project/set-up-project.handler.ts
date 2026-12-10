@@ -31,14 +31,15 @@ import {
   readTarget,
   type PackageJson,
   type ReleaseVersions,
-} from "#/release/slices/set-up-project/package-json";
-import type { NpmRegistryPort } from "#/release/slices/set-up-project/npm-registry.port";
+} from "#/release/domain/package-json";
+import type { NpmRegistryPort } from "#/release/domain/npm-registry.port";
+import { NpmPublisher, type NpmOutcome } from "#/release/domain/npm-publisher";
 import {
   createPreCommitHook,
   getCiChecks,
   getPrepareScript,
 } from "#/release/slices/set-up-project/pre-commit-hook";
-import type { ProjectPort } from "#/release/slices/set-up-project/project.port";
+import type { ProjectPort } from "#/release/domain/project.port";
 import {
   getActionPins,
   readProjectWorkflows,
@@ -53,7 +54,7 @@ import {
   createReleaseWorkflow,
   type ReleaseWorkflowTemplates,
 } from "#/release/slices/set-up-project/release-workflow";
-import type { RepositoryPort } from "#/release/slices/set-up-project/repository.port";
+import type { RepositoryPort } from "#/release/domain/repository.port";
 import {
   MissingPackageScriptError,
   NoPackageJsonError,
@@ -79,36 +80,11 @@ export type SetUpProjectInput = {
   interactive?: boolean | undefined;
 };
 
-/**
- * What the setup did on npm for a project that publishes there: a package npm does not hold yet
- * has its latest release published by hand, then every package gets the release workflow as its
- * trusted publisher, each stopping for the owner's two-factor approval
- * (docs/npm-first-publish-and-trusted-publisher.md). Done on the run that opts in, or while npm
- * does not hold the package; never again after.
- */
-export type NpmOutcome =
-  | { _tag: "NotInTerminal" }
-  | { _tag: "AlreadyOptedIn" }
-  | { _tag: "NoGitHubRepository" }
-  | { _tag: "NoReleaseYet"; name: string }
-  | { _tag: "NotAtRelease"; name: string; tag: string }
-  | { _tag: "Failed"; step: NpmStep }
-  | { _tag: "Trusted"; name: string; repository: string; published: string | undefined };
-
 /** The project's pre-commit hook: the one it had, the one the setup wrote, or none. */
 export type PreCommitHookOutcome =
   | { _tag: "Kept"; place: string }
   | { _tag: "Written"; checks: string[] }
   | { _tag: "NoCiChecks" };
-
-/** The steps on npm that can fail, in their order. */
-export type NpmStep = "sign-in" | "build" | "publish" | "trust";
-
-/** What the setup plans on npm before it writes anything: a publish needs the clean release commit. */
-type NpmPlan =
-  | Exclude<NpmOutcome, { _tag: "Failed" } | { _tag: "Trusted" }>
-  | { _tag: "Trust"; name: string; repository: string }
-  | { _tag: "PublishThenTrust"; name: string; repository: string; version: string };
 
 export type SetUpProjectAnswer =
   | {
@@ -121,7 +97,10 @@ export type SetUpProjectAnswer =
       preCommitHook: PreCommitHookOutcome;
       /** The pnpm `packageManager` moved to; none when the project kept its own. */
       packageManager: string | undefined;
-      /** What it did on npm; none for a target other than npm. */
+      /**
+       * What it did on npm, none for a target other than npm: done on the run that opts in, or
+       * while npm does not hold the package, never again after.
+       */
       npm: NpmOutcome | undefined;
     }
   | { _tag: "Refused"; error: SetUpProjectError };
@@ -140,20 +119,17 @@ const isPublishingToNpm = (workflows: ProjectWorkflow[]): boolean =>
       workflow.path === RELEASE_WORKFLOW_PATH && /^\s*run:\s*pnpm publish\b/m.test(workflow.text),
   );
 
-/** The file name npm's trusted publisher names: the release workflow's, its folder left out. */
-const RELEASE_WORKFLOW_FILE = RELEASE_WORKFLOW_PATH.replace(/^.*\//, "");
-
 const RELEASE_VERSION_PATTERN = /^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/;
 
 export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpProjectAnswer> {
   readonly project: ProjectPort;
   readonly repository: RepositoryPort;
-  readonly npmRegistry: NpmRegistryPort;
+  readonly npmPublisher: NpmPublisher;
 
   constructor(project: ProjectPort, repository: RepositoryPort, npmRegistry: NpmRegistryPort) {
     this.project = project;
     this.repository = repository;
-    this.npmRegistry = npmRegistry;
+    this.npmPublisher = new NpmPublisher(repository, npmRegistry);
   }
 
   execute({
@@ -241,7 +217,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
 
     const npmPlan =
       releaseTarget === "npm" && packageName !== undefined
-        ? this.planNpm(
+        ? this.npmPublisher.plan(
             packageName,
             packageJson.version ?? "",
             isPublishingToNpm(workflows),
@@ -249,7 +225,9 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
           )
         : undefined;
     const firstFailure =
-      npmPlan === undefined ? undefined : this.signInAndPublish(npmPlan, packageJson);
+      npmPlan === undefined
+        ? undefined
+        : this.npmPublisher.signInAndPublish(npmPlan, hasScript(packageJson, "build"));
 
     const written = [...files].flatMap(([path, text]) => {
       if (this.project.readText(path) === text) return [];
@@ -265,7 +243,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
       keptChecks,
       preCommitHook,
       packageManager: movedTo,
-      npm: npmPlan === undefined ? undefined : this.trustPublisher(npmPlan, firstFailure),
+      npm: npmPlan === undefined ? undefined : this.npmPublisher.trust(npmPlan, firstFailure),
     };
   }
 
@@ -285,45 +263,6 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     const otherRegistry = target === "npm" ? findOtherRegistry(packageJson) : undefined;
     if (otherRegistry !== undefined) return refuse(new OtherRegistryError(otherRegistry));
     return target;
-  }
-
-  planNpm(name: string, version: string, optedInBefore: boolean, interactive: boolean): NpmPlan {
-    if (!interactive) return { _tag: "NotInTerminal" };
-    const isPublished = this.npmRegistry.isPublished(name);
-    if (isPublished && optedInBefore) return { _tag: "AlreadyOptedIn" };
-    const repository = this.repository.findGitHubRepository();
-    if (repository === undefined) return { _tag: "NoGitHubRepository" };
-    if (isPublished) return { _tag: "Trust", name, repository };
-    const tag = this.repository.findLatestTag();
-    if (tag === undefined) return { _tag: "NoReleaseYet", name };
-    if (!this.repository.isCleanAt(tag)) return { _tag: "NotAtRelease", name, tag };
-    return { _tag: "PublishThenTrust", name, repository, version };
-  }
-
-  /**
-   * Before any file is written: the owner signed in, then a package npm does not hold published by
-   * hand from its clean release commit. The step that failed, or none.
-   */
-  signInAndPublish(plan: NpmPlan, packageJson: PackageJson): NpmStep | undefined {
-    if (plan._tag !== "Trust" && plan._tag !== "PublishThenTrust") return undefined;
-    if (!this.npmRegistry.signIn()) return "sign-in";
-    if (plan._tag === "Trust") return undefined;
-    if (hasScript(packageJson, "build") && !this.npmRegistry.build()) return "build";
-    if (!this.npmRegistry.publish()) return "publish";
-    return undefined;
-  }
-
-  trustPublisher(plan: NpmPlan, firstFailure: NpmStep | undefined): NpmOutcome {
-    if (plan._tag !== "Trust" && plan._tag !== "PublishThenTrust") return plan;
-    if (firstFailure !== undefined) return { _tag: "Failed", step: firstFailure };
-    if (!this.npmRegistry.trust(plan.name, plan.repository, RELEASE_WORKFLOW_FILE))
-      return { _tag: "Failed", step: "trust" };
-    return {
-      _tag: "Trusted",
-      name: plan.name,
-      repository: plan.repository,
-      published: plan._tag === "PublishThenTrust" ? plan.version : undefined,
-    };
   }
 
   /** The hook the project has, kept; else the CI workflow's checks, written as one. */
