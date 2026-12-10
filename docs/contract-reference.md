@@ -22,7 +22,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
   - **2**: A usage error: no command, an unknown one, an unknown option, a target that is none of the four, or an argument the command does not take.
   - **3**: The project is set up, but a step on npm failed (`npmOutcomes.Failed`): its output says why; run the setup again once it is fixed.
 - **byHand**:
-  - **install**: Run `pnpm install`: package.json gained release-it's development dependencies, and its `prepare` enables the pre-commit hook the setup wrote.
+  - **install**: Run `pnpm install`: package.json gained release-it's development dependencies, and its `prepare` enables a pre-commit hook the setup wrote.
   - **commit**: Commit the changes. The next `feat`, `fix`, `perf`, `revert` or breaking change on main cuts a release; the other commit types cut none.
 - **packageManagerMoved**: moved packageManager to the setup's own pnpm, the latest Renovate keeps it at: the release workflow installs with `pnpm ci`, which pnpm 10 does not run
 - **preCommitHook**:

@@ -31,7 +31,7 @@ export const COMMAND_LINE = {
   },
   byHand: {
     install:
-      "Run `pnpm install`: package.json gained release-it's development dependencies, and its `prepare` enables the pre-commit hook the setup wrote.",
+      "Run `pnpm install`: package.json gained release-it's development dependencies, and its `prepare` enables a pre-commit hook the setup wrote.",
     commit:
       "Commit the changes. The next `feat`, `fix`, `perf`, `revert` or breaking change on main cuts a release; the other commit types cut none.",
   },
