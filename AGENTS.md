@@ -1,17 +1,56 @@
 # AGENTS.md
 
-This repository is the one-time setup that configures release-it in every one of the owner's
-projects: a shared `.release-it.json`, and one script, the only entry a project uses.
+This file MUST contain what is always true in this repository — every ruling the code and the
+work follow, and how to do what every session does — and it MUST NOT contain the work not done
+yet (`plan.md`'s), what a session leaves for the next (`handoff.md`'s), or history.
 
-| What                                                                     | Where                                                                                                |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| The work not done yet, and its order                                     | [plan.md](plan.md)                                                                                   |
-| The shared configuration                                                 | [.release-it.json](.release-it.json)                                                                 |
-| The owner's release workflows, moved from templates                      | [templates/npm-registry/](templates/npm-registry/): `pnpm11+/release.yml`, `pnpm11+-oxc/release.yml` |
-| The older project templates' release setup (release-it 15, an npm token) | [templates/npm-token-release-it-15/](templates/npm-token-release-it-15/)                             |
-| Which settings are shared, which differ by kind of project               | [docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md)                           |
-| A new npm package's first publish and its trusted publisher              | [docs/npm-first-publish-and-trusted-publisher.md](docs/npm-first-publish-and-trusted-publisher.md)   |
-| How the contract is recorded and shown                                   | claude-code's `rules/package-contract-and-its-reference.md`, through `@thyi/contract`                |
+`@thyi/release-it-config`: the one-time setup that configures release-it in every one of the
+owner's projects: a shared `.release-it.json`, and one command, `release-it-config setup`, the
+only entry a project uses. What a project can do with it is its contract reference,
+[docs/contract-reference.md](docs/contract-reference.md).
+
+| What                                                                       | Where                                                                                                |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| The work not done yet, and its order                                       | [plan.md](plan.md)                                                                                   |
+| What the last session left                                                 | [handoff.md](handoff.md)                                                                             |
+| What a project can do with the setup, generated from the recorded contract | [docs/contract-reference.md](docs/contract-reference.md)                                             |
+| The setup command's blueprint: its scenarios                               | [src/release/prd.json](src/release/prd.json)                                                         |
+| The setup command's words: its command, options, output, exit codes        | [src/release/contracts/command-line.ts](src/release/contracts/command-line.ts)                       |
+| The shared configuration                                                   | [.release-it.json](.release-it.json), and the VS Code layer `targets/vscode-marketplace/`            |
+| The owner's release workflows, moved from templates                        | [templates/npm-registry/](templates/npm-registry/): `pnpm11+/release.yml`, `pnpm11+-oxc/release.yml` |
+| The older project templates' release setup (release-it 15, an npm token)   | [templates/npm-token-release-it-15/](templates/npm-token-release-it-15/)                             |
+| Which settings are shared, which differ by kind of project, and why        | [docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md)                           |
+| A new npm package's first publish and its trusted publisher                | [docs/npm-first-publish-and-trusted-publisher.md](docs/npm-first-publish-and-trusted-publisher.md)   |
+| How the contract is recorded and shown                                     | claude-code's `rules/package-contract-and-its-reference.md`, through `@thyi/contract`                |
+
+## How the setup command is built
+
+- **Its blueprint is `src/release/prd.json`**, in the prd skill's format, built as
+  `renovate-config`'s and `@thyi/contract`'s are: a behavior change starts there, then its scenario
+  test; validate with `sh ~/.claude/skills/dev__prd/scripts/validate.sh src/release/prd.json`.
+- **Each scenario runs as a test**, named
+  `describe('<slice id>') > describe('Scenario: <scenario>')`, its Given written as files in a
+  scratch project (`scratch-project.fixture.ts`) with real git, its When run through the handler
+  with the real disk and `NpmRegistryFake`.
+- **The code is laid out as claude-code's `rules/code-architecture.md` says**, the module being
+  `src/release/`: `contracts/` (the public contract), `infrastructure/` (the disk, git, npm),
+  `slices/set-up-project/`; `src/cli.ts` is the command line, `src/index.ts` the contract only.
+- **npm is never called by a test**: publishing and `npm trust` change the owner's packages, and
+  the command line asks nothing of npm outside a terminal.
+- **The contract is recorded**: after a deliberate change of `src/release/contracts/`, run
+  `pnpm contract:record`, then `contract generate` writes `docs/contract-reference.md`; the
+  stability test fails on a change nobody recorded. Until `@thyi/contract` is published, run it
+  from its source: `node --conditions=@repo/source ~/dev/projects/oss/contract/src/cli.ts generate`
+  (then `check`).
+
+## Commands
+
+From the repository's root: `pnpm install`, `pnpm check` (types, then tests), `pnpm build` (to
+`dist/`, the published form) and `pnpm fmt`. The command sets up the folder it runs in, so run it
+in the project, never here:
+`node --conditions=@repo/source ~/dev/projects/personal/release-it-config/src/cli.ts setup`. The
+pre-commit hook runs the format check and `pnpm check`. `templates/` is kept out of the format:
+its files are the owner's, kept as they were moved.
 
 ## Always true
 
@@ -21,9 +60,14 @@ projects: a shared `.release-it.json`, and one script, the only entry a project 
   `619a175`, 2026-12-10).
 - **The release workflow is never written anew**: it starts as the owner's npm-registry release
   workflows in `templates/npm-registry/` (owner, 2026-12-10: "dont invent the release workflow
-  you have my config to take from"), and an npm package's publishes to the npm registry by
-  default ("it does the publishing by default to npm registry"), with every practice the template
-  holds ("npm publishing using all the best practices from the template").
+  you have my config to take from"), and an npm package's publishes to the npm registry, with
+  every practice the template holds ("npm publishing using all the best practices from the
+  template").
+- **Publishing to npm is opt-in, per project** (owner, 2026-12-10: "we must make opt-in the fact
+  to publish to npm for each project that use the cli so there is no surprise"): only
+  `--target npm` makes a project publish there, a later run keeps it, and
+  `--target github-release` stops it; the contract reference says so (owner: "and document in
+  the contract documentation").
 - **Every project gets its release workflow from the setup**: releases run only in CI, and npm's
   trusted publishing accepts a publish only from the workflow file named on npmjs.com (owner,
   2026-12-10, on `docs/settings-by-kind-of-project.md`, "Where a release can go").
@@ -32,9 +76,9 @@ projects: a shared `.release-it.json`, and one script, the only entry a project 
   want to set them up all from here so in the cli the contract can add these new feature").
 - **Every project's configuration makes at least a GitHub release** (owner, 2026-12-10: "all
   config have at least the github release").
-- **No `git.tagName`** (owner, 2026-12-10): each project keeps the form its tags have; a form
-  its tags lack makes the changelog repeat every past release (measured: `docs/settings-by-kind-of-project.md`, "Which
-  version a release starts from").
+- **No `git.tagName`** (owner, 2026-12-10): each project keeps the form its tags have; a form its
+  tags lack makes the changelog repeat every past release (measured:
+  `docs/settings-by-kind-of-project.md`, "Which version a release starts from").
 - **A release only when a consumer gets something new**: a `feat`, `fix`, `perf`, `revert` or a
   breaking change cuts one; the commit types carry their `effect`, and the release workflow
   publishes only when release-it cut a release (`docs/settings-by-kind-of-project.md`, "When a
@@ -42,3 +86,7 @@ projects: a shared `.release-it.json`, and one script, the only entry a project 
 - **No `echo` hook and no `git pull`** (owner, 2026-12-10): release-it prints each step itself,
   and `git pull` in CI merges commits the triggering CI run never checked. A hook stays only when
   it does work for its target (`pnpm package`, `vsce publish`) or is the project's own check.
+- **A project extends the shared configuration from the installed package**, at an exact version
+  Renovate updates, never a copy; its first `before:init` hook stops a release whose shared
+  configuration is not installed, since release-it skips an `extends` it cannot read (measured:
+  the run stopped with no commit and no tag).
