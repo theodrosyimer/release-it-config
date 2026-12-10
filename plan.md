@@ -20,17 +20,17 @@ What a project can do with this repository is its contract, never how it works i
 
 ## Next
 
-1. Step 4: every project uses it, `renovate-config` first.
+1. Step 4: every project uses it, `oxc-config` and `eslint-config` next.
 
 Steps 5 and 6 block nothing: each waits on something that does not exist yet.
 
 ## The steps
 
-| #   | Step                                                                                  | Status                                  |
-| --- | ------------------------------------------------------------------------------------- | --------------------------------------- |
-| 4   | **Every project uses it**: `renovate-config` first, then each of the owner's projects | next                                    |
-| 5   | **The Verdaccio target**, refused today (`VerdaccioTargetError`)                      | waits on the owner's homelab runners    |
-| 6   | **`@thyi/contract` in this repository's own checks**                                  | waits on `@thyi/contract`'s publication |
+| #   | Step                                                             | Status                                  |
+| --- | ---------------------------------------------------------------- | --------------------------------------- |
+| 4   | **Every project uses it**: each of the owner's projects          | next                                    |
+| 5   | **The Verdaccio target**, refused today (`VerdaccioTargetError`) | waits on the owner's homelab runners    |
+| 6   | **`@thyi/contract` in this repository's own checks**             | waits on `@thyi/contract`'s publication |
 
 ## Step 4 in detail
 
@@ -39,7 +39,6 @@ npm. What each holds today ([docs/settings-by-kind-of-project.md](docs/settings-
 
 | Project                                      | Run with       | What changes for it                                                                                                                                                                            |
 | -------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `renovate-config`                            | `--target npm` | keeps its validator check; its `release.yml` and the shared commit types end its chore-only releases                                                                                           |
 | `oxc-config`, `eslint-config`                | `--target npm` | the shared configuration replaces their copies; tags stay without `v`; their CI installs with `pnpm ci`                                                                                        |
 | `webcapt`                                    | `--target npm` | the same, once its `packageManager` is pnpm 11 or later (pnpm 10.33.2 today)                                                                                                                   |
 | `claude-code-schemas`, `one-dark-pro-custom` | (none)         | a CI workflow first, which they have none of (the setup refuses them until then); then the VS Code layer, their release name becomes `v${version}`, and their pnpm 10 moves to the setup's own |
