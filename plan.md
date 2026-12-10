@@ -46,12 +46,12 @@ GitHub's runners, which reach npm's public registry and not the Mac's Verdaccio.
 2. **The first release cuts the tag and the GitHub release, and its publish step fails**: npm
    sets a trusted publisher only for a package it holds
    ([docs/npm-first-publish-and-trusted-publisher.md](docs/npm-first-publish-and-trusted-publisher.md)).
-3. **Then the owner, from a terminal, in this repository** once `git pull` has brought the
-   release commit (HEAD at the release's tag, the tree clean), each command waiting for the
-   owner's two-factor approval: `pnpm build && pnpm publish --access public`, then
-   `npx --yes npm@latest trust github @thyi/release-it-config --file release.yml --repository theodrosyimer/release-it-config --allow-publish --userconfig ~/Library/Preferences/pnpm/auth.ini`
-   (the flag gives npm 12 the sign-in `pnpm login` keeps). `0.1.0` is never published: it holds
-   the LAN address `d4b9d0e` removed, so the first publish is `0.1.1`.
+3. **Then the owner, from a terminal, in this repository**, once `git pull` has brought the
+   release commit (HEAD at the release's tag, the tree clean): `pnpm release:first-publish`. It
+   signs in, builds and publishes that release, then adds `release.yml` as the trusted
+   publisher, each waiting for the owner's two-factor approval. `0.1.0` and `0.1.1` stay
+   unpublished (the command came in `3804e96`, after them); the first version on npm is the
+   release that commit cuts.
 4. **From the next release on**, the workflow publishes by itself.
 
 `@thyi/contract` waits on this step to be released with the setup (its plan's step 2).

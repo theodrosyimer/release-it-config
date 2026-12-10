@@ -12,8 +12,9 @@ which are `plan.md`'s and `AGENTS.md`'s.
 - The repository is public. Its first release ran on 2026-12-10: tag `0.1.0`, release commit
   `05f7a8d`, GitHub release; its `Publish` step failed, as npm holds no `@thyi/release-it-config`
   yet (run `48484664630`).
-- `d4b9d0e` (the LAN address removed) cuts `0.1.1` once pushed; its publish fails the same way,
-  and `0.1.1` is the version the owner publishes first.
+- `0.1.1` was cut the same way (release commit `6f6ae10`, `Publish` failed, run `48485327214`).
+  `3804e96` (`release-it-config publish`) cuts the next release once pushed; that release is the
+  first the owner publishes.
 - The templates repository's `619a175` (the move) is not pushed; beside it that repository holds
   uncommitted changes of its own (prettier, typescript-config).
 - The Mac's LAN address stays in this public repository's history (`release-targets.ts` and
@@ -21,8 +22,8 @@ which are `plan.md`'s and `AGENTS.md`'s.
 
 ## Waits on the owner
 
-- The first publish of `0.1.1` and its trusted publisher, from a terminal in this repository:
-  `plan.md`, step 3, item 3.
+- The first publish and its trusted publisher: `pnpm release:first-publish` from a terminal in
+  this repository at the release's tag (`plan.md`, step 3, item 3).
 - For `contract-references.yml`: the GitHub App, its `APP_CLIENT_ID` variable and
   `APP_PRIVATE_KEY` secret, and its commit email in the Renovate preset's `gitIgnoredAuthors`.
 

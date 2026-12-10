@@ -70,6 +70,10 @@ its files are the owner's, kept as they were moved.
   `--target npm` makes a project publish there, a later run keeps it, and
   `--target github-release` stops it; the contract reference says so (owner: "and document in
   the contract documentation").
+- **Every project that publishes to npm can publish by hand with `pnpm release:first-publish`**
+  (owner, 2026-12-10: "make the script setup add the release script in package.json so that i
+  can publish manually ... so that every project has it"): the setup writes it, running
+  `release-it-config publish`; `release` stays release-it, which the release workflow runs.
 - **Every project gets its release workflow from the setup**: releases run only in CI, and npm's
   trusted publishing accepts a publish only from the workflow file named on npmjs.com (owner,
   2026-12-10, on `docs/settings-by-kind-of-project.md`, "Where a release can go").
