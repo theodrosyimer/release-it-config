@@ -14,6 +14,15 @@ first release of a new package therefore fails at the workflow's publish step: o
 ERR_PNPM_AUTH_TOKEN_EXCHANGE … status code 404"), then the registry `404 Not Found`. The release
 itself, the tag and the GitHub release, is cut before that step.
 
+## One command runs them
+
+`pnpm release:first-publish`, from a terminal at the project's root, runs the three steps below
+in order; the setup writes the script into every project it sets up for npm, as
+`release-it-config publish` (this repository: `pnpm build && node dist/cli.js publish`). For a
+package npm does not hold, run it once `git pull` has brought the release commit: HEAD at the
+release's tag, the tree clean. For a package npm holds, it adds the trusted publisher alone. What
+it answers is the contract reference's `npmOutcomes` ([contract-reference.md](contract-reference.md)).
+
 ## The steps, in order
 
 Each needs the owner's npm account and its two-factor authentication, which an agent cannot
@@ -36,8 +45,11 @@ with `EOTP` and a browser link.
      case-sensitive, and a mismatch is the first cause of `ENEEDAUTH` it names);
    - or from the command line, npm 12's `npm trust` ("the command-line equivalent of managing
      trusted publisher configurations on the npm website"):
-     `npx --yes npm@latest trust github <package> --file release.yml --repository <owner>/<repository> --allow-publish`
+     `npx --yes npm@latest trust github <package> --file release.yml --repository <owner>/<repository> --allow-publish --userconfig=$HOME/Library/Preferences/pnpm/auth.ini`
      (flags from npm 12.2.3's `npm trust github --help`; the Mac's npm 10.9.0 has no `trust`).
+     `--userconfig` gives it pnpm's sign-in, and only in its one-word form: with
+     `--userconfig <file>`, `npm trust` answers "Unknown positional argument" (`EUSAGE`), measured on
+     2026-12-10 with `--dry-run`, after it failed the first publish of this package.
 
 From then on the release workflow publishes each release, needing nobody.
 
