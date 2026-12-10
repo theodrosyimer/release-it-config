@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.1](https://github.com/theodrosyimer/release-it-config/compare/0.3.0...0.3.1) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* give a project without .nvmrc the setup's own Node version ([ea4412d](https://github.com/theodrosyimer/release-it-config/commit/ea4412daa039237a078749cbb02eb10b9db5a0f9))
+
+### 📚 Documentation
+
+* step 3 is done, @thyi/release-it-config is on npm ([6eec2ec](https://github.com/theodrosyimer/release-it-config/commit/6eec2ece501a7eeab8d5d94c0a1a946a52bab4ff))
+
 ## [0.3.0](https://github.com/theodrosyimer/release-it-config/compare/0.2.0...0.3.0) (2026-12-10)
 
 ### ✨ Features
