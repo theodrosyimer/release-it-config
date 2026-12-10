@@ -37,12 +37,12 @@ Steps 5 and 6 block nothing: each waits on something that does not exist yet.
 Each project runs the setup from a terminal at its root, its target named when it publishes to
 npm. What each holds today ([docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md)):
 
-| Project                                      | Run with       | What changes for it                                                                                                                                                                           |
-| -------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `renovate-config`                            | `--target npm` | keeps its validator check; its `release.yml` and the shared commit types end its chore-only releases                                                                                          |
-| `oxc-config`, `eslint-config`                | `--target npm` | the shared configuration replaces their copies; tags stay without `v`; their CI installs with `pnpm ci`                                                                                       |
-| `webcapt`                                    | `--target npm` | the same, once its `packageManager` is pnpm 11 or later (pnpm 10.33.2 today)                                                                                                                  |
-| `claude-code-schemas`, `one-dark-pro-custom` | (none)         | the VS Code layer; their release name becomes `v${version}`; their `release.yml` runs on every push to main, once their `packageManager` is pnpm 11 or later (pnpm 10.33.0 and 10.30.3 today) |
+| Project                                      | Run with       | What changes for it                                                                                                                                                                            |
+| -------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `renovate-config`                            | `--target npm` | keeps its validator check; its `release.yml` and the shared commit types end its chore-only releases                                                                                           |
+| `oxc-config`, `eslint-config`                | `--target npm` | the shared configuration replaces their copies; tags stay without `v`; their CI installs with `pnpm ci`                                                                                        |
+| `webcapt`                                    | `--target npm` | the same, once its `packageManager` is pnpm 11 or later (pnpm 10.33.2 today)                                                                                                                   |
+| `claude-code-schemas`, `one-dark-pro-custom` | (none)         | a CI workflow first, which they have none of (the setup refuses them until then); then the VS Code layer, their release name becomes `v${version}`, and their pnpm 10 moves to the setup's own |
 
 The setup refuses a project until it can release with it, naming what to change: a
 `package.json` version behind its latest tag, or a `packageManager` below pnpm 11, whose `pnpm ci`

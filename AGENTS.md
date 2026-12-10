@@ -81,6 +81,13 @@ its files are the owner's, kept as they were moved.
   `release-it-config publish`; `release` stays release-it, which the release workflow runs. When
   in the process to run it is documented step by step (owner: "the process step by step demands
   it"): `docs/npm-first-publish-and-trusted-publisher.md`, "When to run it, step by step".
+- **A CI workflow is required to add release-it to a project** (owner, 2026-12-10: "a CI is
+  required to add release-it to a project"): the release runs only after the project's CI
+  workflow passes on `main`, and the setup refuses a project with none, saying so.
+- **The owner's projects use trunk-based development, with no pull requests** (owner,
+  2026-12-10: "i dont use pr for my projects", "i use trunk-based development"): the release
+  workflow pushes its release commit and tag to `main` with its own token, which no branch
+  protection rule stands in the way of.
 - **Every project gets its release workflow from the setup**: releases run only in CI, and npm's
   trusted publishing accepts a publish only from the workflow file named on npmjs.com (owner,
   2026-12-10, on `docs/settings-by-kind-of-project.md`, "Where a release can go").
