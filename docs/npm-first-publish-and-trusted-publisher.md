@@ -14,14 +14,36 @@ first release of a new package therefore fails at the workflow's publish step: o
 ERR_PNPM_AUTH_TOKEN_EXCHANGE … status code 404"), then the registry `404 Not Found`. The release
 itself, the tag and the GitHub release, is cut before that step.
 
-## One command runs them
+## When to run it, step by step
 
-`pnpm release:first-publish`, from a terminal at the project's root, runs the three steps below
-in order; the setup writes the script into every project it sets up for npm, as
-`release-it-config publish` (this repository: `pnpm build && node dist/cli.js publish`). For a
-package npm does not hold, run it once `git pull` has brought the release commit: HEAD at the
-release's tag, the tree clean. For a package npm holds, it adds the trusted publisher alone. What
-it answers is the contract reference's `npmOutcomes` ([contract-reference.md](contract-reference.md)).
+`pnpm release:first-publish` runs the three steps below in order, from a terminal at the
+project's root; the setup writes the script into every project it sets up for npm, as
+`release-it-config publish` (this repository: `pnpm build && node dist/cli.js publish`). What it
+answers is the contract reference's `npmOutcomes` ([contract-reference.md](contract-reference.md)).
+
+**A package npm does not hold yet:**
+
+1. `pnpm dlx @thyi/release-it-config setup --target npm` at the project's root. From a terminal
+   it can already publish, when the project has a release and its tree is clean at that release's
+   tag; else it says so (`NoReleaseYet`, `NotAtRelease`), and the next steps do it.
+2. `pnpm install`, then commit what the setup wrote, and push.
+3. CI runs, then the release workflow: on the next `feat`, `fix`, `perf`, `revert` or breaking
+   change, it cuts the release (the tag, the release commit, the GitHub release), and its
+   `Publish` step fails, as npm holds no such package yet. That failure is expected, once.
+4. `git pull`: the release commit arrives, HEAD is at the release's tag, the tree is clean.
+5. `pnpm release:first-publish`, from a terminal: it signs you in when you are not, builds and
+   publishes that release, then adds `release.yml` as the trusted publisher; approve npm's
+   two-factor prompt at each step.
+6. From the next release on, the release workflow publishes by itself.
+
+**A package npm already holds** (one that published another way before): run
+`pnpm release:first-publish` once, from a terminal, anywhere on `main`; it adds the trusted
+publisher alone. The setup does the same on the run that opts the project in to npm.
+
+**When it stops on a step** (exit code 3, the step named): fix what its output says, then run it
+again. A package npm already shows is not published twice; npm can take minutes to show a first
+publish (below, "What to expect"), so wait for `pnpm view <package> versions` to list it before
+running it again.
 
 ## The steps, in order
 

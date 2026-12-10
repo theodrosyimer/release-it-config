@@ -11,7 +11,10 @@ pnpm dlx @thyi/release-it-config setup --target npm    # opts the project in to 
 A project that publishes to npm publishes its first release by hand, from a terminal at the
 release's tag, with `pnpm release:first-publish`, which the setup adds: it publishes the release
 npm does not hold yet and adds the release workflow as the package's trusted publisher, each step
-waiting for your two-factor approval. Every later release, the release workflow publishes.
+waiting for your two-factor approval. Every later release, the release workflow publishes. When
+to run it, step by step:
+[docs/npm-first-publish-and-trusted-publisher.md](docs/npm-first-publish-and-trusted-publisher.md),
+"When to run it, step by step".
 
 Run at a project's root, the setup writes `.release-it.json` extending the shared configuration, the
 release workflow from the owner's template, and release-it's scripts and development
