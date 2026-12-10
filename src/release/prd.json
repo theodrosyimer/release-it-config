@@ -29,7 +29,7 @@
             "actor-and-permission": "The npm target outside a terminal: npm's two-factor approval is the owner's alone; An npm package with no GitHub repository; The owner does not sign in to npm",
             "duplicate-command": "A project already set up",
             "concurrent-commands": "n/a — the setup runs once, by one person, in one folder",
-            "rule-combination": "A release configuration with the project's own check, A project that uses oxfmt, A package that asks for Oxc as a peer, A project with no build script, The project pins newer action digests, A project that uses Prettier, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A project with a prepare script and no pre-commit hook, A project with its own pre-commit hook, A project whose git points at its own hooks, A CI workflow that installs with --frozen-lockfile",
+            "rule-combination": "A release configuration with the project's own check, A project that uses oxfmt, A package that asks for Oxc as a peer, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A project with a prepare script and no pre-commit hook, A project with its own pre-commit hook, A project whose git points at its own hooks, A CI workflow that installs with --frozen-lockfile",
             "invalid-input": "An --after that names no workflow; an unknown target or option is a usage error of the command line",
             "format-at-the-boundary": "n/a in Gherkin — a package.json or a workflow its schema refuses is refused at the boundary"
           },
@@ -413,6 +413,24 @@
               "when": "The owner runs release-it-config setup at the project's root",
               "then": {
                 "entity": ".oxfmtrc.json keeps dist and gains CHANGELOG.md in its ignorePatterns"
+              }
+            },
+            {
+              "scenario": "The written files pass the project's format check",
+              "given": [
+                "An npm package with a .oxfmtrc.json whose ignorePatterns lists dist, as @thyi/oxc-config has, and no check of its own before a release"
+              ],
+              "when": "The owner runs release-it-config setup at the project's root",
+              "then": {
+                "entity": "oxfmt --check accepts .release-it.json and .oxfmtrc.json as written: an array that fits in oxfmt's 100 columns is on one line"
+              }
+            },
+            {
+              "scenario": "A project whose oxfmt prints at 80 columns",
+              "given": ["An npm package whose .oxfmtrc.json sets printWidth to 80"],
+              "when": "The owner runs release-it-config setup at the project's root",
+              "then": {
+                "entity": "oxfmt --check accepts .release-it.json as written: the guard hook's 86-column line puts its array across lines"
               }
             },
             {

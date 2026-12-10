@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import type { ReleaseTarget } from "#/release/contracts/release-targets";
 import { getGuardHook, SHARED_CONFIGURATION } from "#/release/contracts/shared-configuration";
+import { toJsonText } from "#/release/slices/set-up-project/json-text";
 
 const hookSchema = z.union([z.string(), z.array(z.string())]).optional();
 
@@ -40,6 +41,8 @@ export type ReleaseConfigurationOptions = {
    * 12.11.2 in a scratch workspace, 2026-12-10).
    */
   isMonorepo: boolean;
+  /** The line width the project's formatter prints JSON at, so its format check accepts the file. */
+  printWidth: number;
 };
 
 /** The hook that gives every workspace package the root's new version; `pnpm -r` leaves the root out. */
@@ -50,6 +53,7 @@ export const createReleaseConfiguration = ({
   releaseItMajor,
   projectChecks,
   isMonorepo,
+  printWidth,
 }: ReleaseConfigurationOptions): string => {
   const configuration = {
     $schema: `https://unpkg.com/release-it@${releaseItMajor}/schema/release-it.json`,
@@ -59,5 +63,5 @@ export const createReleaseConfiguration = ({
       ...(isMonorepo && { "after:bump": [MONOREPO_VERSION_HOOK] }),
     },
   };
-  return `${JSON.stringify(configuration, null, 2)}\n`;
+  return toJsonText(configuration, printWidth);
 };

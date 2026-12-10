@@ -21,6 +21,7 @@ import type { ReleaseTarget } from "#/release/contracts/release-targets";
 import {
   addToOxfmtIgnore,
   addToPrettierIgnore,
+  getPrintWidth,
 } from "#/release/slices/set-up-project/formatter-ignore";
 import {
   addReleaseSetup,
@@ -221,6 +222,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
           releaseItMajor: versions.releaseIt.replace(/\..*$/, ""),
           projectChecks: keptChecks,
           isMonorepo,
+          printWidth: getPrintWidth(this.project.readText(OXFMT_CONFIGURATION_PATH)),
         }),
       ],
       [

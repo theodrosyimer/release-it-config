@@ -2,8 +2,9 @@
  * The setup's scenarios (src/release/prd.json), each in a scratch project on the real disk and
  * with real git: its Given written as files, its When run through the handler.
  */
+import { spawnSync } from "node:child_process";
 import { statSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 import { parse } from "yaml";
@@ -26,6 +27,9 @@ import {
 } from "#/release/slices/set-up-project/set-up-project.handler";
 
 const SLICE = "release-it-config/release/set-up-project";
+
+/** This repository's own oxfmt, the formatter a project like @thyi/oxc-config checks with. */
+const OXFMT = resolve(import.meta.dirname, "../../../../node_modules/.bin/oxfmt");
 
 const VERSIONS = {
   releaseIt: "21.1.3",
@@ -876,6 +880,40 @@ describe(SLICE, () => {
       expect(readJson(scratch, ".oxfmtrc.json")).toEqual({
         ignorePatterns: ["dist", "CHANGELOG.md"],
       });
+    });
+  });
+
+  describe("Scenario: The written files pass the project's format check", () => {
+    it("writes .release-it.json and .oxfmtrc.json as oxfmt --check accepts them", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture(),
+        ".oxfmtrc.json": `${JSON.stringify({ ignorePatterns: ["dist"] }, null, 2)}\n`,
+      });
+
+      setUp(scratch);
+
+      const check = spawnSync(OXFMT, ["--check", ".release-it.json", ".oxfmtrc.json"], {
+        cwd: scratch.root,
+        encoding: "utf8",
+      });
+      expect({ status: check.status, stdout: check.stdout }).toMatchObject({ status: 0 });
+    });
+  });
+
+  describe("Scenario: A project whose oxfmt prints at 80 columns", () => {
+    it("writes .release-it.json as oxfmt --check accepts it at 80 columns", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture(),
+        ".oxfmtrc.json": `${JSON.stringify({ printWidth: 80, ignorePatterns: ["CHANGELOG.md"] }, null, 2)}\n`,
+      });
+
+      setUp(scratch);
+
+      const check = spawnSync(OXFMT, ["--check", ".release-it.json"], {
+        cwd: scratch.root,
+        encoding: "utf8",
+      });
+      expect({ status: check.status, stdout: check.stdout }).toMatchObject({ status: 0 });
     });
   });
 
