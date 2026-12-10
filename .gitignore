@@ -1,3 +1,7 @@
 node_modules/
 dist/
 package-manager.txt
+
+# Local working documents: this repository is public (owner, 2026-12-10).
+plan.md
+handoff.md

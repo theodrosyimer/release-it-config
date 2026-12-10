@@ -12,8 +12,8 @@ a first publish to npm by hand). What a project can do with it is its contract r
 
 | What                                                                                          | Where                                                                                                |
 | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| The work not done yet, and its order                                                          | [plan.md](plan.md)                                                                                   |
-| What the last session left                                                                    | [handoff.md](handoff.md)                                                                             |
+| The work not done yet, and its order                                                          | `plan.md`, local only                                                                                |
+| What the last session left                                                                    | `handoff.md`, local only                                                                             |
 | What a project can do with the setup, generated from the recorded contract                    | [docs/contract-reference.md](docs/contract-reference.md)                                             |
 | The command line's blueprint: its two slices and their scenarios                              | [src/release/prd.json](src/release/prd.json)                                                         |
 | The command line's words: its commands, options, output, exit codes                           | [src/release/contracts/command-line.ts](src/release/contracts/command-line.ts)                       |
