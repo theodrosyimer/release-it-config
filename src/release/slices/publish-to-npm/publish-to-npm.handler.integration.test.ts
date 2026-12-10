@@ -47,7 +47,13 @@ describe(SLICE, () => {
 
       expect(answer).toEqual({
         _tag: "Done",
-        npm: { _tag: "Trusted", name: "@acme/tool", repository: "acme/tool", published: "1.2.0" },
+        npm: {
+          _tag: "Trusted",
+          name: "@acme/tool",
+          repository: "acme/tool",
+          published: "1.2.0",
+          removedPlaceholder: false,
+        },
       });
       expect(npmRegistry.calls).toEqual([
         "isPublished @acme/tool",
@@ -55,6 +61,7 @@ describe(SLICE, () => {
         "build",
         "publish",
         "trust @acme/tool acme/tool release.yml",
+        "listVersions @acme/tool",
       ]);
       expect(scratch.project.readText("package.json")).toBe(packageJson);
     });
@@ -73,7 +80,43 @@ describe(SLICE, () => {
         "isPublished @acme/tool",
         "signIn",
         "trust @acme/tool acme/tool release.yml",
+        "listVersions @acme/tool",
       ]);
+    });
+  });
+
+  describe("Scenario: The owner publishes a package with npm's stage placeholder", () => {
+    it("unpublishes 0.0.0-stage after adding the trusted publisher", () => {
+      const scratch = createReleasedPackage();
+      const npmRegistry = new NpmRegistryFake();
+      npmRegistry.isPublishedToReturn = true;
+      npmRegistry.versionsToReturn = ["0.0.0-stage", "1.2.0"];
+
+      expect(publish(scratch, npmRegistry)).toMatchObject({
+        npm: { _tag: "Trusted", removedPlaceholder: true },
+      });
+      expect(npmRegistry.calls).toEqual([
+        "isPublished @acme/tool",
+        "signIn",
+        "trust @acme/tool acme/tool release.yml",
+        "listVersions @acme/tool",
+        "unpublish @acme/tool@0.0.0-stage",
+      ]);
+    });
+  });
+
+  describe("Scenario: The placeholder's removal fails", () => {
+    it("names the step that failed, the trusted publisher already added", () => {
+      const scratch = createReleasedPackage();
+      const npmRegistry = new NpmRegistryFake();
+      npmRegistry.isPublishedToReturn = true;
+      npmRegistry.versionsToReturn = ["0.0.0-stage", "1.2.0"];
+      npmRegistry.unpublishToReturn = false;
+
+      expect(publish(scratch, npmRegistry)).toEqual({
+        _tag: "Done",
+        npm: { _tag: "Failed", step: "remove-placeholder" },
+      });
     });
   });
 

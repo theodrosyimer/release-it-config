@@ -15,13 +15,26 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
+import { z } from "zod";
+
 import type { NpmRegistryPort } from "#/release/domain/npm-registry.port";
+
+/** `pnpm view <name> versions --json`: a list, or the one version as a string. */
+const versionsSchema = z.union([z.array(z.string()), z.string().transform((version) => [version])]);
+
+const NOT_HELD_PATTERN = /ERR_PNPM_FETCH_404|Not Found - 404/;
 
 /** Where pnpm keeps its sign-in: macOS's preferences, else the XDG configuration folder. */
 const getPnpmAuthFiles = (): string[] => [
   join(homedir(), "Library", "Preferences", "pnpm", "auth.ini"),
   join(process.env["XDG_CONFIG_HOME"] ?? join(homedir(), ".config"), "pnpm", "auth.ini"),
 ];
+
+/** pnpm's sign-in for npm 12, one word, as `npm trust` takes it; none when pnpm keeps none. */
+const getUserconfigArguments = (): string[] => {
+  const authFile = getPnpmAuthFiles().find((file) => existsSync(file));
+  return authFile === undefined ? [] : [`--userconfig=${authFile}`];
+};
 
 export class PnpmNpmRegistry implements NpmRegistryPort {
   readonly root: string;
@@ -37,7 +50,7 @@ export class PnpmNpmRegistry implements NpmRegistryPort {
     });
     if (status === 0) return true;
     // pnpm 12.11.2, for a package npm does not hold: "ERR_PNPM_FETCH_404 … Not Found - 404", exit 1.
-    if (/ERR_PNPM_FETCH_404|Not Found - 404/.test(stderr)) return false;
+    if (NOT_HELD_PATTERN.test(stderr)) return false;
     throw new Error(`pnpm view ${name} failed: ${stderr.trim()}`);
   }
 
@@ -55,7 +68,6 @@ export class PnpmNpmRegistry implements NpmRegistryPort {
   }
 
   trust(name: string, repository: string, workflowFile: string): boolean {
-    const authFile = getPnpmAuthFiles().find((file) => existsSync(file));
     return this.runInTerminal("npx", [
       "--yes",
       "npm@latest",
@@ -67,7 +79,27 @@ export class PnpmNpmRegistry implements NpmRegistryPort {
       "--repository",
       repository,
       "--allow-publish",
-      ...(authFile === undefined ? [] : [`--userconfig=${authFile}`]),
+      ...getUserconfigArguments(),
+    ]);
+  }
+
+  listVersions(name: string): string[] {
+    const { status, stdout, stderr } = spawnSync("pnpm", ["view", name, "versions", "--json"], {
+      cwd: this.root,
+      encoding: "utf8",
+    });
+    if (status === 0) return versionsSchema.parse(JSON.parse(stdout));
+    if (NOT_HELD_PATTERN.test(stderr)) return [];
+    throw new Error(`pnpm view ${name} versions failed: ${stderr.trim()}`);
+  }
+
+  unpublish(name: string, version: string): boolean {
+    return this.runInTerminal("npx", [
+      "--yes",
+      "npm@latest",
+      "unpublish",
+      `${name}@${version}`,
+      ...getUserconfigArguments(),
     ]);
   }
 

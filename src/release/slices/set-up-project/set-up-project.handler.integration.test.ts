@@ -289,7 +289,13 @@ describe(SLICE, () => {
 
       expect(answer).toMatchObject({
         _tag: "SetUp",
-        npm: { _tag: "Trusted", name: "@acme/tool", repository: "acme/tool", published: "1.2.0" },
+        npm: {
+          _tag: "Trusted",
+          name: "@acme/tool",
+          repository: "acme/tool",
+          published: "1.2.0",
+          removedPlaceholder: false,
+        },
         written: [".release-it.json", ".github/workflows/release.yml", "package.json"],
       });
       expect(npmRegistry.calls).toEqual([
@@ -298,6 +304,7 @@ describe(SLICE, () => {
         "build",
         "publish",
         "trust @acme/tool acme/tool release.yml",
+        "listVersions @acme/tool",
       ]);
     });
   });
@@ -341,6 +348,7 @@ describe(SLICE, () => {
         "isPublished @acme/tool",
         "signIn",
         "trust @acme/tool acme/tool release.yml",
+        "listVersions @acme/tool",
       ]);
     });
   });

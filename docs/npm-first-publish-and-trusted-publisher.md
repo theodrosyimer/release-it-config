@@ -32,8 +32,9 @@ answers is the contract reference's `npmOutcomes` ([contract-reference.md](contr
    `Publish` step fails, as npm holds no such package yet. That failure is expected, once.
 4. `git pull`: the release commit arrives, HEAD is at the release's tag, the tree is clean.
 5. `pnpm release:first-publish`, from a terminal: it signs you in when you are not, builds and
-   publishes that release, then adds `release.yml` as the trusted publisher; approve npm's
-   two-factor prompt at each step.
+   publishes that release, then adds `release.yml` as the trusted publisher, then unpublishes the
+   placeholder `0.0.0-stage` when npm lists it (below, "What to expect"); approve npm's two-factor
+   prompt at each step.
 6. From the next release on, the release workflow publishes by itself.
 
 **A package npm already holds** (one that published another way before): run
@@ -81,9 +82,12 @@ From then on the release workflow publishes each release, needing nobody.
   version as `0.0.0-stage`; minutes later `1.3.0` was `latest`
   (`pnpm view <package> versions dist-tags`), while its tarball still answered 404 to `pnpm dlx`
   for some minutes more.
-- **`0.0.0-stage` stays**: "Temporary package placeholder for staged publishing", `"stub": true`,
-  a version npm made when the package came to exist. Removing it is
-  `npm unpublish <package>@0.0.0-stage`, with the two-factor code.
+- **`0.0.0-stage` stays until it is removed**: "Temporary package placeholder for staged
+  publishing", `"stub": true`, a version npm made when the package came to exist (it appeared again
+  with `@thyi/release-it-config`'s first publish, 0.2.0, on 2026-12-10). `pnpm release:first-publish`
+  removes it as its last step, `npm unpublish <package>@0.0.0-stage` with the two-factor code; a
+  dry run of that call was accepted (`- @thyi/release-it-config@0.0.0-stage`, npm 12.2.3). When npm
+  lists it only later (npm takes a while to show a first publish), run the command again.
 - **Reading the trusted publisher back needs the two-factor code too** (`npm trust list`,
   `EOTP`): the first release whose publish step succeeds is the proof.
 - **GitHub-hosted runners only**: npm's trusted publishing does not take self-hosted runners.

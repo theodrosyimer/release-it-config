@@ -3,6 +3,7 @@
  * `release-it-config publish`: a package npm does not hold yet has its latest release published by
  * hand from that release's clean commit, then the release workflow becomes its trusted publisher,
  * each stopping for the owner's two-factor approval (docs/npm-first-publish-and-trusted-publisher.md).
+ * Last, the version `0.0.0-stage` npm makes when a package comes to exist is unpublished.
  * Nothing happens outside a terminal, where that approval could not reach the owner.
  */
 import { RELEASE_WORKFLOW_PATH } from "#/release/contracts/project-layout";
@@ -10,7 +11,13 @@ import type { NpmRegistryPort } from "#/release/domain/npm-registry.port";
 import type { RepositoryPort } from "#/release/domain/repository.port";
 
 /** The steps on npm that can fail, in their order. */
-export type NpmStep = "sign-in" | "build" | "publish" | "trust";
+export type NpmStep = "sign-in" | "build" | "publish" | "trust" | "remove-placeholder";
+
+/**
+ * The version npm makes when a package comes to exist: "Temporary package placeholder for staged
+ * publishing", `"stub": true` (docs/npm-first-publish-and-trusted-publisher.md).
+ */
+export const STAGE_PLACEHOLDER_VERSION = "0.0.0-stage";
 
 export type NpmOutcome =
   | { _tag: "NotInTerminal" }
@@ -19,7 +26,14 @@ export type NpmOutcome =
   | { _tag: "NoReleaseYet"; name: string }
   | { _tag: "NotAtRelease"; name: string; tag: string }
   | { _tag: "Failed"; step: NpmStep }
-  | { _tag: "Trusted"; name: string; repository: string; published: string | undefined };
+  | {
+      _tag: "Trusted";
+      name: string;
+      repository: string;
+      published: string | undefined;
+      /** Whether npm listed `0.0.0-stage`, unpublished after the trusted publisher was added. */
+      removedPlaceholder: boolean;
+    };
 
 /** What is planned on npm before anything is written: a publish needs the clean release commit. */
 export type NpmPlan =
@@ -71,11 +85,17 @@ export class NpmPublisher {
     if (firstFailure !== undefined) return { _tag: "Failed", step: firstFailure };
     if (!this.npmRegistry.trust(plan.name, plan.repository, RELEASE_WORKFLOW_FILE))
       return { _tag: "Failed", step: "trust" };
+    const hasPlaceholder = this.npmRegistry
+      .listVersions(plan.name)
+      .includes(STAGE_PLACEHOLDER_VERSION);
+    if (hasPlaceholder && !this.npmRegistry.unpublish(plan.name, STAGE_PLACEHOLDER_VERSION))
+      return { _tag: "Failed", step: "remove-placeholder" };
     return {
       _tag: "Trusted",
       name: plan.name,
       repository: plan.repository,
       published: plan._tag === "PublishThenTrust" ? plan.version : undefined,
+      removedPlaceholder: hasPlaceholder,
     };
   }
 }

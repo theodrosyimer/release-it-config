@@ -443,14 +443,14 @@
           "applicationComponents": ["application", "infrastructure"],
           "edgeCases": {
             "broken-rule": "The owner publishes where there is no package.json, The owner publishes a package with no name",
-            "state-variant": "The owner publishes a new package's release, The owner publishes a package npm already holds",
+            "state-variant": "The owner publishes a new package's release, The owner publishes a package npm already holds, The owner publishes a package with npm's stage placeholder",
             "boundary": "n/a — nothing it reads is measured against a limit",
             "zero-one-many": "n/a — one package, one release",
             "before-at-after-deadline": "n/a — it depends on no date or time",
             "actor-and-permission": "The owner publishes outside a terminal: npm's two-factor approval is the owner's alone",
             "duplicate-command": "The owner publishes a package npm already holds",
             "concurrent-commands": "n/a — run once, by one person, in one folder",
-            "rule-combination": "The owner publishes away from the release",
+            "rule-combination": "The owner publishes away from the release, The placeholder's removal fails",
             "invalid-input": "n/a — the command takes no argument; one given is a usage error of the command line",
             "format-at-the-boundary": "n/a in Gherkin — a package.json its schema refuses is refused at the boundary"
           },
@@ -465,7 +465,7 @@
               ],
               "when": "The owner runs release-it-config publish from a terminal at the package's root",
               "then": {
-                "entity": "the owner signed in, the release built and published, then release.yml added as the trusted publisher for acme/tool; no file written"
+                "entity": "the owner signed in, the release built and published, then release.yml added as the trusted publisher for acme/tool, then 0.0.0-stage unpublished when npm lists it; no file written"
               }
             },
             {
@@ -474,6 +474,24 @@
               "when": "The owner runs release-it-config publish from a terminal at the package's root",
               "then": {
                 "entity": "the trusted publisher added alone, nothing published"
+              }
+            },
+            {
+              "scenario": "The owner publishes a package with npm's stage placeholder",
+              "given": ["The package @acme/tool, which npm holds, listing 0.0.0-stage and 1.2.0"],
+              "when": "The owner runs release-it-config publish from a terminal at the package's root",
+              "then": {
+                "entity": "the trusted publisher added, then 0.0.0-stage unpublished"
+              }
+            },
+            {
+              "scenario": "The placeholder's removal fails",
+              "given": [
+                "The package @acme/tool, which npm holds, listing 0.0.0-stage, and npm refusing the unpublish"
+              ],
+              "when": "The owner runs release-it-config publish from a terminal at the package's root",
+              "then": {
+                "entity": "the trusted publisher added; the answer names the placeholder's removal as the step that failed"
               }
             },
             {

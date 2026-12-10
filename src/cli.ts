@@ -108,7 +108,8 @@ const describeNpm = (npm: NpmOutcome): string => {
   if (npm._tag === "Failed") return `${npm.step}: ${words.Failed}`;
   const published =
     npm.published === undefined ? "" : `published ${npm.name}@${npm.published}, then `;
-  return `${published}${words.Trusted} (${npm.name}, ${npm.repository})`;
+  const removed = npm.removedPlaceholder ? `, then ${words.RemovedPlaceholder}` : "";
+  return `${published}${words.Trusted} (${npm.name}, ${npm.repository})${removed}`;
 };
 
 const isInTerminal = (): boolean => process.stdin.isTTY === true && process.stdout.isTTY === true;

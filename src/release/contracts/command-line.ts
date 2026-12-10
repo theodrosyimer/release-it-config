@@ -17,7 +17,7 @@ export const COMMAND_LINE = {
     publish: {
       arguments: "",
       description:
-        "Publishes the package to npm by hand, from a terminal at its root, as `pnpm release:first-publish` (`packageScripts`): signs the owner in (`pnpm login` when `pnpm whoami` fails), publishes the latest release when npm does not hold the package, from that release's tagged commit with a clean tree (`pnpm build` first when the package has a build script), then adds the release workflow `release.yml` as the package's trusted publisher; each step waits for the owner's two-factor approval. For a package npm holds, it adds the trusted publisher alone. Writes no file; outside a terminal it asks nothing of npm (`npmOutcomes`).",
+        "Publishes the package to npm by hand, from a terminal at its root, as `pnpm release:first-publish` (`packageScripts`): signs the owner in (`pnpm login` when `pnpm whoami` fails), publishes the latest release when npm does not hold the package, from that release's tagged commit with a clean tree (`pnpm build` first when the package has a build script), then adds the release workflow `release.yml` as the package's trusted publisher, then unpublishes `0.0.0-stage` when npm lists that placeholder; each step waits for the owner's two-factor approval. For a package npm holds, it adds the trusted publisher alone. Writes no file; outside a terminal it asks nothing of npm (`npmOutcomes`).",
     },
   },
   options: {
@@ -78,6 +78,8 @@ export const COMMAND_LINE = {
     Failed:
       "a step on npm failed, its output above says why; run the command again once it is fixed",
     Trusted: "added the release workflow `release.yml` as the trusted publisher",
+    RemovedPlaceholder:
+      "unpublished `0.0.0-stage`, the placeholder npm makes when a package comes to exist",
   },
   byHandForTarget: {
     npm: "Approve npm's two-factor prompts when the setup publishes or adds the trusted publisher; when it could not (no release yet, outside a terminal), run `pnpm release:first-publish` from a terminal at the release's tag. The release workflow publishes every later release (docs/npm-first-publish-and-trusted-publisher.md).",

@@ -15,4 +15,8 @@ export interface NpmRegistryPort {
   publish(): boolean;
   /** Adds the release workflow as the package's trusted publisher; whether it succeeded. */
   trust(name: string, repository: string, workflowFile: string): boolean;
+  /** The versions npm lists for the package, none when it holds no such package. */
+  listVersions(name: string): string[];
+  /** Unpublishes one version of the package; whether it succeeded. */
+  unpublish(name: string, version: string): boolean;
 }

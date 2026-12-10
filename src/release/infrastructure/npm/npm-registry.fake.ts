@@ -7,6 +7,8 @@ export class NpmRegistryFake implements NpmRegistryPort {
   buildToReturn = true;
   publishToReturn = true;
   trustToReturn = true;
+  versionsToReturn: string[] = [];
+  unpublishToReturn = true;
   calls: string[] = [];
 
   isPublished(name: string): boolean {
@@ -32,5 +34,15 @@ export class NpmRegistryFake implements NpmRegistryPort {
   trust(name: string, repository: string, workflowFile: string): boolean {
     this.calls.push(`trust ${name} ${repository} ${workflowFile}`);
     return this.trustToReturn;
+  }
+
+  listVersions(name: string): string[] {
+    this.calls.push(`listVersions ${name}`);
+    return this.versionsToReturn;
+  }
+
+  unpublish(name: string, version: string): boolean {
+    this.calls.push(`unpublish ${name}@${version}`);
+    return this.unpublishToReturn;
   }
 }
