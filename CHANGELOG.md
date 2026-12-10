@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.1](https://github.com/theodrosyimer/release-it-config/compare/1.1.0...1.1.1) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* run lint-staged wherever it is installed ([a390e94](https://github.com/theodrosyimer/release-it-config/commit/a390e94e0823021f698a0286976cb412c48dd2a8))
+
 ## [1.1.0](https://github.com/theodrosyimer/release-it-config/compare/1.0.6...1.1.0) (2026-12-10)
 
 ### ✨ Features
