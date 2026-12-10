@@ -1,6 +1,6 @@
 {
   "name": "@thyi/release-it-config",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "The owner's shared release-it configuration, and the one-time setup that makes a project release with it: pnpm dlx @thyi/release-it-config setup.",
   "repository": {
     "type": "git",

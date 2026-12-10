@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.6](https://github.com/theodrosyimer/release-it-config/compare/1.0.5...1.0.6) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* the pre-commit hook refuses a commit a check rewrote, naming the check ([23f9db0](https://github.com/theodrosyimer/release-it-config/commit/23f9db0a95e64bd11f87c28970e6f289c3cea575))
+
+### 📚 Documentation
+
+* **handoff:** the hook rework's commit after the rebase, and 1.0.5 ([6d0f3dd](https://github.com/theodrosyimer/release-it-config/commit/6d0f3dd8c8f39fc793b21c9e80516b04760c3a03))
+* **handoff:** the releases of the two hook fixes ([bf7a806](https://github.com/theodrosyimer/release-it-config/commit/bf7a806480b57617cbee7996fde13c1b7d2473b6))
+
 ## [1.0.5](https://github.com/theodrosyimer/release-it-config/compare/1.0.4...1.0.5) (2026-12-10)
 
 ### 🐛 Bug Fixes
