@@ -8,10 +8,14 @@ which are `plan.md`'s and `AGENTS.md`'s.
 ## State
 
 - Every commit of this repository is pushed; nothing runs.
-- `@thyi/release-it-config` on npm: `0.2.0` (by hand), `0.3.0`, `0.3.1` and `1.0.0` (by CI through
-  the trusted publisher, with SLSA provenance); `latest` is `1.0.0`. Check with
-  `npx --yes npm@latest view @thyi/release-it-config versions dist-tags --json --prefer-online`:
-  a new version can take minutes to be listed after its `Publish` step succeeds.
+- `@thyi/release-it-config` on npm: `0.2.0` (by hand), `0.3.0` to `1.0.2` (by CI through the
+  trusted publisher, with SLSA provenance). `1.0.0` crashes in every project (no `packageManager`
+  in its packed package.json); `1.0.1` is the first that runs. `1.0.2` was published at the end
+  of this session and was not yet listed (npm's delay, `AGENTS.md`). Check with
+  `npx --yes npm@latest view @thyi/release-it-config versions dist-tags --json --prefer-online`.
+- `renovate-config` (`~/dev/projects/personal/renovate-setup`) runs on `1.0.1` (its `c7eb356`);
+  Renovate will propose `1.0.2`. Its `AGENTS.md`, `README.md` and `docs/consumer-setup.md` hold
+  the owner's uncommitted changes, left unstaged.
 - The templates repository's `619a175` (the move of its release files here) is not pushed; beside
   it that repository holds uncommitted changes of its own (prettier, typescript-config).
 - The Mac's LAN address stays in this public repository's history (before `d4b9d0e`).
@@ -23,7 +27,12 @@ which are `plan.md`'s and `AGENTS.md`'s.
 
 ## Not proven
 
-- The setup has never run in another project: the release workflow it writes has run only here.
+- A publish through the release workflow the setup writes, in another project: in
+  `renovate-config` it ran once on a `build` commit and cut nothing (run 48503028848, `Publish`
+  skipped).
+- `pnpm install` in a project on pnpm 12 adds `'@thyi/release-it-config@<version>'` to
+  `minimumReleaseAgeExclude` while that version is under a day old; `renovate-config` got
+  `"@thyi/*"` instead (its D-15). Whether the setup should write that scope itself is not ruled.
 - A real monorepo release (only a scratch probe: one version, one tag, `-r publish` skipping
   private packages).
 - The VS Code layer (`targets/vscode-marketplace/`): no `vsce publish` has run through it.
