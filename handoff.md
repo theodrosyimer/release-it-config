@@ -7,14 +7,15 @@ which are `plan.md`'s and `AGENTS.md`'s.
 
 ## State
 
-- Everything is committed; nothing is pushed past `c79f87d` (`origin/main`). A push runs
-  `validate.yml`; there is no release workflow here yet, so it cuts no release.
-- Four other repositories hold commits of 2026-12-10 not pushed: webcapt (`4e96ce0`,
-  `81399cd`), oxc-config (`8d0fe09`), eslint-config (`7c99c59`), claude-code-schemas (`76e765c`).
-  In oxc-config, eslint-config and webcapt a push to `main` cuts a release; each also holds an
-  uncommitted `.nvmrc` change that is not this work's.
-- The templates repository holds `619a175` (the move), not pushed, beside uncommitted changes of
-  its own (prettier, typescript-config).
+- Everything is committed here. An agent's `git push` now asks the owner in the permission prompt
+  (claude-code `4b155750`); a force, delete, mirror or prune push is still refused.
+- Not pushed, here: every commit after `c79f87d` (`origin/main`). A push runs `validate.yml`;
+  there is no release workflow here yet, so it cuts no release.
+- Not pushed, elsewhere: webcapt (`4e96ce0`, `81399cd`), oxc-config (`8d0fe09`), eslint-config
+  (`7c99c59`), claude-code-schemas (`76e765c`), templates (`619a175`), claude-code (`4b155750`).
+  A push to `main` cuts a release in oxc-config, eslint-config and webcapt (their copies still
+  bump on every commit type) and in claude-code-schemas (its release runs on every push). Each of
+  the four also holds an uncommitted `.nvmrc` change that is not this work's.
 
 ## Waits on the owner
 
@@ -24,18 +25,21 @@ which are `plan.md`'s and `AGENTS.md`'s.
 
 ## Not proven
 
-- The npm steps against the real registry: `PnpmNpmRegistry` (`pnpm view`, `pnpm publish`,
-  `npx npm@latest trust github`) runs only from a terminal and was never run; the scenarios fake
-  it. `pnpm view` of a package npm does not hold answered `ERR_PNPM_FETCH_404 … Not Found - 404`
-  on standard error, exit 1 (pnpm 12.11.2), which the adapter reads as "not held".
-- What `npm trust github` answers when the trusted publisher already exists: the setup avoids
-  running it twice (a later run does nothing on npm), but a manual second run was never seen.
-- The release workflow the setup writes has not run on GitHub; its YAML is the template's
-  (byte-identical for the npm target but the CI workflow's name, a scenario holds it).
+- A real first publish and `npm trust`: never run (each changes the owner's npm packages). What is
+  measured: `pnpm whoami` answered `thyi`; npm 12 answered 401 with its own configuration and the
+  account with `--userconfig ~/Library/Preferences/pnpm/auth.ini`; `npm trust github
+@thyi/renovate-config --file release.yml --repository theodrosyimer/renovate-config
+--allow-publish --dry-run` with that flag was accepted, saying two-factor authentication is
+  required; the adapter's `isPublished` answered true for `@thyi/renovate-config` and false for
+  `@thyi/release-it-config`.
+- What `npm trust github` answers when the trusted publisher already exists: the setup avoids a
+  second run, but none was seen.
+- The release workflow the setup writes has not run on GitHub.
 
 ## Where the probes are
 
 `/private/tmp/claude-501/s/060508087329/scratchpad/probe/`: `run.sh` (version source and tag
 form), `bump.sh` (which commits cut a release), `cut.sh` (the publish gate, run for real),
 `extends.sh` and `c12-load.mjs` (c12's `extends`), `end-to-end.sh` (the packed tarball and the
-built command in scratch projects, then release-it). The scratchpad may be cleared.
+built command in scratch projects, then release-it; its package.json files predate the pnpm 11
+requirement, so they need a `packageManager` to run again). The scratchpad may be cleared.

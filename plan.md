@@ -22,31 +22,17 @@ What a project can do with this repository is its contract, never how it works i
 
 1. Step 3: released, once the owner rules how (below, "Open").
 2. Step 4: every project uses it, `renovate-config` first.
-3. Step 2's open parts, each when what it waits on exists.
+
+Steps 5 and 6 block nothing: each waits on something that does not exist yet.
 
 ## The steps
 
 | #   | Step                                                                                  | Status                                      |
 | --- | ------------------------------------------------------------------------------------- | ------------------------------------------- |
-| 2   | **The setup script**: what is left of it                                              | built; three parts open (below)             |
 | 3   | **Released**, so a project can install it                                             | waits on the owner's ruling (below, "Open") |
 | 4   | **Every project uses it**: `renovate-config` first, then each of the owner's projects | waits on 3                                  |
-
-## Step 2's open parts
-
-- **A pre-commit hook in each project that runs its CI checks**, so a commit CI would refuse never
-  reaches `main` and skips a release (`renovate-config`'s `.githooks/pre-commit`, enabled by
-  `package.json`'s `prepare`, `git config core.hooksPath .githooks`). The setup does not write it
-  yet: which checks a project's CI runs is not read from its workflow, and a project may already
-  have a hook (husky, lefthook) the setup must not overwrite.
-- **The Verdaccio target**, refused today (`VerdaccioTargetError`): it needs a runner on the local
-  network, which the owner's homelab runners will be (`verdaccio-setup`'s step 2); npm's trusted
-  publishing does not take self-hosted runners, so it publishes with a publisher's token.
-- **`@thyi/contract` in this repository's own checks**, once it is published: a development
-  dependency, `contract generate --staged` and `contract check` in `.githooks/pre-commit`,
-  `contract check` in `validate.yml`. Until then the page is generated from the tool's source
-  (AGENTS.md). The workflow `contract setup` wrote, `contract-references.yml`, runs
-  `pnpm exec contract generate` and needs the GitHub App its by-hand steps name.
+| 5   | **The Verdaccio target**, refused today (`VerdaccioTargetError`)                      | waits on the owner's homelab runners        |
+| 6   | **`@thyi/contract` in this repository's own checks**                                  | waits on `@thyi/contract`'s publication     |
 
 ## Step 3 in detail
 
@@ -66,14 +52,30 @@ shared configuration, which the setup would replace with one that extends it.
 Each project runs the setup from a terminal at its root, its target named when it publishes to
 npm. What each holds today ([docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md)):
 
-| Project                                      | Run with       | What changes for it                                                                                         |
-| -------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------- |
-| `renovate-config`                            | `--target npm` | keeps its validator check; its `release.yml` and the shared commit types end its chore-only releases        |
-| `oxc-config`, `eslint-config`, `webcapt`     | `--target npm` | the shared configuration replaces their copies; tags stay without `v`                                       |
-| `claude-code-schemas`, `one-dark-pro-custom` | (none)         | the VS Code layer; their release name becomes `v${version}`; their `release.yml` runs on every push to main |
+| Project                                      | Run with       | What changes for it                                                                                                                                                                           |
+| -------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `renovate-config`                            | `--target npm` | keeps its validator check; its `release.yml` and the shared commit types end its chore-only releases                                                                                          |
+| `oxc-config`, `eslint-config`                | `--target npm` | the shared configuration replaces their copies; tags stay without `v`; their CI installs with `pnpm ci`                                                                                       |
+| `webcapt`                                    | `--target npm` | the same, once its `packageManager` is pnpm 11 or later (pnpm 10.33.2 today)                                                                                                                  |
+| `claude-code-schemas`, `one-dark-pro-custom` | (none)         | the VS Code layer; their release name becomes `v${version}`; their `release.yml` runs on every push to main, once their `packageManager` is pnpm 11 or later (pnpm 10.33.0 and 10.30.3 today) |
 
-A project whose `package.json` version is behind its latest tag is refused until it is set to
-the tag's: the setup names both.
+The setup refuses a project until it can release with it, naming what to change: a
+`package.json` version behind its latest tag, or a `packageManager` below pnpm 11, whose `pnpm ci`
+does not run.
+
+## Step 5 in detail
+
+The Verdaccio target needs a runner on the local network, which the owner's homelab runners will
+be (`verdaccio-setup`'s step 2); npm's trusted publishing does not take self-hosted runners, so it
+publishes with a publisher's token.
+
+## Step 6 in detail
+
+Once `@thyi/contract` is published: a development dependency, `contract generate --staged` and
+`contract check` in `.githooks/pre-commit`, `contract check` in `validate.yml`. Until then the
+page is generated from the tool's source (AGENTS.md). The workflow `contract setup` wrote,
+`contract-references.yml`, runs `pnpm exec contract generate` on a Renovate branch: until the
+tool is a dependency and the owner's GitHub App exists, it fails on every Renovate pull request.
 
 ## Open
 

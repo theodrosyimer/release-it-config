@@ -86,6 +86,10 @@ its files are the owner's, kept as they were moved.
 - **No `echo` hook and no `git pull`** (owner, 2026-12-10): release-it prints each step itself,
   and `git pull` in CI merges commits the triggering CI run never checked. A hook stays only when
   it does work for its target (`pnpm package`, `vsce publish`) or is the project's own check.
+- **CI installs with `pnpm ci`, never `pnpm install --frozen-lockfile`** (owner, 2026-12-10:
+  "use pnpm ci instead off pnpm install --frozen..."): the setup rewrites the project's workflows
+  so, and requires pnpm 11, the first whose `pnpm ci` runs (pnpm 10.33.0 answered
+  `ERR_PNPM_CI_NOT_IMPLEMENTED`).
 - **A project extends the shared configuration from the installed package**, at an exact version
   Renovate updates, never a copy; its first `before:init` hook stops a release whose shared
   configuration is not installed, since release-it skips an `extends` it cannot read (measured:
