@@ -1,0 +1,46 @@
+# Changelog
+
+## 0.1.0 (2026-12-10)
+
+### ✨ Features
+
+* a pre-commit hook for a project with none, and npm's sign-in ([73ea562](https://github.com/theodrosyimer/release-it-config/commit/73ea56211996a78d5203d6f0565154d660f8e9f5))
+* move a project to the setup's own pnpm instead of refusing it ([182f83b](https://github.com/theodrosyimer/release-it-config/commit/182f83b65a0025eb1e4157e0f7a30346f90d82e8))
+* npm's first publish and trusted publisher, opted in with the target ([4092161](https://github.com/theodrosyimer/release-it-config/commit/409216119739190a9945985fc714bdab34d9b51b))
+* pnpm ci in the project's workflows, and pnpm 11 required ([f84ba35](https://github.com/theodrosyimer/release-it-config/commit/f84ba35982f128065c3acf4057677bdb54872d05))
+* the setup command, release-it-config setup ([cfc1ff6](https://github.com/theodrosyimer/release-it-config/commit/cfc1ff6a2c8dddeee10d80bc21bb8a7d5848e10c))
+
+### 🐛 Bug Fixes
+
+* **config:** cut a release only when a consumer gets something new ([ead7217](https://github.com/theodrosyimer/release-it-config/commit/ead72172e7faeae3422eae5b4fe0a9972757ccc3))
+* **config:** drop the two settings that do nothing ([04e8b7c](https://github.com/theodrosyimer/release-it-config/commit/04e8b7c8a018c436a0bd77681974f9bd18233183))
+* **config:** no echo hook and no git pull ([84fa636](https://github.com/theodrosyimer/release-it-config/commit/84fa636abf0895c5686389fe1763bcd8f1947767))
+* **deps:** oxfmt 0.81.0, past tinypool's critical advisories ([78b734f](https://github.com/theodrosyimer/release-it-config/commit/78b734f871a8305d459b9ee31e2764564bd47cd9))
+* **templates:** publish only when release-it cut a release ([bff16df](https://github.com/theodrosyimer/release-it-config/commit/bff16dfc777e36bc541da1c80e68a0292fcd39e0))
+* the install step no longer claims a hook the setup kept ([7041754](https://github.com/theodrosyimer/release-it-config/commit/704175481085ab6940cecb867317abf33a2d30bc))
+
+### 📚 Documentation
+
+* a new npm package's first publish and its trusted publisher ([c79f87d](https://github.com/theodrosyimer/release-it-config/commit/c79f87d3cea94bc1d5ae72bf04ba3994979dd7ff)), references [npm/cli#8544](https://github.com/npm/cli/issues/8544)
+* **agents:** every release type is set up here, with a GitHub release ([83e5f11](https://github.com/theodrosyimer/release-it-config/commit/83e5f1149c8f39236a8279f2c04ea98ca7c10891))
+* **agents:** the tag form, the hooks and the release workflow, ruled ([5845fc6](https://github.com/theodrosyimer/release-it-config/commit/5845fc6ca187d9fcd689f0dcb66a10197b100806))
+* assess the release-it settings by kind of project ([e6aceec](https://github.com/theodrosyimer/release-it-config/commit/e6aceeca1b5425ed9c129c7b0f15a78ccc4b36d1))
+* **handoff:** what is unpushed, what waits on the owner, what is not proven ([25d9904](https://github.com/theodrosyimer/release-it-config/commit/25d99044ff10dbb8ab5fdea22c5257d3a2de68b5))
+* **handoff:** what the owner pushed, measured with git fetch ([adfeaa5](https://github.com/theodrosyimer/release-it-config/commit/adfeaa5197c06b1dab1c6dc534329358af10da6a))
+* how the setup command is built, and npm as opt-in ([e5d8110](https://github.com/theodrosyimer/release-it-config/commit/e5d8110bdfa220421c3983b285d327df62ace28d))
+* measure where a release starts and where it can go ([e3f31f1](https://github.com/theodrosyimer/release-it-config/commit/e3f31f127963dc23e9a0e30c168f51d7c7fbb899))
+* permissions per release target; renovate-setup now publishes ([cf7af7e](https://github.com/theodrosyimer/release-it-config/commit/cf7af7e3d827cb34815edf95f13d4236e7d8f708))
+* **plan:** release targets as the script's features; the tag form settled ([5f1c901](https://github.com/theodrosyimer/release-it-config/commit/5f1c90157eff50ac1a4fd4cfb80b50d9acb9d17d))
+* **plan:** step 2 built, its three open parts; step 3 waits on a ruling ([aab75e9](https://github.com/theodrosyimer/release-it-config/commit/aab75e9dd8d2e5715f2ccde791f16af424fa3459))
+* **plan:** the copies are assessed; the setup script's inputs ([a806501](https://github.com/theodrosyimer/release-it-config/commit/a806501fbc39672bfc8c1b99416ee1d0c2d958d4))
+* **plan:** the move is done; permissions per target ([7c8d57a](https://github.com/theodrosyimer/release-it-config/commit/7c8d57a5b3276e55d4c42f721cb18e27ac393552))
+* **plan:** the release workflow is the owner's template; three fixes renovate-config found ([2f5c11a](https://github.com/theodrosyimer/release-it-config/commit/2f5c11af9603113c5b83ea3926e6ee411e66487a))
+* **plan:** this repository is the source of truth of every release setup ([fbfdbd3](https://github.com/theodrosyimer/release-it-config/commit/fbfdbd3118d011b4e788a9f7a98b1e8c03df1c2b))
+* public and on npm; step 3's sequence; the GitHub App's steps ([8c65b71](https://github.com/theodrosyimer/release-it-config/commit/8c65b71cc5a49cc2e5a07cbe8bbf74d4607749ec))
+* record the contract and generate its reference ([7d14f79](https://github.com/theodrosyimer/release-it-config/commit/7d14f798ac33493dea35473f45894b188c5b8f04))
+* step 2 is done; pnpm ci and pnpm 11 in AGENTS.md; steps 5 and 6 ([f88c25f](https://github.com/theodrosyimer/release-it-config/commit/f88c25fd748cdb2fcafd92cf3ec4e5a131971ad6))
+* when a release is cut; step 1 leaves the plan ([e222794](https://github.com/theodrosyimer/release-it-config/commit/e222794b7673171528477bd55615513c60e18ed4))
+
+### 💎 Style Changes
+
+* **docs:** format the documents with oxfmt ([9dc7998](https://github.com/theodrosyimer/release-it-config/commit/9dc7998817da97a98268556b4af826811d8a1c4f))
