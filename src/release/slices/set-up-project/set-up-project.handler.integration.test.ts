@@ -3,7 +3,7 @@
  * with real git: its Given written as files, its When run through the handler.
  */
 import { spawnSync } from "node:child_process";
-import { statSync } from "node:fs";
+import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -492,7 +492,7 @@ describe(SLICE, () => {
       });
       const hook = scratch.project.readText(".githooks/pre-commit") ?? "";
       expect(hook).toMatch(/^#!\/bin\/sh\n/);
-      expect(hook.split("\n").slice(-4)).toEqual(["set -e", "pnpm lint", "exec pnpm test", ""]);
+      expect(hook.split("\n").slice(-3)).toEqual(["check 'pnpm lint'", "check 'pnpm test'", ""]);
       expect(statSync(join(scratch.root, ".githooks/pre-commit")).mode & 0o111).not.toBe(0);
       expect(readJson(scratch, "package.json")).toMatchObject({
         scripts: { prepare: "git config core.hooksPath .githooks" },
@@ -501,26 +501,53 @@ describe(SLICE, () => {
   });
 
   describe("Scenario: A CI workflow whose format step rewrites files", () => {
-    it("leaves every step that rewrites files out of the hook", () => {
+    /**
+     * The hook as git runs it, with a `pnpm` that stands in for the project's: `pnpm run format`
+     * appends to the tracked README.md when told to rewrite, every other command does nothing.
+     */
+    const runHook = (scratch: ScratchProject, formatRewrites: boolean) => {
+      const bin = join(scratch.root, ".stand-in-bin");
+      mkdirSync(bin);
+      const rewrite = formatRewrites ? 'echo "rewritten" >> README.md' : ":";
+      const standIn = `#!/bin/sh\nif [ "$1 $2" = "run format" ]; then ${rewrite}; fi\nexit 0\n`;
+      writeFileSync(join(bin, "pnpm"), standIn, { mode: 0o755 });
+      const { status, stderr } = spawnSync("sh", [".githooks/pre-commit"], {
+        cwd: scratch.root,
+        encoding: "utf8",
+        env: { ...process.env, PATH: `${bin}:${process.env["PATH"] ?? ""}` },
+      });
+      return { status, stderr };
+    };
+
+    const createProject = (): ScratchProject => {
       const scratch = createScratch({
         "package.json": createPackageJsonFixture({
-          scripts: { format: "prettier --write .", "lint:fix": "eslint --fix .", test: "vitest" },
+          scripts: { format: "prettier --write .", test: "vitest" },
         }),
+        "README.md": "# tool\n",
         ".github/workflows/main.yml": createCiWorkflowFixture(
           "NPM Package CI",
-          [
-            "      - run: pnpm run format",
-            "      - run: pnpm lint:fix",
-            "      - run: pnpm exec prettier --write README.md",
-            "      - run: pnpm test",
-            "",
-          ].join("\n"),
+          ["      - run: pnpm run format", "      - run: pnpm test", ""].join("\n"),
         ),
       });
+      scratch.tag("v1.2.0");
+      setUp(scratch);
+      return scratch;
+    };
 
-      expect(setUp(scratch)).toMatchObject({
-        preCommitHook: { _tag: "Written", checks: ["pnpm test"] },
+    it("refuses the commit, naming the step, when a check rewrites files", () => {
+      const scratch = createProject();
+
+      expect(runHook(scratch, true)).toEqual({
+        status: 1,
+        stderr: expect.stringContaining("pre-commit: `pnpm run format` rewrote files"),
       });
+    });
+
+    it("passes when no check rewrites files, the changes not staged beside it left alone", () => {
+      const scratch = createProject();
+
+      expect(runHook(scratch, false)).toEqual({ status: 0, stderr: "" });
     });
   });
 

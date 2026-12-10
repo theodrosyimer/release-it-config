@@ -22,37 +22,36 @@ const workflowStepsSchema = z.looseObject({
 
 const INSTALL_PATTERN = /^pnpm (install|i|ci)(\s|$)/;
 
-/**
- * A flag that makes a tool rewrite files rather than check them (`prettier --write`,
- * `eslint --fix`): such a step never fails, and in a pre-commit hook it would leave its changes
- * unstaged at every commit (eslint-config's `pnpm run format`, 2026-12-10).
- */
-const REWRITE_PATTERN = /(^|\s)--(write|fix)(\s|=|$)/;
-
-/** The package.json script a `pnpm <script>` or `pnpm run <script>` command runs. */
-const getScriptName = (command: string): string | undefined => {
-  const [, first, second] = command.split(/\s+/);
-  return first === "run" ? second : first;
-};
-
-const isRewrite = (command: string, scripts: Record<string, string>): boolean => {
-  const script = scripts[getScriptName(command) ?? ""] ?? "";
-  return REWRITE_PATTERN.test(command) || REWRITE_PATTERN.test(script);
-};
-
-/**
- * The single-line `pnpm` checks a CI workflow runs, each once, in order: its installs and its
- * steps that rewrite files left out, a script's own command read from package.json's `scripts`.
- */
-export const getCiChecks = (workflowText: string, scripts: Record<string, string>): string[] => {
+/** The single-line `pnpm` commands a CI workflow runs, its installs left out, each once, in order. */
+export const getCiChecks = (workflowText: string): string[] => {
   const jobs = workflowStepsSchema.parse(parse(workflowText)).jobs ?? {};
   const commands = Object.values(jobs)
     .flatMap((job) => job.steps ?? [])
     .flatMap((step) => (typeof step.run === "string" ? [step.run.trim()] : []))
-    .filter((run) => run.startsWith("pnpm ") && !run.includes("\n") && !INSTALL_PATTERN.test(run))
-    .filter((run) => !isRewrite(run, scripts));
+    .filter((run) => run.startsWith("pnpm ") && !run.includes("\n") && !INSTALL_PATTERN.test(run));
   return [...new Set(commands)];
 };
+
+/** A command as one single-quoted shell word, whatever quotes it holds. */
+const quoteForShell = (command: string): string => `'${command.replaceAll("'", `'\\''`)}'`;
+
+/**
+ * Runs each check and refuses the commit when one changed a tracked file: a step that rewrites
+ * files (a formatter's write mode) never fails in CI, and here it would leave its changes unstaged
+ * (eslint-config's `pnpm run format`, `prettier --write`, 2026-12-10). It compares the changes not
+ * staged before and after each check, so the ones already there are left alone.
+ */
+const CHECK_FUNCTION = [
+  "fingerprint() { git diff --binary | git hash-object --stdin; }",
+  "check() {",
+  "  before=$(fingerprint)",
+  '  sh -c "$1"',
+  '  if [ "$(fingerprint)" != "$before" ]; then',
+  '    echo "pre-commit: \\`$1\\` rewrote files: review and stage them, then commit again. CI runs it too, where it never fails: make it a check there (prettier --check, oxfmt --check)." >&2',
+  "    exit 1",
+  "  fi",
+  "}",
+];
 
 export const ENABLE_HOOKS = "git config core.hooksPath .githooks";
 
@@ -62,18 +61,16 @@ export const getPrepareScript = (current: string | undefined): string => {
   return current.includes(ENABLE_HOOKS) ? current : `${current} && ${ENABLE_HOOKS}`;
 };
 
-export const createPreCommitHook = (ciWorkflowName: string, checks: string[]): string => {
-  const lines = checks.map((check, index) =>
-    index === checks.length - 1 ? `exec ${check}` : check,
-  );
-  return [
+export const createPreCommitHook = (ciWorkflowName: string, checks: string[]): string =>
+  [
     "#!/bin/sh",
     `# The checks the CI workflow "${ciWorkflowName}" runs, before a commit rather than after a push:`,
     "# a commit CI would refuse never reaches main, where it would skip the release chained after CI.",
+    "# A check that rewrites a tracked file refuses the commit and names itself.",
     `# Written by release-it-config setup; ${PRE_COMMIT_HOOK_PATH} is the project's own to change.`,
     '# Enabled by package.json\'s "prepare", which `pnpm install` runs.',
     "set -e",
-    ...lines,
+    ...CHECK_FUNCTION,
+    ...checks.map((check) => `check ${quoteForShell(check)}`),
     "",
   ].join("\n");
-};

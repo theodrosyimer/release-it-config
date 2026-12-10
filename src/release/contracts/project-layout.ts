@@ -66,7 +66,7 @@ export const PROJECT_LAYOUT = {
   preCommitHook: {
     path: ".githooks/pre-commit",
     description:
-      "In a project that has no pre-commit hook, the setup writes one that runs the single-line `pnpm` checks its CI workflow runs (its installs left out, and every step that rewrites files rather than checks them: a command or a script holding `--write` or `--fix`), and package.json's `prepare` points git at `.githooks`; the hook is the project's own to change after.",
+      "In a project that has no pre-commit hook, the setup writes one that runs the single-line `pnpm` checks its CI workflow runs (its installs left out) and refuses the commit when one rewrote a tracked file, naming it: a step that rewrites files (a formatter's write mode) never fails in CI, where it should be a check; and package.json's `prepare` points git at `.githooks`; the hook is the project's own to change after.",
   },
   otherPreCommitHooks: {
     paths: [

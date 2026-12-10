@@ -201,11 +201,11 @@
             {
               "scenario": "A CI workflow whose format step rewrites files",
               "given": [
-                "A CI workflow that runs pnpm run format, whose script is prettier --write ., and pnpm run lint:fix, whose script is eslint --fix ., then pnpm test, as eslint-config's ran; no pre-commit hook"
+                "A CI workflow that runs pnpm run format, which rewrites a tracked file, then pnpm test, as eslint-config's ran prettier --write; no pre-commit hook; changes not staged beside it"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner commits after release-it-config setup wrote the hook",
               "then": {
-                "entity": ".githooks/pre-commit runs pnpm test alone: a step that rewrites files (--write, --fix) never fails, and in the hook it would leave its changes unstaged at every commit"
+                "entity": "the hook runs pnpm run format and refuses the commit, naming pnpm run format as a step that rewrote files and that CI runs where it never fails; with no step rewriting files, the same changes not staged, it passes"
               }
             },
             {
