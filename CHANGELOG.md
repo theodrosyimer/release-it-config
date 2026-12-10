@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.0.0](https://github.com/theodrosyimer/release-it-config/compare/0.3.1...1.0.0) (2026-12-10)
+
+### ⚠ BREAKING CHANGES
+
+* `release-it-config setup` refuses a project with no CI
+  workflow (exit 1, NoCiWorkflowError), where it used to set one up that
+  released on every push to main.
+
+### ✨ Features
+
+* a CI workflow is required to add release-it to a project ([26e30f4](https://github.com/theodrosyimer/release-it-config/commit/26e30f4ce936caf6af133b583afa2fd901bdbcfe))
+* monorepos publish every public workspace package at one version ([383fe20](https://github.com/theodrosyimer/release-it-config/commit/383fe20b0bd47797b9b9f1cb59dd36cef7df6151))
+
+### 📚 Documentation
+
+* CI required, and trunk-based development with no pull requests ([71d5118](https://github.com/theodrosyimer/release-it-config/commit/71d511862868aae3464425d8a61b4566861157de))
+* the monorepo path, step by step ([f73e4b7](https://github.com/theodrosyimer/release-it-config/commit/f73e4b74def4cde61b57e54df13cfec0e47ba26d))
+
 ## [0.3.1](https://github.com/theodrosyimer/release-it-config/compare/0.3.0...0.3.1) (2026-12-10)
 
 ### 🐛 Bug Fixes
