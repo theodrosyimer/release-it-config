@@ -86,6 +86,8 @@ its files are the owner's, kept as they were moved.
 - **No `echo` hook and no `git pull`** (owner, 2026-12-10): release-it prints each step itself,
   and `git pull` in CI merges commits the triggering CI run never checked. A hook stays only when
   it does work for its target (`pnpm package`, `vsce publish`) or is the project's own check.
+- **Dependency updates are Renovate's, never a session's** (owner, 2026-12-10: "dont bother
+  with that it's the job of renovate!"), a security alert GitHub reports on a push included.
 - **CI installs with `pnpm ci`, never `pnpm install --frozen-lockfile`** (owner, 2026-12-10:
   "use pnpm ci instead off pnpm install --frozen..."): the setup rewrites the project's workflows
   so, and requires pnpm 11, the first whose `pnpm ci` runs (pnpm 10.33.0 answered
