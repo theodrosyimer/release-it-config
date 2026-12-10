@@ -41,6 +41,28 @@ answers is the contract reference's `npmOutcomes` ([contract-reference.md](contr
 `pnpm release:first-publish` once, from a terminal, anywhere on `main`; it adds the trusted
 publisher alone. The setup does the same on the run that opts the project in to npm.
 
+**A monorepo** (a `pnpm-workspace.yaml`): every workspace package that is not private publishes,
+at one version, the root's; the root's `package.json` is private, and the setup refuses
+`--target npm` when no workspace package is public.
+
+1. `pnpm dlx @thyi/release-it-config setup --target npm` at the monorepo's root. Its answer names
+   the packages it publishes. `.release-it.json` gives each package the root's version after the
+   bump; the release workflow publishes them with `pnpm -r publish --access public`.
+2. `pnpm install`, commit what the setup wrote, and push.
+3. CI runs, then the release workflow cuts the release: one tag, one changelog, every
+   `package.json` at the new version in the release commit. Its `Publish` step fails, as npm holds
+   none of the packages yet; once.
+4. `git pull`: HEAD at the release's tag, the tree clean.
+5. `pnpm release:first-publish`, from a terminal at the root: one `pnpm -r publish` publishes
+   every package npm does not hold, then each package gets `release.yml` as its trusted publisher
+   and loses its `0.0.0-stage`; approve npm's two-factor prompt at each step, once per package
+   for the trusted publisher.
+6. From the next release on, the release workflow publishes every package by itself.
+
+A package that becomes public later needs its own trusted publisher: run
+`pnpm release:first-publish` again; it publishes what npm does not hold, and adds the trusted
+publishers again.
+
 **When it stops on a step** (exit code 3, the step named): fix what its output says, then run it
 again. A package npm already shows is not published twice; npm can take minutes to show a first
 publish (below, "What to expect"), so wait for `pnpm view <package> versions` to list it before

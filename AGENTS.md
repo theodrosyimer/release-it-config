@@ -35,8 +35,8 @@ a first publish to npm by hand). What a project can do with it is its contract r
   with the real disk and `NpmRegistryFake`.
 - **The code is laid out as claude-code's `rules/code-architecture.md` says**, the module being
   `src/release/`: `contracts/` (the public contract), `domain/` (what both slices share: the
-  ports, package.json's reading, the npm steps in `npm-publisher.ts`), `infrastructure/` (the
-  disk, git, npm), `slices/set-up-project/` and `slices/publish-to-npm/`; `src/cli.ts` is the
+  ports, package.json's and the workspace's reading, the npm steps in `npm-publisher.ts`),
+  `infrastructure/` (the disk, git, npm, the pnpm workspace), `slices/set-up-project/` and `slices/publish-to-npm/`; `src/cli.ts` is the
   command line, `src/index.ts` the contract only.
 - **npm is never called by a test**: publishing and `npm trust` change the owner's packages, and
   the command line asks nothing of npm outside a terminal.
@@ -81,6 +81,11 @@ its files are the owner's, kept as they were moved.
   `release-it-config publish`; `release` stays release-it, which the release workflow runs. When
   in the process to run it is documented step by step (owner: "the process step by step demands
   it"): `docs/npm-first-publish-and-trusted-publisher.md`, "When to run it, step by step".
+- **A monorepo's packages share one version, the root's** (owner, 2026-12-10: "One version for
+  all"): opted in to npm, every workspace package that is not private publishes at that version
+  with `pnpm -r publish`; one tag and one changelog for the repository. The workspace is read
+  from `pnpm-workspace.yaml`, never with `pnpm ls -r`, which wrote a `pnpm-lock.yaml` when run
+  from inside vitest.
 - **A CI workflow is required to add release-it to a project** (owner, 2026-12-10: "a CI is
   required to add release-it to a project"): the release runs only after the project's CI
   workflow passes on `main`, and the setup refuses a project with none, saying so.

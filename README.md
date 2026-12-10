@@ -20,6 +20,9 @@ Run at a project's root, the setup writes `.release-it.json` extending the share
 release workflow from the owner's template, and release-it's scripts and development
 dependencies. A release is cut only when a commit gives a consumer something new (`feat`, `fix`,
 `perf`, `revert`, or a breaking change). Publishing to npm happens only for a project that opts in.
+In a monorepo (`pnpm-workspace.yaml`) opted in to npm, every workspace package that is not private
+publishes, at one version, the root's; a monorepo whose packages are all private makes one GitHub
+release. A CI workflow is required: the release runs only after it passes on `main`.
 
 - What a project can do with it: [docs/contract-reference.md](docs/contract-reference.md)
 - Why each setting is as it is: [docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md)
