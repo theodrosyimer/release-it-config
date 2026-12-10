@@ -20,7 +20,7 @@ What a project can do with this repository is its contract, never how it works i
 
 ## Next
 
-1. Step 4: every project uses it, `oxc-config` and `eslint-config` next.
+1. Step 4: every project uses it, `webcapt` next.
 
 Steps 5 and 6 block nothing: each waits on something that does not exist yet.
 
@@ -34,18 +34,19 @@ Steps 5 and 6 block nothing: each waits on something that does not exist yet.
 
 ## Step 4 in detail
 
-Each project runs the setup from a terminal at its root, its target named when it publishes to
-npm. What each holds today ([docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md)):
+Each project runs the setup at its root, its target named when it publishes to npm; a project
+whose release workflow already publishes to npm needs no terminal (`AlreadyOptedIn`). What each
+holds today ([docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md)):
 
 | Project                                      | Run with       | What changes for it                                                                                                                                                                            |
 | -------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `oxc-config`, `eslint-config`                | `--target npm` | the shared configuration replaces their copies; tags stay without `v`; their CI installs with `pnpm ci`                                                                                        |
-| `webcapt`                                    | `--target npm` | the same, once its `packageManager` is pnpm 11 or later (pnpm 10.33.2 today)                                                                                                                   |
+| `webcapt`                                    | `--target npm` | the shared configuration replaces its copy; its pnpm 10.33.2 moves to the setup's own; its CI installs with `pnpm ci`                                                                          |
 | `claude-code-schemas`, `one-dark-pro-custom` | (none)         | a CI workflow first, which they have none of (the setup refuses them until then); then the VS Code layer, their release name becomes `v${version}`, and their pnpm 10 moves to the setup's own |
 
-The setup refuses a project until it can release with it, naming what to change: a
-`package.json` version behind its latest tag, or a `packageManager` below pnpm 11, whose `pnpm ci`
-does not run.
+The setup refuses a project until it can release with it, naming what to change, such as a
+`package.json` version behind its latest tag. After it runs, the project's own format check runs
+over what it wrote before anything is committed: a project formatted by Prettier is not read for
+its line width.
 
 ## Step 5 in detail
 

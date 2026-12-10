@@ -8,14 +8,18 @@ which are `plan.md`'s and `AGENTS.md`'s.
 ## State
 
 - Every commit of this repository is pushed; nothing runs.
-- `@thyi/release-it-config` on npm: `0.2.0` (by hand), `0.3.0` to `1.0.2` (by CI through the
-  trusted publisher, with SLSA provenance). `1.0.0` crashes in every project (no `packageManager`
-  in its packed package.json); `1.0.1` is the first that runs. `1.0.2` was published at the end
-  of this session and was not yet listed (npm's delay, `AGENTS.md`). Check with
+- `@thyi/release-it-config` on npm: `0.2.0` (by hand), `0.3.0` to `1.0.4` (by CI through the
+  trusted publisher, with SLSA provenance), and `1.0.5` once CI releases `51669a4` (the hook
+  leaving out steps that rewrite files). `1.0.0` crashes in every project (no `packageManager` in
+  its packed package.json). Check with
   `npx --yes npm@latest view @thyi/release-it-config versions dist-tags --json --prefer-online`.
-- `renovate-config` (`~/dev/projects/personal/renovate-setup`) runs on `1.0.1` (its `c7eb356`);
-  Renovate will propose `1.0.2`. Its `AGENTS.md`, `README.md` and `docs/consumer-setup.md` hold
-  the owner's uncommitted changes, left unstaged.
+- Set up, each released by its new workflow once on a `build` commit that cut nothing (`Publish`
+  skipped): `renovate-config` (`~/dev/projects/personal/renovate-setup`, on `1.0.1`),
+  `oxc-config` (`ac10bf0`, `1.0.4`), `eslint-config` (`9d16bc8`, `1.0.4`, its CI and hook on a new
+  `format:check`). Renovate will propose the newer versions.
+- Left unstaged, the owner's: `renovate-config`'s `AGENTS.md`, `README.md` and
+  `docs/consumer-setup.md`; `oxc-config`'s and `eslint-config`'s `.nvmrc` (to 26.15.0, which the
+  fnm shims need: a clone at their committed 24.21.0 or 26.13.1 runs no `pnpm` at all).
 - The templates repository's `619a175` (the move of its release files here) is not pushed; beside
   it that repository holds uncommitted changes of its own (prettier, typescript-config).
 - The Mac's LAN address stays in this public repository's history (before `d4b9d0e`).
@@ -28,8 +32,9 @@ which are `plan.md`'s and `AGENTS.md`'s.
 ## Not proven
 
 - A publish through the release workflow the setup writes, in another project: in
-  `renovate-config` it ran once on a `build` commit and cut nothing (run 48503028848, `Publish`
-  skipped).
+  `renovate-config`, `oxc-config` and `eslint-config` it has run only on `build` commits.
+- Running the setup again in `eslint-config`: it would write the workflows in the template's
+  double quotes, which its Prettier check refuses until they are formatted again.
 - `pnpm install` in a project on pnpm 12 adds `'@thyi/release-it-config@<version>'` to
   `minimumReleaseAgeExclude` while that version is under a day old; `renovate-config` got
   `"@thyi/*"` instead (its D-15). Whether the setup should write that scope itself is not ruled.
