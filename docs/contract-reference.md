@@ -10,14 +10,15 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
 - **run**: pnpm dlx @thyi/release-it-config setup
 - **commands**:
   - **setup**:
-    - **arguments**: [--target &lt;npm|vscode-marketplace|github-release|verdaccio&gt;] [--after &lt;workflow&gt;]
-    - **description**: Sets the project up, once, from its root, for its release target. Publishing is opt-in: with no `--target`, a project makes the GitHub release alone, unless package.json has `engines.vscode` (the VS Code Marketplace) or its release workflow already publishes to npm (a first run with `--target npm` opted in, and a later run keeps it); `--target npm` publishes to npm, `--target github-release` stops it. In a monorepo (`pnpm-workspace.yaml`) opted in to npm, every workspace package that is not private publishes, at one version, the root's (`monorepoPublishes`): `.release-it.json` gives each the root's version after the bump, and the release workflow publishes with `pnpm -r publish --access public`; a monorepo whose packages are all private makes one GitHub release. Writes `.release-it.json` extending the shared configuration, keeping the project's own `before:init` checks; writes `.github/workflows/release.yml` from the owner's template for the target, run after the project's CI workflow (`--after` names it when several run on push and pull requests); adds the `release` and `release:dry` scripts and the exact versions of release-it, its changelog plugin and the shared configuration to package.json; keeps CHANGELOG.md out of the project's formatter; turns `pnpm install --frozen-lockfile` into `pnpm ci` in the project's other workflows; writes `.nvmrc` with the setup's own Node when the project has none (`nodeVersionWritten`); moves package.json's `packageManager` to the pnpm the setup ships with (`packageManagerMoved`) when it names an older pnpm or none, keeping a newer one; in a project with no pre-commit hook, writes `.githooks/pre-commit` running the `pnpm` checks its CI workflow runs, enabled by package.json's `prepare` (`preCommitHook`). For the npm target, run from a terminal on the run that opts in, or while npm does not hold the package: publishes a package npm does not hold yet from its latest release (its clean, tagged commit), then adds the release workflow as the package's trusted publisher, each stopping for the owner's two-factor approval (`npmOutcomes`). Refused, writing nothing, when the project cannot release with it (`exitCodes`). Prints what it wrote, then what the owner does by hand (`byHand`).
+    - **arguments**: [--target &lt;npm|vscode-marketplace|github-release|verdaccio&gt;] [--after &lt;workflow&gt;] [--git-hooks | --no-git-hooks]
+    - **description**: Sets the project up, once, from its root, for its release target. Publishing is opt-in: with no `--target`, a project makes the GitHub release alone, unless package.json has `engines.vscode` (the VS Code Marketplace) or its release workflow already publishes to npm (a first run with `--target npm` opted in, and a later run keeps it); `--target npm` publishes to npm, `--target github-release` stops it. In a monorepo (`pnpm-workspace.yaml`) opted in to npm, every workspace package that is not private publishes, at one version, the root's (`monorepoPublishes`): `.release-it.json` gives each the root's version after the bump, and the release workflow publishes with `pnpm -r publish --access public`; a monorepo whose packages are all private makes one GitHub release. Writes `.release-it.json` extending the shared configuration, keeping the project's own `before:init` checks; writes `.github/workflows/release.yml` from the owner's template for the target, run after the project's CI workflow (`--after` names it when several run on push and pull requests); adds the `release` and `release:dry` scripts and the exact versions of release-it, its changelog plugin and the shared configuration to package.json; keeps CHANGELOG.md out of the project's formatter; turns `pnpm install --frozen-lockfile` into `pnpm ci` in the project's other workflows; writes `.nvmrc` with the setup's own Node when the project has none (`nodeVersionWritten`); moves package.json's `packageManager` to the pnpm the setup ships with (`packageManagerMoved`) when it names an older pnpm or none, keeping a newer one; gives the project its git hooks, husky's, unless it opted out (`--no-git-hooks`, kept on later runs until `--git-hooks`) or another tool manages its hooks: `.husky/pre-commit` running lint-staged when `lint-staged.config.js` exists (`oxc-config setup` writes it), `.husky/commit-msg` running commitlint, `commitlint.config.mjs` extending the shared commitlint configuration, `prepare` running `husky`, and husky and `@commitlint/cli` at the setup's exact versions; a hook or a commitlint configuration the project has is kept (`gitHooks`). For the npm target, run from a terminal on the run that opts in, or while npm does not hold the package: publishes a package npm does not hold yet from its latest release (its clean, tagged commit), then adds the release workflow as the package's trusted publisher, each stopping for the owner's two-factor approval (`npmOutcomes`). Refused, writing nothing, when the project cannot release with it (`exitCodes`). Prints what it wrote, then what the owner does by hand (`byHand`).
   - **publish**:
     - **arguments**: (none)
     - **description**: Publishes the package to npm by hand, from a terminal at its root, as `pnpm release:first-publish` (`packageScripts`): signs the owner in (`pnpm login` when `pnpm whoami` fails), publishes the latest release when npm does not hold the package, from that release's tagged commit with a clean tree (`pnpm build` first when the package has a build script), then adds the release workflow `release.yml` as the package's trusted publisher, then unpublishes `0.0.0-stage` when npm lists that placeholder; each step waits for the owner's two-factor approval. For a package npm holds, it adds the trusted publisher alone. In a monorepo, it does so for every workspace package that is not private: one `pnpm -r publish`, then each package's trusted publisher. Writes no file; outside a terminal it asks nothing of npm (`npmOutcomes`).
 - **options**:
   - **target**: The release target, one of `RELEASE_TARGET_NAMES`: the only way to opt in to publishing to npm (`npm`), and to opt out of it again (`github-release`).
   - **after**: The name of the CI workflow the release runs after, when several run on push and on pull requests.
+  - **gitHooks**: `--no-git-hooks` opts the project out of the git hooks, recorded in package.json (`release-it-config.gitHooks: false`) so a later run keeps it; `--git-hooks` opts it in again. With neither, a project that did not opt out gets them.
 - **output**: What the command wrote, one line each, then the steps by hand, on standard output; a refusal on standard error.
 - **exitCodes**:
   - **0**: `setup`: the project is set up, or already was. `publish`: done, or nothing to do (`npmOutcomes`).
@@ -25,7 +26,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
   - **2**: A usage error: no command, an unknown one, an unknown option, a target that is none of the four, or an argument the command does not take.
   - **3**: `setup`: the project is set up, but a step on npm failed. `publish`: a step on npm failed (`npmOutcomes.Failed`): its output says why; run the command again once it is fixed.
 - **byHand**:
-  - **install**: Run `pnpm install`: package.json gained release-it's development dependencies, and when the setup wrote a pre-commit hook, its `prepare` enables it.
+  - **install**: Run `pnpm install`: package.json gained release-it's development dependencies, and with the git hooks husky's, whose `prepare` enables them.
   - **commit**: Commit the changes. The next `feat`, `fix`, `perf`, `revert` or breaking change on main cuts a release; the other commit types cut none.
 - **packageScripts**:
   - **release**:
@@ -40,10 +41,11 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
 - **monorepoPublishes**: a monorepo: every release publishes these workspace packages, at the root's one version
 - **nodeVersionWritten**: wrote .nvmrc with the setup's own Node, the latest Renovate keeps it at: the release workflow sets Node up from it
 - **packageManagerMoved**: moved packageManager to the setup's own pnpm, the latest Renovate keeps it at: the release workflow installs with `pnpm ci`, which pnpm 10 does not run
-- **preCommitHook**:
-  - **Kept**: kept the project's pre-commit hook
-  - **Written**: wrote the pre-commit hook, running the CI workflow's checks
-  - **NoCiChecks**: wrote no pre-commit hook: the project's CI workflow runs no single-line `pnpm` check, or the project has none
+- **gitHooks**:
+  - **Kept**: kept the project's own git hooks, managed by
+  - **Written**: wrote the git hooks: lint-staged before a commit, commitlint on its message
+  - **OptedOut**: wrote no git hook: the project opted out (`--git-hooks` opts it in again)
+  - **InPlace**: the git hooks were already in place
 - **npmOutcomes**:
   - **NotInTerminal**: nothing done on npm: not run from a terminal, where npm's two-factor prompt could reach the owner; run it again from one
   - **AlreadyOptedIn**: nothing to do: npm holds the package, and the project published there before this run
@@ -95,7 +97,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
   - **description**: Every other file release-it reads its configuration from: one makes the setup refuse, since release-it would merge it with the one the setup writes.
 - **packageJson**:
   - **path**: package.json
-  - **description**: Tells the release target; its `packageManager` moves to the setup's own pnpm when it names an older one or none; gains the `release` and `release:dry` scripts and release-it's development dependencies; a `release-it` key, which release-it would merge too, makes the setup refuse.
+  - **description**: Tells the release target; its `packageManager` moves to the setup's own pnpm when it names an older one or none; gains the `release` and `release:dry` scripts and release-it's development dependencies, and with the git hooks husky, `@commitlint/cli` and a `prepare` running `husky`; `release-it-config.gitHooks: false` records that the project opted out of the git hooks; a `release-it` key, which release-it would merge too, makes the setup refuse.
 - **releaseWorkflow**:
   - **path**: .github/workflows/release.yml
   - **description**: The release workflow, the owner's template for the target. It runs after the project's CI workflow, which a project needs to be set up.
@@ -118,8 +120,17 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
   - **path**: .nvmrc
   - **description**: The Node version the release workflow sets up (`node-version-file: .nvmrc`). A project without one gets the setup's own, the latest Node, which Renovate keeps current; one the project has is kept.
 - **preCommitHook**:
-  - **path**: .githooks/pre-commit
-  - **description**: In a project that has no pre-commit hook, the setup writes one that runs the single-line `pnpm` checks its CI workflow runs (its installs left out) and refuses the commit when one rewrote a tracked file, naming it: a step that rewrites files (a formatter's write mode) never fails in CI, where it should be a check; and package.json's `prepare` points git at `.githooks`; the hook is the project's own to change after.
-- **otherPreCommitHooks**:
-  - **paths**: `.husky/pre-commit`, `lefthook.yml`, `lefthook.yaml`, `lefthook.json`, `.lefthook.yml`, `.lefthook.yaml`, `.pre-commit-config.yaml`, `.git/hooks/pre-commit`
-  - **description**: A hook the project already has, as git's `core.hooksPath` or package.json's `simple-git-hooks` also tell: the setup writes none then, and leaves it as it is.
+  - **path**: .husky/pre-commit
+  - **description**: Husky's pre-commit hook: it runs `pnpm exec lint-staged` when the project holds `lint-staged.config.js`, which `oxc-config setup` writes (its formatting and linting of the staged files), and nothing otherwise. Written when absent; one the project has is kept as written.
+- **commitMessageHook**:
+  - **path**: .husky/commit-msg
+  - **description**: Husky's commit-msg hook: it runs `pnpm exec commitlint --edit`, so a commit whose message the shared commitlint configuration refuses never happens. Written when absent; one the project has is kept.
+- **commitlintConfiguration**:
+  - **path**: commitlint.config.mjs
+  - **description**: Extends the shared commitlint configuration installed in node_modules: the commit types the release configuration knows, and the owner's rules for the header and the body. Written when the project has no commitlint configuration of its own.
+- **otherCommitlintConfigurations**:
+  - **paths**: `commitlint.config.js`, `commitlint.config.cjs`, `commitlint.config.ts`, `.commitlintrc`, `.commitlintrc.json`, `.commitlintrc.yaml`, `.commitlintrc.yml`, `.commitlintrc.js`, `.commitlintrc.cjs`, `.commitlintrc.mjs`
+  - **description**: A commitlint configuration the project already has: kept as it is, and none written.
+- **otherHookManagers**:
+  - **paths**: `lefthook.yml`, `lefthook.yaml`, `lefthook.json`, `.lefthook.yml`, `.lefthook.yaml`, `.pre-commit-config.yaml`, `.githooks/pre-commit`, `.git/hooks/pre-commit`
+  - **description**: Another tool's git hooks, as git's `core.hooksPath` (other than husky's `.husky/_`) or package.json's `simple-git-hooks` also tell: the setup writes no hook, no commitlint configuration and no `prepare` then, and leaves them as they are.

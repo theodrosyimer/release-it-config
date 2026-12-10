@@ -15,7 +15,8 @@
     "package-manager.txt",
     ".release-it.json",
     "targets",
-    "templates/npm-registry"
+    "templates/npm-registry",
+    "commitlint.config.js"
   ],
   "type": "module",
   "imports": {
@@ -50,12 +51,15 @@
     "ts:check": "node node_modules/ts7/bin/tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@commitlint/config-conventional": "21.3.0",
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@commitlint/cli": "21.3.0",
     "@release-it/conventional-changelog": "12.0.2",
     "@types/node": "26.6.11",
+    "husky": "9.1.7",
     "oxfmt": "0.81.0",
     "release-it": "21.1.3",
     "ts7": "npm:typescript@7.0.2",

@@ -7,7 +7,10 @@
  */
 import type { Executable } from "#/core/executable";
 import {
-  OTHER_PRE_COMMIT_HOOK_PATHS,
+  COMMIT_MESSAGE_HOOK_PATH,
+  COMMITLINT_CONFIGURATION_PATH,
+  OTHER_COMMITLINT_CONFIGURATION_PATHS,
+  OTHER_HOOK_MANAGER_PATHS,
   OTHER_RELEASE_CONFIGURATION_PATHS,
   NODE_VERSION_PATH,
   OXFMT_CONFIGURATION_PATH,
@@ -31,16 +34,19 @@ import {
   parsePackageJson,
   planPackageManager,
   readTarget,
+  type GitHooksPackageChanges,
   type PackageJson,
   type ReleaseVersions,
 } from "#/release/domain/package-json";
 import type { NpmRegistryPort } from "#/release/domain/npm-registry.port";
 import { NpmPublisher, type NpmOutcome } from "#/release/domain/npm-publisher";
 import {
-  createPreCommitHook,
-  getCiChecks,
+  COMMIT_MESSAGE_HOOK,
+  COMMITLINT_CONFIGURATION,
   getPrepareScript,
-} from "#/release/slices/set-up-project/pre-commit-hook";
+  HUSKY_HOOKS_PATH,
+  PRE_COMMIT_HOOK,
+} from "#/release/slices/set-up-project/git-hooks";
 import type { ProjectPort } from "#/release/domain/project.port";
 import {
   getActionPins,
@@ -83,13 +89,16 @@ export type SetUpProjectInput = {
   versions: ReleaseVersions;
   /** Whether the owner runs it from a terminal, where npm's two-factor prompt can reach them. */
   interactive?: boolean | undefined;
+  /** `--git-hooks` (true) or `--no-git-hooks` (false); none keeps what the project chose before. */
+  gitHooks?: boolean | undefined;
 };
 
-/** The project's pre-commit hook: the one it had, the one the setup wrote, or none. */
-export type PreCommitHookOutcome =
+/** The project's git hooks: another tool's, kept; the ones the setup wrote; or none, opted out. */
+export type GitHooksOutcome =
   | { _tag: "Kept"; place: string }
-  | { _tag: "Written"; checks: string[] }
-  | { _tag: "NoCiChecks" };
+  | { _tag: "Written"; written: string[] }
+  | { _tag: "InPlace" }
+  | { _tag: "OptedOut" };
 
 export type SetUpProjectAnswer =
   | {
@@ -99,7 +108,7 @@ export type SetUpProjectAnswer =
       chainedAfter: string;
       written: string[];
       keptChecks: string[];
-      preCommitHook: PreCommitHookOutcome;
+      gitHooks: GitHooksOutcome;
       /** The pnpm `packageManager` moved to; none when the project kept its own. */
       packageManager: string | undefined;
       /** The Node version `.nvmrc` was written with; none when the project kept its own. */
@@ -115,6 +124,9 @@ export type SetUpProjectAnswer =
   | { _tag: "Refused"; error: SetUpProjectError };
 
 type Refusal = { _tag: "Refused"; error: SetUpProjectError };
+
+/** The files git runs as hooks, which the setup writes executable. */
+const HOOK_PATHS = new Set<string>([PRE_COMMIT_HOOK_PATH, COMMIT_MESSAGE_HOOK_PATH]);
 
 const refuse = (error: SetUpProjectError): Refusal => ({ _tag: "Refused", error });
 
@@ -158,6 +170,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     templates,
     versions,
     interactive = false,
+    gitHooks: gitHooksChoice,
   }: SetUpProjectInput): SetUpProjectAnswer {
     const packageJsonText = this.project.readText(PACKAGE_JSON_PATH);
     if (packageJsonText === undefined) return refuse(new NoPackageJsonError());
@@ -198,16 +211,11 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
       return refuse(new NoPackageNameError());
     const npmNames = isMonorepo ? monorepoPackages : packageName === undefined ? [] : [packageName];
 
-    const ciWorkflow = workflows.find((workflow) => workflow.name === ciWorkflowName);
-    const preCommitHook = this.planPreCommitHook(packageJson, ciWorkflow);
-    const hookFiles: [string, string][] =
-      preCommitHook._tag === "Written" && ciWorkflow !== undefined
-        ? [[PRE_COMMIT_HOOK_PATH, createPreCommitHook(ciWorkflow.name, preCommitHook.checks)]]
-        : [];
-    const prepare =
-      preCommitHook._tag === "Written"
-        ? getPrepareScript(packageJson.scripts?.["prepare"])
-        : undefined;
+    const { gitHooks, hookFiles, packageChanges } = this.planGitHooks(
+      packageJson,
+      versions,
+      gitHooksChoice,
+    );
 
     const nodeVersion =
       this.project.readText(NODE_VERSION_PATH) === undefined ? versions.nodeVersion : undefined;
@@ -242,7 +250,13 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
       ],
       [
         PACKAGE_JSON_PATH,
-        addReleaseSetup(projectPackageJson, versions, prepare, movedTo, releaseTarget === "npm"),
+        addReleaseSetup(
+          projectPackageJson,
+          versions,
+          packageChanges,
+          movedTo,
+          releaseTarget === "npm",
+        ),
       ],
       ...(nodeVersion === undefined ? [] : [[NODE_VERSION_PATH, `${nodeVersion}\n`] as const]),
       ...this.getFormatterIgnores(packageJson),
@@ -267,7 +281,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
 
     const written = [...files].flatMap(([path, text]) => {
       if (this.project.readText(path) === text) return [];
-      this.project.writeText(path, text, { executable: path === PRE_COMMIT_HOOK_PATH });
+      this.project.writeText(path, text, { executable: HOOK_PATHS.has(path) });
       return [path];
     });
 
@@ -277,7 +291,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
       chainedAfter: ciWorkflowName,
       written,
       keptChecks,
-      preCommitHook,
+      gitHooks,
       packageManager: movedTo,
       nodeVersion,
       monorepoPackages,
@@ -303,23 +317,70 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     return target;
   }
 
-  /** The hook the project has, kept; else the CI workflow's checks, written as one. */
-  planPreCommitHook(
+  /**
+   * The project's git hooks: none when it opted out (`--no-git-hooks`, or a run before that did,
+   * until `--git-hooks`); another tool's, kept; else husky's, each file written when the project
+   * lacks it, with what they need in package.json.
+   */
+  planGitHooks(
     packageJson: PackageJson,
-    ciWorkflow: ProjectWorkflow | undefined,
-  ): PreCommitHookOutcome {
+    versions: ReleaseVersions,
+    choice: boolean | undefined,
+  ): {
+    gitHooks: GitHooksOutcome;
+    hookFiles: [string, string][];
+    packageChanges: GitHooksPackageChanges;
+  } {
+    const unchanged = { prepare: undefined, devDependencies: {} };
+    const optedIn = choice ?? packageJson["release-it-config"]?.gitHooks !== false;
+    if (!optedIn)
+      return {
+        gitHooks: { _tag: "OptedOut" },
+        hookFiles: [],
+        packageChanges: { ...unchanged, optedOut: true },
+      };
+    const optedOut = choice === true ? false : undefined;
+    const otherManager = this.findOtherHookManager(packageJson);
+    if (otherManager !== undefined)
+      return {
+        gitHooks: { _tag: "Kept", place: otherManager },
+        hookFiles: [],
+        packageChanges: { ...unchanged, optedOut },
+      };
+    const hasCommitlintConfiguration = [
+      COMMITLINT_CONFIGURATION_PATH,
+      ...OTHER_COMMITLINT_CONFIGURATION_PATHS,
+    ].some((path) => this.project.readText(path) !== undefined);
+    const candidates: [string, string][] = [
+      [PRE_COMMIT_HOOK_PATH, PRE_COMMIT_HOOK],
+      [COMMIT_MESSAGE_HOOK_PATH, COMMIT_MESSAGE_HOOK],
+    ];
+    if (!hasCommitlintConfiguration)
+      candidates.push([COMMITLINT_CONFIGURATION_PATH, COMMITLINT_CONFIGURATION]);
+    const hookFiles = candidates.filter(([path]) => this.project.readText(path) === undefined);
+    return {
+      gitHooks:
+        hookFiles.length > 0
+          ? { _tag: "Written", written: hookFiles.map(([path]) => path) }
+          : { _tag: "InPlace" },
+      hookFiles,
+      packageChanges: {
+        prepare: getPrepareScript(packageJson.scripts?.["prepare"]),
+        devDependencies: { husky: versions.husky, "@commitlint/cli": versions.commitlintCli },
+        optedOut,
+      },
+    };
+  }
+
+  /** Another tool that manages the project's git hooks, by where it shows, or none. */
+  findOtherHookManager(packageJson: PackageJson): string | undefined {
     const hooksPath = this.repository.findHooksPath();
-    if (hooksPath !== undefined)
-      return { _tag: "Kept", place: `git's core.hooksPath (${hooksPath})` };
-    const existing = [PRE_COMMIT_HOOK_PATH, ...OTHER_PRE_COMMIT_HOOK_PATHS].find(
-      (path) => this.project.readText(path) !== undefined,
-    );
-    if (existing !== undefined) return { _tag: "Kept", place: existing };
-    if (packageJson["simple-git-hooks"] !== undefined)
-      return { _tag: "Kept", place: "package.json's simple-git-hooks" };
-    const checks = ciWorkflow === undefined ? [] : getCiChecks(ciWorkflow.text);
-    if (checks.length === 0) return { _tag: "NoCiChecks" };
-    return { _tag: "Written", checks };
+    if (hooksPath !== undefined && hooksPath !== HUSKY_HOOKS_PATH)
+      return `git's core.hooksPath (${hooksPath})`;
+    const file = OTHER_HOOK_MANAGER_PATHS.find((path) => this.project.readText(path) !== undefined);
+    if (file !== undefined) return file;
+    if (packageJson["simple-git-hooks"] !== undefined) return "package.json's simple-git-hooks";
+    return undefined;
   }
 
   /** release-it starts from package.json's version: it must be the latest tag's. */

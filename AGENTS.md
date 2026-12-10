@@ -133,6 +133,16 @@ its files are the owner's, kept as they were moved.
   the three development dependencies the setup writes. pnpm 11 and later block the rest for the
   whole tree, transitive dependencies included (pnpm.io/blog/releases/11.0: `minimumReleaseAge`
   1440, `strictDepBuilds` and `blockExoticSubdeps` on by default).
+- **The setup owns a project's git hooks, husky's, as edec has them** (owner, 2026-12-10: "That
+  tool should own the hooks alone"): `.husky/pre-commit` runs lint-staged when the project holds
+  `lint-staged.config.js`, whose content is `@thyi/oxc-config`'s (`oxc-config setup` writes it);
+  `.husky/commit-msg` runs commitlint with the shared configuration this package ships,
+  `commitlint.config.js`. A project opts out with `--no-git-hooks`, kept in its package.json
+  (owner: "make opting-out possible"); another tool's hooks are kept.
+- **Every project's commit messages follow edec's commitlint rules** (owner, 2026-12-10: "edec's
+  rules, all"): the commit types are `.release-it.json`'s own, read from it, so a type cannot be
+  allowed and unknown to the release; a header of at most 50 characters with a lower-case
+  subject, a blank line before the body, body lines of at most 72.
 - **Dependency updates are Renovate's, never a session's** (owner, 2026-12-10: "dont bother
   with that it's the job of renovate!"), a security alert GitHub reports on a push included.
 - **CI installs with `pnpm ci`, never `pnpm install --frozen-lockfile`** (owner, 2026-12-10:

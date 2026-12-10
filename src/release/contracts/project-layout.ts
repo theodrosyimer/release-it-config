@@ -27,7 +27,7 @@ export const PROJECT_LAYOUT = {
   packageJson: {
     path: "package.json",
     description:
-      "Tells the release target; its `packageManager` moves to the setup's own pnpm when it names an older one or none; gains the `release` and `release:dry` scripts and release-it's development dependencies; a `release-it` key, which release-it would merge too, makes the setup refuse.",
+      "Tells the release target; its `packageManager` moves to the setup's own pnpm when it names an older one or none; gains the `release` and `release:dry` scripts and release-it's development dependencies, and with the git hooks husky, `@commitlint/cli` and a `prepare` running `husky`; `release-it-config.gitHooks: false` records that the project opted out of the git hooks; a `release-it` key, which release-it would merge too, makes the setup refuse.",
   },
   releaseWorkflow: {
     path: ".github/workflows/release.yml",
@@ -64,23 +64,49 @@ export const PROJECT_LAYOUT = {
       "The Node version the release workflow sets up (`node-version-file: .nvmrc`). A project without one gets the setup's own, the latest Node, which Renovate keeps current; one the project has is kept.",
   },
   preCommitHook: {
-    path: ".githooks/pre-commit",
+    path: ".husky/pre-commit",
     description:
-      "In a project that has no pre-commit hook, the setup writes one that runs the single-line `pnpm` checks its CI workflow runs (its installs left out) and refuses the commit when one rewrote a tracked file, naming it: a step that rewrites files (a formatter's write mode) never fails in CI, where it should be a check; and package.json's `prepare` points git at `.githooks`; the hook is the project's own to change after.",
+      "Husky's pre-commit hook: it runs `pnpm exec lint-staged` when the project holds `lint-staged.config.js`, which `oxc-config setup` writes (its formatting and linting of the staged files), and nothing otherwise. Written when absent; one the project has is kept as written.",
   },
-  otherPreCommitHooks: {
+  commitMessageHook: {
+    path: ".husky/commit-msg",
+    description:
+      "Husky's commit-msg hook: it runs `pnpm exec commitlint --edit`, so a commit whose message the shared commitlint configuration refuses never happens. Written when absent; one the project has is kept.",
+  },
+  commitlintConfiguration: {
+    path: "commitlint.config.mjs",
+    description:
+      "Extends the shared commitlint configuration installed in node_modules: the commit types the release configuration knows, and the owner's rules for the header and the body. Written when the project has no commitlint configuration of its own.",
+  },
+  otherCommitlintConfigurations: {
     paths: [
-      ".husky/pre-commit",
+      "commitlint.config.js",
+      "commitlint.config.cjs",
+      "commitlint.config.ts",
+      ".commitlintrc",
+      ".commitlintrc.json",
+      ".commitlintrc.yaml",
+      ".commitlintrc.yml",
+      ".commitlintrc.js",
+      ".commitlintrc.cjs",
+      ".commitlintrc.mjs",
+    ],
+    description:
+      "A commitlint configuration the project already has: kept as it is, and none written.",
+  },
+  otherHookManagers: {
+    paths: [
       "lefthook.yml",
       "lefthook.yaml",
       "lefthook.json",
       ".lefthook.yml",
       ".lefthook.yaml",
       ".pre-commit-config.yaml",
+      ".githooks/pre-commit",
       ".git/hooks/pre-commit",
     ],
     description:
-      "A hook the project already has, as git's `core.hooksPath` or package.json's `simple-git-hooks` also tell: the setup writes none then, and leaves it as it is.",
+      "Another tool's git hooks, as git's `core.hooksPath` (other than husky's `.husky/_`) or package.json's `simple-git-hooks` also tell: the setup writes no hook, no commitlint configuration and no `prepare` then, and leaves them as they are.",
   },
 } as const;
 
@@ -94,4 +120,8 @@ export const PRETTIER_IGNORE_PATH = PROJECT_LAYOUT.prettierIgnore.path;
 export const CHANGELOG_PATH = PROJECT_LAYOUT.changelog.path;
 export const NODE_VERSION_PATH = PROJECT_LAYOUT.nodeVersion.path;
 export const PRE_COMMIT_HOOK_PATH = PROJECT_LAYOUT.preCommitHook.path;
-export const OTHER_PRE_COMMIT_HOOK_PATHS = PROJECT_LAYOUT.otherPreCommitHooks.paths;
+export const COMMIT_MESSAGE_HOOK_PATH = PROJECT_LAYOUT.commitMessageHook.path;
+export const COMMITLINT_CONFIGURATION_PATH = PROJECT_LAYOUT.commitlintConfiguration.path;
+export const OTHER_COMMITLINT_CONFIGURATION_PATHS =
+  PROJECT_LAYOUT.otherCommitlintConfigurations.paths;
+export const OTHER_HOOK_MANAGER_PATHS = PROJECT_LAYOUT.otherHookManagers.paths;

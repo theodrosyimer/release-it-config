@@ -24,18 +24,19 @@
             "broken-rule": "A package.json behind its latest tag, A release-it key in package.json, Another release-it configuration file, The Verdaccio target, The npm target and another registry, A VS Code extension with no package script, No package.json, The npm target and no package name, A project on another package manager, A project with no CI workflow, The npm target where nothing would publish",
             "state-variant": "A project already set up, A project set up for npm before; a project with no release configuration is the success scenarios', A new npm package at its release, A new npm package with no release, A new npm package away from its release, An npm package npm already holds, An npm package already published from its release workflow, A project with its own .nvmrc, A monorepo set up for npm before, A new monorepo at its release, The setup as npm publishes it",
             "boundary": "A package.json at its latest tag's version, A project on a newer pnpm, A project on an older pnpm",
-            "zero-one-many": "Several CI workflows and no --after (several), The owner sets up an npm package (one), A project with no pre-commit hook, A package.json with no packageManager, A project with no .nvmrc, A monorepo opted in to npm (many packages), A monorepo whose packages are all private (none public)",
+            "zero-one-many": "Several CI workflows and no --after (several), The owner sets up an npm package (one), A project with no git hooks, The pre-commit hook with and without lint-staged, A package.json with no packageManager, A project with no .nvmrc, A monorepo opted in to npm (many packages), A monorepo whose packages are all private (none public)",
             "before-at-after-deadline": "n/a — the setup depends on no date or time",
             "actor-and-permission": "The npm target outside a terminal: npm's two-factor approval is the owner's alone; An npm package with no GitHub repository; The owner does not sign in to npm",
             "duplicate-command": "A project already set up",
             "concurrent-commands": "n/a — the setup runs once, by one person, in one folder",
-            "rule-combination": "A release configuration with the project's own check, A project that uses oxfmt, A package that asks for Oxc as a peer, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A project with a prepare script and no pre-commit hook, A CI workflow whose format step rewrites files, A project with its own pre-commit hook, A project whose git points at its own hooks, A CI workflow that installs with --frozen-lockfile",
+            "rule-combination": "A release configuration with the project's own check, A project that uses oxfmt, A package that asks for Oxc as a peer, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A project with a prepare script and no git hooks, A project with husky and its own pre-commit hook, A project with its own commitlint configuration, A project with another hook manager, A project whose git points at its own hooks, The owner opts out of git hooks, The commit messages the hooks accept, A CI workflow that installs with --frozen-lockfile",
             "invalid-input": "An --after that names no workflow; an unknown target or option is a usage error of the command line",
             "format-at-the-boundary": "n/a in Gherkin — a package.json or a workflow its schema refuses is refused at the boundary"
           },
           "minimalDataSchema": {
             "target": "enum(['npm', 'vscode-marketplace', 'github-release', 'verdaccio']).optional()",
             "after": "string().min(1).optional()",
+            "gitHooks": "boolean().optional()",
             "interactive": "boolean()"
           },
           "acceptanceCriteria": [
@@ -189,41 +190,65 @@
               }
             },
             {
-              "scenario": "A project with no pre-commit hook",
+              "scenario": "A project with no git hooks",
               "given": [
-                "A CI workflow that installs, then runs pnpm lint and pnpm test, a multi-line run and an echo; no pre-commit hook"
+                "A project with no git hooks and no commitlint configuration; the setup shipping husky 9.1.7 and @commitlint/cli 21.3.0"
               ],
               "when": "The owner runs release-it-config setup at the project's root",
               "then": {
-                "entity": ".githooks/pre-commit written, executable, running pnpm lint then pnpm test; package.json's prepare is git config core.hooksPath .githooks"
+                "entity": ".husky/pre-commit runs pnpm exec lint-staged when lint-staged.config.js exists; .husky/commit-msg runs pnpm exec commitlint --edit; commitlint.config.mjs extends ./node_modules/@thyi/release-it-config/commitlint.config.js; package.json's prepare is husky, and its devDependencies hold husky 9.1.7 and @commitlint/cli 21.3.0"
               }
             },
             {
-              "scenario": "A CI workflow whose format step rewrites files",
+              "scenario": "The commit messages the hooks accept",
               "given": [
-                "A CI workflow that runs pnpm run format, which rewrites a tracked file, then pnpm test, as eslint-config's ran prettier --write; no pre-commit hook; changes not staged beside it"
+                "A project the setup gave its git hooks, the shared configuration installed"
               ],
-              "when": "The owner commits after release-it-config setup wrote the hook",
+              "when": "The owner commits",
               "then": {
-                "entity": "the hook runs pnpm run format and refuses the commit, naming pnpm run format as a step that rewrote files and that CI runs where it never fails; with no step rewriting files, the same changes not staged, it passes"
+                "entity": "feat: add a release target and chore(release): release v1.0.10 pass; update stuff, Fix: something, feat: Add a release target, a header past 50 characters and a body with no blank line before it are refused"
               }
             },
             {
-              "scenario": "A project with a prepare script and no pre-commit hook",
+              "scenario": "The pre-commit hook with and without lint-staged",
               "given": [
-                "A package.json whose prepare runs tsc, and a CI workflow running pnpm test"
+                "A project the setup gave its git hooks, once with lint-staged.config.js and once without"
               ],
+              "when": "The owner commits",
+              "then": {
+                "entity": "with it, the hook runs pnpm exec lint-staged; without it, the hook runs nothing and passes"
+              }
+            },
+            {
+              "scenario": "A project with a prepare script and no git hooks",
+              "given": ["A package.json whose prepare runs tsc"],
               "when": "The owner runs release-it-config setup at the project's root",
               "then": {
-                "entity": "prepare runs tsc, then git config core.hooksPath .githooks"
+                "entity": "prepare runs tsc, then husky"
               }
             },
             {
-              "scenario": "A project with its own pre-commit hook",
-              "given": ["A project holding .husky/pre-commit, and a CI workflow running pnpm test"],
+              "scenario": "A project with husky and its own pre-commit hook",
+              "given": ["A project holding .husky/pre-commit, which runs pnpm verify"],
               "when": "The owner runs release-it-config setup at the project's root",
               "then": {
-                "entity": "no hook written and prepare unchanged; the answer names .husky/pre-commit as kept"
+                "entity": ".husky/pre-commit kept as written; .husky/commit-msg and commitlint.config.mjs written"
+              }
+            },
+            {
+              "scenario": "A project with its own commitlint configuration",
+              "given": ["A project holding .commitlintrc.json"],
+              "when": "The owner runs release-it-config setup at the project's root",
+              "then": {
+                "entity": ".commitlintrc.json kept, no commitlint.config.mjs written; the hooks are written"
+              }
+            },
+            {
+              "scenario": "A project with another hook manager",
+              "given": ["A project holding lefthook.yml"],
+              "when": "The owner runs release-it-config setup at the project's root",
+              "then": {
+                "entity": "no hook, commitlint configuration or prepare written; the answer names lefthook.yml as kept"
               }
             },
             {
@@ -232,6 +257,14 @@
               "when": "The owner runs release-it-config setup at the project's root",
               "then": {
                 "entity": "no hook written; the answer names git's core.hooksPath as kept"
+              }
+            },
+            {
+              "scenario": "The owner opts out of git hooks",
+              "given": ["A project with no git hooks"],
+              "when": "The owner runs release-it-config setup --no-git-hooks at the project's root",
+              "then": {
+                "entity": "no hook, commitlint configuration, prepare or hook dependency written; package.json records release-it-config.gitHooks false; a later run with no flag writes none either; a run with --git-hooks writes them and removes the record"
               }
             },
             {

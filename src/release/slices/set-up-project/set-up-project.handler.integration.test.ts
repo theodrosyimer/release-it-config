@@ -3,7 +3,15 @@
  * with real git: its Given written as files, its When run through the handler.
  */
 import { spawnSync } from "node:child_process";
-import { mkdirSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join, resolve } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -37,9 +45,17 @@ const VERSIONS = {
   sharedConfiguration: "0.1.0",
   packageManager: "pnpm@12.11.2+sha512.abc",
   nodeVersion: "v26.15.0",
+  husky: "9.1.7",
+  commitlintCli: "21.3.0",
 };
 
+/** This repository: the package a project installs, and the commitlint the hooks run. */
+const OWN_ROOT = resolve(import.meta.dirname, "../../../..");
+
 const NPM_CI = createCiWorkflowFixture("NPM Package CI");
+
+/** What the git hooks write in a project that has none. */
+const HOOK_FILES = [".husky/pre-commit", ".husky/commit-msg", "commitlint.config.mjs"];
 
 const stepSchema = z.looseObject({
   name: z.string().optional(),
@@ -116,6 +132,56 @@ const readWorkflow = (scratch: ScratchProject) => {
 const readJson = (scratch: ScratchProject, path: string): unknown =>
   JSON.parse(scratch.project.readText(path) ?? "null");
 
+/** The shared configuration installed, as `pnpm install` would: this repository, linked. */
+const linkSharedConfiguration = (scratch: ScratchProject): void => {
+  mkdirSync(join(scratch.root, "node_modules/@thyi"), { recursive: true });
+  symlinkSync(OWN_ROOT, join(scratch.root, "node_modules/@thyi/release-it-config"));
+};
+
+/**
+ * A stand-in for `pnpm` in a folder of its own: `pnpm exec <tool>` runs this repository's
+ * installed tool, and every call is logged to `calls.log` beside it.
+ */
+const createStandInPnpm = (scratch: ScratchProject): { bin: string; log: string } => {
+  const bin = join(scratch.root, ".stand-in-bin");
+  mkdirSync(bin, { recursive: true });
+  const log = join(bin, "calls.log");
+  const standIn = [
+    "#!/bin/sh",
+    `echo "$*" >> "${log}"`,
+    `if [ "$1" = exec ] && [ -x "${OWN_ROOT}/node_modules/.bin/$2" ]; then`,
+    "  tool=$2; shift 2",
+    `  exec "${OWN_ROOT}/node_modules/.bin/$tool" "$@"`,
+    "fi",
+    "",
+  ].join("\n");
+  writeFileSync(join(bin, "pnpm"), standIn, { mode: 0o755 });
+  return { bin, log };
+};
+
+const runHook = (scratch: ScratchProject, hook: string, words: string[]) => {
+  const { bin, log } = createStandInPnpm(scratch);
+  const { status } = spawnSync("sh", [hook, ...words], {
+    cwd: scratch.root,
+    encoding: "utf8",
+    env: { ...process.env, PATH: `${bin}:${process.env["PATH"] ?? ""}` },
+  });
+  const calls = (readTextIfAny(log) ?? "").split("\n").filter((line) => line.length > 0);
+  rmSync(bin, { recursive: true, force: true });
+  return { status, calls };
+};
+
+const readTextIfAny = (path: string): string | undefined =>
+  existsSync(path) ? readFileSync(path, "utf8") : undefined;
+
+/** The commit-msg hook as git runs it, on a message written where git writes it. */
+const runCommitMsgHook = (scratch: ScratchProject, message: string): number | null => {
+  writeFileSync(join(scratch.root, ".git/COMMIT_EDITMSG"), `${message}\n`);
+  return runHook(scratch, ".husky/commit-msg", [".git/COMMIT_EDITMSG"]).status;
+};
+
+const runPreCommitHook = (scratch: ScratchProject) => runHook(scratch, ".husky/pre-commit", []);
+
 const NPM_STEPS = [
   "Upgrade to Latest NPM CLI",
   "Verify NPM CLI for Trusted Publishing",
@@ -138,9 +204,16 @@ describe(SLICE, () => {
         _tag: "SetUp",
         target: "npm",
         chainedAfter: "NPM Package CI",
-        written: [".release-it.json", ".github/workflows/release.yml", "package.json"],
+        written: [
+          ".release-it.json",
+          ".github/workflows/release.yml",
+          "package.json",
+          ...HOOK_FILES,
+        ],
         keptChecks: [],
-        preCommitHook: { _tag: "NoCiChecks" },
+        gitHooks: { _tag: "Written", written: HOOK_FILES },
+        packageManager: undefined,
+        nodeVersion: undefined,
         monorepoPackages: [],
         npm: { _tag: "NotInTerminal" },
       });
@@ -162,13 +235,16 @@ describe(SLICE, () => {
         packageManager: "pnpm@12.11.2",
         scripts: {
           build: "tsc",
+          prepare: "husky",
           release: "release-it",
           "release:dry": "release-it --dry-run",
           "release:first-publish": "release-it-config publish",
         },
         devDependencies: {
+          "@commitlint/cli": "21.3.0",
           "@release-it/conventional-changelog": "12.0.2",
           "@thyi/release-it-config": "0.1.0",
+          husky: "9.1.7",
           "release-it": "21.1.3",
         },
       });
@@ -321,7 +397,12 @@ describe(SLICE, () => {
           published: "1.2.0",
           removedPlaceholders: [],
         },
-        written: [".release-it.json", ".github/workflows/release.yml", "package.json"],
+        written: [
+          ".release-it.json",
+          ".github/workflows/release.yml",
+          "package.json",
+          ...HOOK_FILES,
+        ],
       });
       expect(npmRegistry.calls).toEqual([
         "isPublished @acme/tool",
@@ -414,7 +495,12 @@ describe(SLICE, () => {
 
       expect(answer).toMatchObject({
         npm: { _tag: "Failed", step: "publish" },
-        written: [".release-it.json", ".github/workflows/release.yml", "package.json"],
+        written: [
+          ".release-it.json",
+          ".github/workflows/release.yml",
+          "package.json",
+          ...HOOK_FILES,
+        ],
       });
       expect(npmRegistry.calls).toEqual(["isPublished @acme/tool", "signIn", "publish"]);
     });
@@ -430,7 +516,12 @@ describe(SLICE, () => {
 
       expect(answer).toMatchObject({
         npm: { _tag: "Failed", step: "sign-in" },
-        written: [".release-it.json", ".github/workflows/release.yml", "package.json"],
+        written: [
+          ".release-it.json",
+          ".github/workflows/release.yml",
+          "package.json",
+          ...HOOK_FILES,
+        ],
       });
       expect(npmRegistry.calls).toEqual(["isPublished @acme/tool", "signIn"]);
     });
@@ -462,147 +553,164 @@ describe(SLICE, () => {
     });
   });
 
-  describe("Scenario: A project with no pre-commit hook", () => {
-    it("writes one that runs the CI workflow's pnpm checks, and enables it through prepare", () => {
+  describe("Scenario: A project with no git hooks", () => {
+    it("writes husky's pre-commit and commit-msg hooks, the commitlint configuration, prepare and their dependencies", () => {
+      const scratch = createScratch({ "package.json": createPackageJsonFixture() });
+
+      const answer = setUp(scratch);
+
+      expect(answer).toMatchObject({
+        gitHooks: {
+          _tag: "Written",
+          written: [".husky/pre-commit", ".husky/commit-msg", "commitlint.config.mjs"],
+        },
+      });
+      expect(scratch.project.readText(".husky/pre-commit")).toContain(
+        "if [ -f lint-staged.config.js ]; then pnpm exec lint-staged; fi\n",
+      );
+      expect(scratch.project.readText(".husky/commit-msg")).toContain(
+        'pnpm exec commitlint --edit "$1"\n',
+      );
+      expect(scratch.project.readText("commitlint.config.mjs")).toBe(
+        "export default { extends: ['./node_modules/@thyi/release-it-config/commitlint.config.js'] }\n",
+      );
+      expect(statSync(join(scratch.root, ".husky/commit-msg")).mode & 0o111).not.toBe(0);
+      expect(readJson(scratch, "package.json")).toMatchObject({
+        scripts: { prepare: "husky" },
+        devDependencies: { husky: VERSIONS.husky, "@commitlint/cli": VERSIONS.commitlintCli },
+      });
+    });
+  });
+
+  describe("Scenario: The commit messages the hooks accept", () => {
+    it("lets a conventional commit through and refuses the others, as the shared configuration says", () => {
+      const scratch = createScratch({ "package.json": createPackageJsonFixture() });
+      scratch.tag("v1.2.0");
+      setUp(scratch);
+      linkSharedConfiguration(scratch);
+
+      const verdicts = [
+        "feat: add a release target",
+        "chore(release): release v1.0.10",
+        "update stuff",
+        "Fix: something",
+        "feat: Add a release target",
+        "feat: this header is longer than fifty characters in all",
+        "docs: x\nbody without a blank line",
+      ].map((message) => runCommitMsgHook(scratch, message));
+
+      expect(verdicts).toEqual([0, 0, 1, 1, 1, 1, 1]);
+    });
+  });
+
+  describe("Scenario: The pre-commit hook with and without lint-staged", () => {
+    it("runs lint-staged when the project has its configuration, and nothing when it has none", () => {
+      const scratch = createScratch({ "package.json": createPackageJsonFixture() });
+      setUp(scratch);
+      const without = runPreCommitHook(scratch);
+      scratch.project.writeText("lint-staged.config.js", "export default {}\n");
+
+      expect([without, runPreCommitHook(scratch)]).toEqual([
+        { status: 0, calls: [] },
+        { status: 0, calls: ["exec lint-staged"] },
+      ]);
+    });
+  });
+
+  describe("Scenario: A project with a prepare script and no git hooks", () => {
+    it("runs husky after what its prepare already does", () => {
       const scratch = createScratch({
-        "package.json": createPackageJsonFixture({ scripts: { lint: "oxlint", test: "vitest" } }),
-        ".github/workflows/main.yml": createCiWorkflowFixture(
-          "NPM Package CI",
-          [
-            "      - uses: actions/checkout@v4",
-            "      - run: pnpm install --frozen-lockfile",
-            "      - run: pnpm ci",
-            "      - run: pnpm lint",
-            "      - name: Test",
-            "        run: pnpm test",
-            "      - run: |",
-            "          pnpm test",
-            "          pnpm build",
-            "      - run: echo done",
-            "",
-          ].join("\n"),
-        ),
+        "package.json": createPackageJsonFixture({ scripts: { prepare: "tsc" } }),
+      });
+
+      setUp(scratch);
+
+      expect(readJson(scratch, "package.json")).toMatchObject({
+        scripts: { prepare: "tsc && husky" },
+      });
+    });
+  });
+
+  describe("Scenario: A project with husky and its own pre-commit hook", () => {
+    it("keeps its pre-commit hook and adds what it lacks", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({ scripts: { prepare: "husky" } }),
+        ".husky/pre-commit": "pnpm verify\n",
       });
 
       const answer = setUp(scratch);
 
       expect(answer).toMatchObject({
-        preCommitHook: { _tag: "Written", checks: ["pnpm lint", "pnpm test"] },
-        written: expect.arrayContaining([".githooks/pre-commit", ".github/workflows/main.yml"]),
+        gitHooks: { _tag: "Written", written: [".husky/commit-msg", "commitlint.config.mjs"] },
       });
-      const hook = scratch.project.readText(".githooks/pre-commit") ?? "";
-      expect(hook).toMatch(/^#!\/bin\/sh\n/);
-      expect(hook.split("\n").slice(-3)).toEqual(["check 'pnpm lint'", "check 'pnpm test'", ""]);
-      expect(statSync(join(scratch.root, ".githooks/pre-commit")).mode & 0o111).not.toBe(0);
-      expect(readJson(scratch, "package.json")).toMatchObject({
-        scripts: { prepare: "git config core.hooksPath .githooks" },
-      });
+      expect(scratch.project.readText(".husky/pre-commit")).toBe("pnpm verify\n");
+      expect(readJson(scratch, "package.json")).toMatchObject({ scripts: { prepare: "husky" } });
     });
   });
 
-  describe("Scenario: A CI workflow whose format step rewrites files", () => {
-    /**
-     * The hook as git runs it, with a `pnpm` that stands in for the project's: `pnpm run format`
-     * appends to the tracked README.md when told to rewrite, every other command does nothing.
-     */
-    const runHook = (scratch: ScratchProject, formatRewrites: boolean) => {
-      const bin = join(scratch.root, ".stand-in-bin");
-      mkdirSync(bin);
-      const rewrite = formatRewrites ? 'echo "rewritten" >> README.md' : ":";
-      const standIn = `#!/bin/sh\nif [ "$1 $2" = "run format" ]; then ${rewrite}; fi\nexit 0\n`;
-      writeFileSync(join(bin, "pnpm"), standIn, { mode: 0o755 });
-      const { status, stderr } = spawnSync("sh", [".githooks/pre-commit"], {
-        cwd: scratch.root,
-        encoding: "utf8",
-        env: { ...process.env, PATH: `${bin}:${process.env["PATH"] ?? ""}` },
-      });
-      return { status, stderr };
-    };
-
-    const createProject = (): ScratchProject => {
-      const scratch = createScratch({
-        "package.json": createPackageJsonFixture({
-          scripts: { format: "prettier --write .", test: "vitest" },
-        }),
-        "README.md": "# tool\n",
-        ".github/workflows/main.yml": createCiWorkflowFixture(
-          "NPM Package CI",
-          ["      - run: pnpm run format", "      - run: pnpm test", ""].join("\n"),
-        ),
-      });
-      scratch.tag("v1.2.0");
-      setUp(scratch);
-      return scratch;
-    };
-
-    it("refuses the commit, naming the step, when a check rewrites files", () => {
-      const scratch = createProject();
-
-      expect(runHook(scratch, true)).toEqual({
-        status: 1,
-        stderr: expect.stringContaining("pre-commit: `pnpm run format` rewrote files"),
-      });
-    });
-
-    it("passes when no check rewrites files, the changes not staged beside it left alone", () => {
-      const scratch = createProject();
-
-      expect(runHook(scratch, false)).toEqual({ status: 0, stderr: "" });
-    });
-  });
-
-  describe("Scenario: A project with a prepare script and no pre-commit hook", () => {
-    it("enables the hook after what its prepare already does", () => {
-      const scratch = createScratch({
-        "package.json": createPackageJsonFixture({ scripts: { prepare: "tsc" } }),
-        ".github/workflows/main.yml": createCiWorkflowFixture(
-          "NPM Package CI",
-          "      - run: pnpm test\n",
-        ),
-      });
-
-      setUp(scratch);
-
-      expect(readJson(scratch, "package.json")).toMatchObject({
-        scripts: { prepare: "tsc && git config core.hooksPath .githooks" },
-      });
-    });
-  });
-
-  describe("Scenario: A project with its own pre-commit hook", () => {
-    it("keeps it, and writes none", () => {
+  describe("Scenario: A project with its own commitlint configuration", () => {
+    it("keeps it, and writes the hooks", () => {
       const scratch = createScratch({
         "package.json": createPackageJsonFixture(),
-        ".husky/pre-commit": "pnpm lint\n",
-        ".github/workflows/main.yml": createCiWorkflowFixture(
-          "NPM Package CI",
-          "      - run: pnpm test\n",
-        ),
+        ".commitlintrc.json": '{ "extends": ["@commitlint/config-conventional"] }\n',
       });
 
       const answer = setUp(scratch);
 
-      expect(answer).toMatchObject({ preCommitHook: { _tag: "Kept", place: ".husky/pre-commit" } });
-      expect(scratch.project.readText(".githooks/pre-commit")).toBeUndefined();
+      expect(answer).toMatchObject({
+        gitHooks: { _tag: "Written", written: [".husky/pre-commit", ".husky/commit-msg"] },
+      });
+      expect(scratch.project.readText("commitlint.config.mjs")).toBeUndefined();
+    });
+  });
+
+  describe("Scenario: A project with another hook manager", () => {
+    it("keeps it, and writes no hook", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture(),
+        "lefthook.yml": "pre-commit:\n  commands: {}\n",
+      });
+
+      const answer = setUp(scratch);
+
+      expect(answer).toMatchObject({ gitHooks: { _tag: "Kept", place: "lefthook.yml" } });
+      expect(scratch.project.readText(".husky/pre-commit")).toBeUndefined();
+      expect(scratch.project.readText("commitlint.config.mjs")).toBeUndefined();
       expect(readJson(scratch, "package.json")).not.toHaveProperty("scripts.prepare");
     });
   });
 
   describe("Scenario: A project whose git points at its own hooks", () => {
     it("keeps them, and writes none", () => {
-      const scratch = createScratch({
-        "package.json": createPackageJsonFixture(),
-        ".github/workflows/main.yml": createCiWorkflowFixture(
-          "NPM Package CI",
-          "      - run: pnpm test\n",
-        ),
-      });
+      const scratch = createScratch({ "package.json": createPackageJsonFixture() });
       scratch.setOrigin("https://github.com/acme/tool.git");
       scratch.setHooksPath("tools/hooks");
 
       expect(setUp(scratch)).toMatchObject({
-        preCommitHook: { _tag: "Kept", place: "git's core.hooksPath (tools/hooks)" },
+        gitHooks: { _tag: "Kept", place: "git's core.hooksPath (tools/hooks)" },
       });
+      expect(scratch.project.readText(".husky/pre-commit")).toBeUndefined();
+    });
+  });
+
+  describe("Scenario: The owner opts out of git hooks", () => {
+    it("writes none, records the choice, keeps it on a later run, and lets --git-hooks opt in again", () => {
+      const scratch = createScratch({ "package.json": createPackageJsonFixture() });
+
+      const optedOut = setUp(scratch, { gitHooks: false });
+      const later = setUp(scratch);
+      const packageJsonAfterLater = readJson(scratch, "package.json");
+      const optedIn = setUp(scratch, { gitHooks: true });
+
+      expect([optedOut, later, optedIn]).toMatchObject([
+        { gitHooks: { _tag: "OptedOut" } },
+        { gitHooks: { _tag: "OptedOut" } },
+        { gitHooks: { _tag: "Written" } },
+      ]);
+      expect(packageJsonAfterLater).toMatchObject({ "release-it-config": { gitHooks: false } });
+      expect(packageJsonAfterLater).not.toHaveProperty("devDependencies.husky");
+      expect(packageJsonAfterLater).not.toHaveProperty("scripts.prepare");
+      expect(readJson(scratch, "package.json")).not.toHaveProperty("release-it-config");
     });
   });
 

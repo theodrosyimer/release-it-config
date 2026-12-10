@@ -24,6 +24,8 @@ export const packageJsonSchema = z.looseObject({
   peerDependencies: dependenciesSchema,
   "release-it": z.unknown().optional(),
   "simple-git-hooks": z.unknown().optional(),
+  /** The setup's own record: `gitHooks: false` when the project opted out of the git hooks. */
+  "release-it-config": z.looseObject({ gitHooks: z.boolean().optional() }).optional(),
 });
 
 export type PackageJson = z.infer<typeof packageJsonSchema>;
@@ -50,6 +52,30 @@ export type ReleaseVersions = {
   packageManager: string;
   /** The setup's own `.nvmrc`, the latest Node, which Renovate keeps current. */
   nodeVersion: string;
+  /** The husky and @commitlint/cli the setup's own git hooks run with. */
+  husky: string;
+  commitlintCli: string;
+};
+
+/** What the git hooks change in package.json. */
+export type GitHooksPackageChanges = {
+  /** `prepare` running husky; none leaves it as it is. */
+  prepare: string | undefined;
+  devDependencies: Record<string, string>;
+  /** The opt-out record: set when opted out, removed when opted in again, else left as it is. */
+  optedOut: boolean | undefined;
+};
+
+const OWN_KEY = "release-it-config";
+
+/** package.json's fields without the setup's opt-out record, or with it, as the choice says. */
+const recordOptOut = (
+  raw: Record<string, unknown>,
+  optedOut: boolean | undefined,
+): Record<string, unknown> => {
+  if (optedOut === undefined) return raw;
+  const { [OWN_KEY]: _record, ...rest } = raw;
+  return optedOut ? { ...rest, [OWN_KEY]: { gitHooks: false } } : rest;
 };
 
 const withoutTrailingSlash = (url: string): string => url.replace(/\/+$/, "");
@@ -127,13 +153,13 @@ const sortByKey = (record: Record<string, string>): Record<string, string> =>
 export const addReleaseSetup = (
   { fields, raw }: ProjectPackageJson,
   versions: ReleaseVersions,
-  prepare: string | undefined,
+  { prepare, devDependencies: hookDevDependencies, optedOut }: GitHooksPackageChanges,
   packageManager: string | undefined,
   publishesToNpm: boolean,
 ): string => {
   const scripts = COMMAND_LINE.packageScripts;
   const updated = {
-    ...raw,
+    ...recordOptOut(raw, optedOut),
     ...(packageManager !== undefined && { packageManager }),
     scripts: {
       ...fields.scripts,
@@ -144,6 +170,7 @@ export const addReleaseSetup = (
     },
     devDependencies: sortByKey({
       ...fields.devDependencies,
+      ...hookDevDependencies,
       "@release-it/conventional-changelog": versions.conventionalChangelog,
       [SHARED_CONFIGURATION.packageName]: versions.sharedConfiguration,
       "release-it": versions.releaseIt,

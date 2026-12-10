@@ -22,7 +22,7 @@ import type { NpmOutcome } from "#/release/domain/npm-publisher";
 import { PublishToNpmHandler } from "#/release/slices/publish-to-npm/publish-to-npm.handler";
 import {
   SetUpProjectHandler,
-  type PreCommitHookOutcome,
+  type GitHooksOutcome,
 } from "#/release/slices/set-up-project/set-up-project.handler";
 
 const USAGE = `usage: ${COMMAND_LINE.program} setup ${COMMAND_LINE.commands.setup.arguments} | publish`;
@@ -44,6 +44,8 @@ const ownPackageSchema = z.object({
   devDependencies: z.object({
     "release-it": z.string(),
     "@release-it/conventional-changelog": z.string(),
+    husky: z.string(),
+    "@commitlint/cli": z.string(),
   }),
 });
 
@@ -63,6 +65,8 @@ const readOwnVersions = (): ReleaseVersions => {
     sharedConfiguration: ownPackage.version,
     packageManager: readOwnPackageManager(ownPackage.packageManager),
     nodeVersion: readOwnFile(".nvmrc").trim(),
+    husky: ownPackage.devDependencies.husky,
+    commitlintCli: ownPackage.devDependencies["@commitlint/cli"],
   };
 };
 
@@ -75,7 +79,12 @@ const targetSchema = z.enum(RELEASE_TARGET_NAMES);
 
 /** The words given, or none when they are no command's. */
 type Words =
-  | { command: "setup"; target: ReleaseTarget | undefined; after: string | undefined }
+  | {
+      command: "setup";
+      target: ReleaseTarget | undefined;
+      after: string | undefined;
+      gitHooks: boolean | undefined;
+    }
   | { command: "publish" };
 
 const parseWords = (): Words | undefined => {
@@ -83,7 +92,12 @@ const parseWords = (): Words | undefined => {
     try {
       return parseArgs({
         allowPositionals: true,
-        options: { target: { type: "string" }, after: { type: "string" } },
+        allowNegative: true,
+        options: {
+          target: { type: "string" },
+          after: { type: "string" },
+          "git-hooks": { type: "boolean" },
+        },
       });
     } catch {
       return undefined;
@@ -98,15 +112,21 @@ const parseWords = (): Words | undefined => {
   const target = targetSchema.optional().safeParse(parsed.values.target);
   if (!target.success) return undefined;
   if (parsed.values.after !== undefined && parsed.values.after.length === 0) return undefined;
-  return { command: "setup", target: target.data, after: parsed.values.after };
+  return {
+    command: "setup",
+    target: target.data,
+    after: parsed.values.after,
+    gitHooks: parsed.values["git-hooks"],
+  };
 };
 
-/** What the setup did about the pre-commit hook, one line, from the command line's words. */
-const describePreCommitHook = (hook: PreCommitHookOutcome): string => {
-  const words = COMMAND_LINE.preCommitHook;
-  if (hook._tag === "Kept") return `${words.Kept}: ${hook.place}`;
-  if (hook._tag === "Written") return `${words.Written}: ${hook.checks.join(", ")}`;
-  return words.NoCiChecks;
+/** What the setup did about the git hooks, one line, from the command line's words. */
+const describeGitHooks = (hooks: GitHooksOutcome): string => {
+  const words = COMMAND_LINE.gitHooks;
+  if (hooks._tag === "Kept") return `${words.Kept} ${hooks.place}`;
+  if (hooks._tag === "OptedOut") return words.OptedOut;
+  if (hooks._tag === "InPlace") return words.InPlace;
+  return `${words.Written}: ${hooks.written.join(", ")}`;
 };
 
 /** What was done on npm, one line, from the command line's words. */
@@ -164,6 +184,7 @@ const run = (): Outcome => {
     templates: readOwnTemplates(),
     versions: readOwnVersions(),
     interactive: isInTerminal(),
+    gitHooks: words.gitHooks,
   });
   if (answer._tag === "Refused")
     return { code: 1, lines: [answer.error.message], stream: "stderr" };
@@ -200,7 +221,7 @@ const run = (): Outcome => {
       ...(answer.nodeVersion === undefined
         ? []
         : [`${COMMAND_LINE.nodeVersionWritten}: ${answer.nodeVersion}`]),
-      describePreCommitHook(answer.preCommitHook),
+      describeGitHooks(answer.gitHooks),
       ...npm,
       "What to do by hand:",
       ...byHand,
