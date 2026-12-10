@@ -36,8 +36,5 @@ export const RELEASE_TARGET_NAMES = [
   "verdaccio",
 ] as const satisfies readonly ReleaseTarget[];
 
-/** The owner's npm registry, Verdaccio on the Mac (verdaccio-setup's README). */
-export const OWNER_REGISTRY_URL = "http://192.168.1.160:4873";
-
 /** npm's public registry, as `publishConfig.registry` may name it. */
 export const NPM_REGISTRY_URL = "https://registry.npmjs.org";

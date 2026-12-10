@@ -176,12 +176,12 @@ holds, which it refuses.
 
 ## Where a release can go
 
-| Target                                     | Used by                                  | Runs on                                                                                                |
-| ------------------------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| GitHub release                             | every project                            | release-it's `github` plugin, with the workflow's `GITHUB_TOKEN`                                       |
-| npm's public registry                      | oxc-config, eslint-config, webcapt       | the release workflow's `pnpm publish`, through OIDC trusted publishing                                 |
-| VS Code Marketplace                        | claude-code-schemas, one-dark-pro-custom | `vsce publish -p "$VSCE_PAT"`, a hook of release-it                                                    |
-| The owner's registry, Verdaccio on the Mac | none yet (`verdaccio-setup`'s step 1)    | not GitHub's runners: they cannot reach `192.168.1.160:4873` (`verdaccio-setup/plan.md`, "The design") |
+| Target                                     | Used by                                  | Runs on                                                                                   |
+| ------------------------------------------ | ---------------------------------------- | ----------------------------------------------------------------------------------------- |
+| GitHub release                             | every project                            | release-it's `github` plugin, with the workflow's `GITHUB_TOKEN`                          |
+| npm's public registry                      | oxc-config, eslint-config, webcapt       | the release workflow's `pnpm publish`, through OIDC trusted publishing                    |
+| VS Code Marketplace                        | claude-code-schemas, one-dark-pro-custom | `vsce publish -p "$VSCE_PAT"`, a hook of release-it                                       |
+| The owner's registry, Verdaccio on the Mac | none yet (`verdaccio-setup`'s step 1)    | not GitHub's runners: they cannot reach the Mac (`verdaccio-setup/plan.md`, "The design") |
 
 npm's trusted publishing ties a package to one workflow file: the publisher configured on
 npmjs.com names the repository and the workflow's file name, `.yml` included, which must exist in

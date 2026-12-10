@@ -1,5 +1,4 @@
 /** What `release-it-config setup` refuses: each refusal writes nothing. */
-import { OWNER_REGISTRY_URL } from "#/release/contracts/release-targets";
 
 export class NoPackageJsonError {
   readonly _tag = "NoPackageJsonError";
@@ -42,7 +41,8 @@ export class OtherPackageManagerError {
 
 export class VerdaccioTargetError {
   readonly _tag = "VerdaccioTargetError";
-  readonly message = `the release target is the owner's registry (${OWNER_REGISTRY_URL}), which no runner reaches yet: GitHub's runners cannot reach the Mac, and the homelab runners do not exist; set this target up once they do`;
+  readonly message =
+    "the release target is the owner's registry, Verdaccio on the Mac, which no runner reaches yet: GitHub's runners cannot reach the Mac, and the homelab runners do not exist; set this target up once they do";
 }
 
 export class MissingPackageScriptError {
