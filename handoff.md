@@ -9,7 +9,7 @@ which are `plan.md`'s and `AGENTS.md`'s.
 
 - Every commit of this repository is pushed; nothing runs.
 - `@thyi/release-it-config` on npm: `0.2.0` (by hand), `0.3.0` to `1.0.4` (by CI through the
-  trusted publisher, with SLSA provenance), and `1.0.5` once CI releases `51669a4` (the hook
+  trusted publisher, with SLSA provenance), and `1.0.5` once CI releases `25f2ed5` (the hook
   leaving out steps that rewrite files). `1.0.0` crashes in every project (no `packageManager` in
   its packed package.json). Check with
   `npx --yes npm@latest view @thyi/release-it-config versions dist-tags --json --prefer-online`.
