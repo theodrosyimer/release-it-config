@@ -20,30 +20,39 @@ What a project can do with this repository is its contract, never how it works i
 
 ## Next
 
-1. Step 3: released, once the owner rules how (below, "Open").
+1. Step 3: released.
 2. Step 4: every project uses it, `renovate-config` first.
 
 Steps 5 and 6 block nothing: each waits on something that does not exist yet.
 
 ## The steps
 
-| #   | Step                                                                                  | Status                                      |
-| --- | ------------------------------------------------------------------------------------- | ------------------------------------------- |
-| 3   | **Released**, so a project can install it                                             | waits on the owner's ruling (below, "Open") |
-| 4   | **Every project uses it**: `renovate-config` first, then each of the owner's projects | waits on 3                                  |
-| 5   | **The Verdaccio target**, refused today (`VerdaccioTargetError`)                      | waits on the owner's homelab runners        |
-| 6   | **`@thyi/contract` in this repository's own checks**                                  | waits on `@thyi/contract`'s publication     |
+| #   | Step                                                                                  | Status                                               |
+| --- | ------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| 3   | **Released**, so a project can install it                                             | the release workflow written; the first release next |
+| 4   | **Every project uses it**: `renovate-config` first, then each of the owner's projects | waits on 3                                           |
+| 5   | **The Verdaccio target**, refused today (`VerdaccioTargetError`)                      | waits on the owner's homelab runners                 |
+| 6   | **`@thyi/contract` in this repository's own checks**                                  | waits on `@thyi/contract`'s publication              |
 
 ## Step 3 in detail
 
-A project installs `@thyi/release-it-config` as a development dependency, and its release
-workflow runs `pnpm ci` on GitHub's runners, which reach npm's public registry and not the Mac's
-Verdaccio. So the package is published to npm: this repository opts in as any project does, its
-own release workflow being `templates/npm-registry/pnpm11+/release.yml` run after `validate`, and
-its first publish and trusted publisher as
-[docs/npm-first-publish-and-trusted-publisher.md](docs/npm-first-publish-and-trusted-publisher.md)
-says. The setup command cannot set this repository up itself: its `.release-it.json` is the
-shared configuration, which the setup would replace with one that extends it.
+The repository is public and publishes `@thyi/release-it-config` to npm (owner, 2026-12-10). A
+project installs it as a development dependency, and its release workflow runs `pnpm ci` on
+GitHub's runners, which reach npm's public registry and not the Mac's Verdaccio.
+
+1. **Its release workflow**, `.github/workflows/release.yml`, written by its own command in a
+   scratch copy (`setup --target npm`; the command cannot run here, where `.release-it.json` is
+   the shared configuration it would replace): the owner's template, after `validate`.
+2. **The first release cuts the tag and the GitHub release, and its publish step fails**: npm
+   sets a trusted publisher only for a package it holds
+   ([docs/npm-first-publish-and-trusted-publisher.md](docs/npm-first-publish-and-trusted-publisher.md)).
+3. **Then the owner, from a terminal, in a fresh clone at that release's tag**:
+   `git clone https://github.com/theodrosyimer/release-it-config.git`, `git checkout <tag>`,
+   `pnpm ci`, `pnpm build`, then `node dist/cli.js setup --target npm`. Its npm step finds npm
+   holding no `@thyi/release-it-config` and the clone clean at the tag, so it builds and
+   publishes that release, then adds `release.yml` as the trusted publisher, each waiting for the
+   owner's two-factor approval. The files it writes in the clone are thrown away with it.
+4. **From the next release on**, the workflow publishes by itself.
 
 `@thyi/contract` waits on this step to be released with the setup (its plan's step 2).
 
@@ -77,15 +86,25 @@ page is generated from the tool's source (AGENTS.md). The workflow `contract set
 `contract-references.yml`, runs `pnpm exec contract generate` on a Renovate branch: until the
 tool is a dependency and the owner's GitHub App exists, it fails on every Renovate pull request.
 
-## Open
+The GitHub App it pushes as, made once by the owner (`contract setup`'s by-hand steps):
 
-1. **How `@thyi/release-it-config` is released**: this repository is private (the owner's ruling
-   below), and every project's CI must install the package from a registry GitHub's runners
-   reach. Publishing it to npm makes its built code public; `renovate-config` was made public for
-   the same reason. Make this repository public and opt it in to npm, as step 3 says?
+1. On github.com/settings/apps/new: a name, the repository's URL as its homepage, Webhook
+   "Active" unticked, Repository permissions → Contents "Read and write", "Only on this
+   account"; create it.
+2. On the App's page: copy its Client ID, then "Generate a private key" (a `.pem` downloads; keep
+   it in 1Password).
+3. "Install App" → the owner's account → "Only select repositories" → this repository (others
+   join later).
+4. Give the repository the App's keys (an agent can run these once given the Client ID):
+   `gh variable set APP_CLIENT_ID --repo theodrosyimer/release-it-config --body <client id>`,
+   then `gh secret set APP_PRIVATE_KEY --repo theodrosyimer/release-it-config < <key>.pem`.
+5. Add the App's commit email to the Renovate preset's `gitIgnoredAuthors`: its id is
+   `gh api "/users/<app-slug>[bot]" --jq .id`, its email
+   `<id>+<app-slug>[bot]@users.noreply.github.com`.
 
 ## The owner's rulings
 
 - This repository is the one-time setup that configures release-it in every project, extracted
-  from the templates repository; it is private (2026-12-10).
+  from the templates repository (2026-12-10). It is public, and publishes to npm (2026-12-10,
+  "yes", superseding "it is private" of the same day).
 - `renovate-config` uses this setup for its release matters (2026-12-10).

@@ -63,6 +63,8 @@ its files are the owner's, kept as they were moved.
   you have my config to take from"), and an npm package's publishes to the npm registry, with
   every practice the template holds ("npm publishing using all the best practices from the
   template").
+- **This repository is public and publishes `@thyi/release-it-config` to npm** (owner,
+  2026-12-10): every project's CI installs it from there.
 - **Publishing to npm is opt-in, per project** (owner, 2026-12-10: "we must make opt-in the fact
   to publish to npm for each project that use the cli so there is no surprise"): only
   `--target npm` makes a project publish there, a later run keeps it, and
