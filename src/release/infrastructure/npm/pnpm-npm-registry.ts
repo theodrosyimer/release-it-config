@@ -5,7 +5,10 @@
  * `pnpm login` keeps the sign-in in pnpm's own `auth.ini`, never `~/.npmrc`, so npm 12 answers 401
  * until it is pointed there (docs/npm-first-publish-and-trusted-publisher.md; measured again on
  * 2026-12-10: `npx npm@latest whoami` 401, the same with `--userconfig <auth.ini>` the account).
- * The flag follows `npm@latest`, so it reaches that npm alone and `npx` keeps `~/.npmrc`.
+ * The flag follows `npm@latest`, so it reaches that npm alone and `npx` keeps `~/.npmrc`. It is
+ * one word, `--userconfig=<file>`: `npm trust` reads `--userconfig <file>` as a flag and a stray
+ * positional argument, `EUSAGE` (npm 12.2.3, 2026-12-10: the owner's first publish of 0.2.0, then
+ * both forms with `--dry-run`, the one-word form accepted).
  */
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -64,7 +67,7 @@ export class PnpmNpmRegistry implements NpmRegistryPort {
       "--repository",
       repository,
       "--allow-publish",
-      ...(authFile === undefined ? [] : ["--userconfig", authFile]),
+      ...(authFile === undefined ? [] : [`--userconfig=${authFile}`]),
     ]);
   }
 

@@ -48,7 +48,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
   - **NoGitHubRepository**: nothing done on npm: the project's origin is not on github.com, so no workflow can be its trusted publisher
   - **NoReleaseYet**: npm does not hold it and the project has no release yet: after its first release, whose publish step fails (npm sets a trusted publisher only for a package it holds), run the setup again from that release's commit
   - **NotAtRelease**: npm does not hold it: run the setup again from that release's commit with a clean tree, to publish it by hand
-  - **Failed**: a step on npm failed, its output above says why; run the setup again once it is fixed
+  - **Failed**: a step on npm failed, its output above says why; run the command again once it is fixed
   - **Trusted**: added the release workflow `release.yml` as the trusted publisher
 - **byHandForTarget**:
   - **npm**: Approve npm's two-factor prompts when the setup publishes or adds the trusted publisher; when it could not (no release yet, outside a terminal), run `pnpm release:first-publish` from a terminal at the release's tag. The release workflow publishes every later release (docs/npm-first-publish-and-trusted-publisher.md).
