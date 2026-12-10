@@ -196,7 +196,7 @@
               ],
               "when": "The owner runs release-it-config setup at the project's root",
               "then": {
-                "entity": ".husky/pre-commit runs pnpm exec lint-staged when lint-staged.config.js exists; .husky/commit-msg runs pnpm exec commitlint --edit; commitlint.config.mjs extends ./node_modules/@thyi/release-it-config/commitlint.config.js; package.json's prepare is husky, and its devDependencies hold husky 9.1.7 and @commitlint/cli 21.3.0"
+                "entity": ".husky/pre-commit runs pnpm exec lint-staged when lint-staged is installed; .husky/commit-msg runs pnpm exec commitlint --edit; commitlint.config.mjs extends ./node_modules/@thyi/release-it-config/commitlint.config.js; package.json's prepare is husky, and its devDependencies hold husky 9.1.7 and @commitlint/cli 21.3.0"
               }
             },
             {
@@ -212,7 +212,7 @@
             {
               "scenario": "The pre-commit hook with and without lint-staged",
               "given": [
-                "A project the setup gave its git hooks, once with lint-staged.config.js and once without"
+                "A project the setup gave its git hooks, once with lint-staged installed (node_modules/.bin/lint-staged, whatever file holds its configuration) and once without, as a project that opted out of it in oxc-config setup"
               ],
               "when": "The owner commits",
               "then": {

@@ -134,8 +134,9 @@ its files are the owner's, kept as they were moved.
   whole tree, transitive dependencies included (pnpm.io/blog/releases/11.0: `minimumReleaseAge`
   1440, `strictDepBuilds` and `blockExoticSubdeps` on by default).
 - **The setup owns a project's git hooks, husky's, as edec has them** (owner, 2026-12-10: "That
-  tool should own the hooks alone"): `.husky/pre-commit` runs lint-staged when the project holds
-  `lint-staged.config.js`, whose content is `@thyi/oxc-config`'s (`oxc-config setup` writes it);
+  tool should own the hooks alone"): `.husky/pre-commit` runs lint-staged when it is installed,
+  whatever file holds its configuration, whose content is `@thyi/oxc-config`'s (`oxc-config
+  setup` installs both; a project that opts out of lint-staged there has neither);
   `.husky/commit-msg` runs commitlint with the shared configuration this package ships,
   `commitlint.config.js`. A project opts out with `--no-git-hooks`, kept in its package.json
   (owner: "make opting-out possible"); another tool's hooks are kept.

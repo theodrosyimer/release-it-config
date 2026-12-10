@@ -1,8 +1,10 @@
 /**
  * The project's git hooks, husky's, as edec has them (owner, 2026-12-10): lint-staged before a
- * commit, commitlint on its message. lint-staged's configuration is `oxc-config setup`'s, so the
- * pre-commit hook runs it only where that file exists; commitlint's is the shared one this package
- * ships (`commitlint.config.js`), whose types are the release configuration's own.
+ * commit, commitlint on its message. lint-staged and its configuration are `oxc-config setup`'s,
+ * so the pre-commit hook runs it only where it is installed, wherever its configuration is held
+ * (`lint-staged.config.mjs`, package.json's `lint-staged` key…); commitlint's configuration is the
+ * shared one this package ships (`commitlint.config.js`), whose types are the release
+ * configuration's own.
  */
 import { SHARED_CONFIGURATION } from "#/release/contracts/shared-configuration";
 
@@ -10,10 +12,10 @@ import { SHARED_CONFIGURATION } from "#/release/contracts/shared-configuration";
 export const HUSKY_HOOKS_PATH = ".husky/_";
 
 export const PRE_COMMIT_HOOK = [
-  "# lint-staged formats and lints the staged files with the project's lint-staged.config.js,",
-  "# which `oxc-config setup` writes; a project without one commits without it.",
+  "# lint-staged formats and lints the staged files, as its configuration says (oxc-config setup",
+  "# installs it with its configuration); a project without lint-staged commits without it.",
   "# Written by release-it-config setup; the project's own to change.",
-  "if [ -f lint-staged.config.js ]; then pnpm exec lint-staged; fi",
+  "if [ -x node_modules/.bin/lint-staged ]; then pnpm exec lint-staged; fi",
   "",
 ].join("\n");
 

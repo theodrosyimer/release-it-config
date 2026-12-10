@@ -566,7 +566,7 @@ describe(SLICE, () => {
         },
       });
       expect(scratch.project.readText(".husky/pre-commit")).toContain(
-        "if [ -f lint-staged.config.js ]; then pnpm exec lint-staged; fi\n",
+        "if [ -x node_modules/.bin/lint-staged ]; then pnpm exec lint-staged; fi\n",
       );
       expect(scratch.project.readText(".husky/commit-msg")).toContain(
         'pnpm exec commitlint --edit "$1"\n',
@@ -604,11 +604,15 @@ describe(SLICE, () => {
   });
 
   describe("Scenario: The pre-commit hook with and without lint-staged", () => {
-    it("runs lint-staged when the project has its configuration, and nothing when it has none", () => {
+    it("runs lint-staged when the project installs it, whatever holds its configuration, and nothing otherwise", () => {
       const scratch = createScratch({ "package.json": createPackageJsonFixture() });
       setUp(scratch);
       const without = runPreCommitHook(scratch);
-      scratch.project.writeText("lint-staged.config.js", "export default {}\n");
+      // Installed as `pnpm install` installs it; its configuration in package.json, as edec's.
+      mkdirSync(join(scratch.root, "node_modules/.bin"), { recursive: true });
+      writeFileSync(join(scratch.root, "node_modules/.bin/lint-staged"), "#!/bin/sh\n", {
+        mode: 0o755,
+      });
 
       expect([without, runPreCommitHook(scratch)]).toEqual([
         { status: 0, calls: [] },

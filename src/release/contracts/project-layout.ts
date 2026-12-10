@@ -66,7 +66,7 @@ export const PROJECT_LAYOUT = {
   preCommitHook: {
     path: ".husky/pre-commit",
     description:
-      "Husky's pre-commit hook: it runs `pnpm exec lint-staged` when the project holds `lint-staged.config.js`, which `oxc-config setup` writes (its formatting and linting of the staged files), and nothing otherwise. Written when absent; one the project has is kept as written.",
+      "Husky's pre-commit hook: it runs `pnpm exec lint-staged` when lint-staged is installed (`node_modules/.bin/lint-staged`), whatever file holds its configuration; `oxc-config setup` installs it with its formatting and linting of the staged files, and a project that opted out of it commits without it. Written when absent; one the project has is kept as written.",
   },
   commitMessageHook: {
     path: ".husky/commit-msg",
