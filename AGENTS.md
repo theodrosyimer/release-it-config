@@ -117,6 +117,14 @@ its files are the owner's, kept as they were moved.
 - **No `echo` hook and no `git pull`** (owner, 2026-12-10): release-it prints each step itself,
   and `git pull` in CI merges commits the triggering CI run never checked. A hook stays only when
   it does work for its target (`pnpm package`, `vsce publish`) or is the project's own check.
+- **A published version shows on npm about two minutes after its `Publish` step** (owner,
+  2026-12-10: "more like 2 min"; measured: 1.0.1's step logged `✅ Published package
+  @thyi/release-it-config@1.0.1` at 08:04:11Z, and `npm view` still answered `latest: 1.0.0` at
+  08:06:13Z). The proof that a release published is that log line, from
+  `gh run view <run-id> --repo <owner>/<repo> --log`; a `npm view` or `pnpm dlx <package>@<version>`
+  answering `ERR_PNPM_NO_MATCHING_VERSION` in the minutes after it is the delay, never a failure
+  to report or to ask the owner about: wait in the background until `npm view` lists it, then go
+  on.
 - **Dependency updates are Renovate's, never a session's** (owner, 2026-12-10: "dont bother
   with that it's the job of renovate!"), a security alert GitHub reports on a push included.
 - **CI installs with `pnpm ci`, never `pnpm install --frozen-lockfile`** (owner, 2026-12-10:
