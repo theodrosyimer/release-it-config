@@ -500,6 +500,30 @@ describe(SLICE, () => {
     });
   });
 
+  describe("Scenario: A CI workflow whose format step rewrites files", () => {
+    it("leaves every step that rewrites files out of the hook", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({
+          scripts: { format: "prettier --write .", "lint:fix": "eslint --fix .", test: "vitest" },
+        }),
+        ".github/workflows/main.yml": createCiWorkflowFixture(
+          "NPM Package CI",
+          [
+            "      - run: pnpm run format",
+            "      - run: pnpm lint:fix",
+            "      - run: pnpm exec prettier --write README.md",
+            "      - run: pnpm test",
+            "",
+          ].join("\n"),
+        ),
+      });
+
+      expect(setUp(scratch)).toMatchObject({
+        preCommitHook: { _tag: "Written", checks: ["pnpm test"] },
+      });
+    });
+  });
+
   describe("Scenario: A project with a prepare script and no pre-commit hook", () => {
     it("enables the hook after what its prepare already does", () => {
       const scratch = createScratch({

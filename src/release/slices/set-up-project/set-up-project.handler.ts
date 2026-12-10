@@ -317,7 +317,8 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     if (existing !== undefined) return { _tag: "Kept", place: existing };
     if (packageJson["simple-git-hooks"] !== undefined)
       return { _tag: "Kept", place: "package.json's simple-git-hooks" };
-    const checks = ciWorkflow === undefined ? [] : getCiChecks(ciWorkflow.text);
+    const checks =
+      ciWorkflow === undefined ? [] : getCiChecks(ciWorkflow.text, packageJson.scripts ?? {});
     if (checks.length === 0) return { _tag: "NoCiChecks" };
     return { _tag: "Written", checks };
   }

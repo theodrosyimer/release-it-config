@@ -22,13 +22,35 @@ const workflowStepsSchema = z.looseObject({
 
 const INSTALL_PATTERN = /^pnpm (install|i|ci)(\s|$)/;
 
-/** The single-line `pnpm` commands a CI workflow runs, its installs left out, each once, in order. */
-export const getCiChecks = (workflowText: string): string[] => {
+/**
+ * A flag that makes a tool rewrite files rather than check them (`prettier --write`,
+ * `eslint --fix`): such a step never fails, and in a pre-commit hook it would leave its changes
+ * unstaged at every commit (eslint-config's `pnpm run format`, 2026-12-10).
+ */
+const REWRITE_PATTERN = /(^|\s)--(write|fix)(\s|=|$)/;
+
+/** The package.json script a `pnpm <script>` or `pnpm run <script>` command runs. */
+const getScriptName = (command: string): string | undefined => {
+  const [, first, second] = command.split(/\s+/);
+  return first === "run" ? second : first;
+};
+
+const isRewrite = (command: string, scripts: Record<string, string>): boolean => {
+  const script = scripts[getScriptName(command) ?? ""] ?? "";
+  return REWRITE_PATTERN.test(command) || REWRITE_PATTERN.test(script);
+};
+
+/**
+ * The single-line `pnpm` checks a CI workflow runs, each once, in order: its installs and its
+ * steps that rewrite files left out, a script's own command read from package.json's `scripts`.
+ */
+export const getCiChecks = (workflowText: string, scripts: Record<string, string>): string[] => {
   const jobs = workflowStepsSchema.parse(parse(workflowText)).jobs ?? {};
   const commands = Object.values(jobs)
     .flatMap((job) => job.steps ?? [])
     .flatMap((step) => (typeof step.run === "string" ? [step.run.trim()] : []))
-    .filter((run) => run.startsWith("pnpm ") && !run.includes("\n") && !INSTALL_PATTERN.test(run));
+    .filter((run) => run.startsWith("pnpm ") && !run.includes("\n") && !INSTALL_PATTERN.test(run))
+    .filter((run) => !isRewrite(run, scripts));
   return [...new Set(commands)];
 };
 

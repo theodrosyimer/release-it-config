@@ -119,7 +119,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
   - **description**: The Node version the release workflow sets up (`node-version-file: .nvmrc`). A project without one gets the setup's own, the latest Node, which Renovate keeps current; one the project has is kept.
 - **preCommitHook**:
   - **path**: .githooks/pre-commit
-  - **description**: In a project that has no pre-commit hook, the setup writes one that runs the single-line `pnpm` checks its CI workflow runs (its installs left out), and package.json's `prepare` points git at `.githooks`; the hook is the project's own to change after.
+  - **description**: In a project that has no pre-commit hook, the setup writes one that runs the single-line `pnpm` checks its CI workflow runs (its installs left out, and every step that rewrites files rather than checks them: a command or a script holding `--write` or `--fix`), and package.json's `prepare` points git at `.githooks`; the hook is the project's own to change after.
 - **otherPreCommitHooks**:
   - **paths**: `.husky/pre-commit`, `lefthook.yml`, `lefthook.yaml`, `lefthook.json`, `.lefthook.yml`, `.lefthook.yaml`, `.pre-commit-config.yaml`, `.git/hooks/pre-commit`
   - **description**: A hook the project already has, as git's `core.hooksPath` or package.json's `simple-git-hooks` also tell: the setup writes none then, and leaves it as it is.
