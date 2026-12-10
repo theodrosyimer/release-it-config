@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.1](https://github.com/theodrosyimer/release-it-config/compare/0.1.0...0.1.1) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* no LAN address in the package or its docs ([d4b9d0e](https://github.com/theodrosyimer/release-it-config/commit/d4b9d0e1288e1a56f70f8bee8dfca7117a96628b))
+
+### 📚 Documentation
+
+* **handoff:** the first release, and what waits for its first publish ([a923811](https://github.com/theodrosyimer/release-it-config/commit/a9238116881348196d4f8d47c67d4cf6d8344b3a))
+* **plan:** the first publish from this repository, at 0.1.1, no clone ([12c71b5](https://github.com/theodrosyimer/release-it-config/commit/12c71b5eecd91f511eec4c27fbeab66ecd6df93b))
+
 ## 0.1.0 (2026-12-10)
 
 ### ✨ Features
