@@ -103,6 +103,13 @@ The settings the script writes come from
   Mac's registry, and the owner's homelab runners do not exist yet (`verdaccio-setup`'s step 2);
   npm's trusted publishing does not take self-hosted runners, so this target publishes with a
   publisher's token.
+- **A new npm package's first publish and trusted publisher are the setup's too**, so the owner
+  does nothing but approve: the script publishes the latest release from the project and runs
+  `npm trust github` for its release workflow, each stopping for the owner's two-factor
+  approval, which npm requires and no agent can give
+  ([docs/npm-first-publish-and-trusted-publisher.md](docs/npm-first-publish-and-trusted-publisher.md),
+  measured on `@thyi/renovate-config`, 2026-12-10). For a package npm already holds, it adds the
+  trusted publisher alone.
 
 ## The owner's rulings
 

@@ -10,6 +10,7 @@ projects: a shared `.release-it.json`, and one script, the only entry a project 
 | The owner's release workflows, moved from templates        | [templates/npm-registry/](templates/npm-registry/): `pnpm11+/release.yml`, `pnpm11+-oxc/release.yml` |
 | The older project templates' release setup (release-it 15, an npm token) | [templates/npm-token-release-it-15/](templates/npm-token-release-it-15/) |
 | Which settings are shared, which differ by kind of project | [docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md)            |
+| A new npm package's first publish and its trusted publisher | [docs/npm-first-publish-and-trusted-publisher.md](docs/npm-first-publish-and-trusted-publisher.md) |
 | How the contract is recorded and shown                     | claude-code's `rules/package-contract-and-its-reference.md`, through `@thyi/contract` |
 
 ## Always true
