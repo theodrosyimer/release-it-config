@@ -123,8 +123,9 @@ its files are the owner's, kept as they were moved.
   08:06:13Z). The proof that a release published is that log line, from
   `gh run view <run-id> --repo <owner>/<repo> --log`; a `npm view` or `pnpm dlx <package>@<version>`
   answering `ERR_PNPM_NO_MATCHING_VERSION` in the minutes after it is the delay, never a failure
-  to report or to ask the owner about: wait in the background until `npm view` lists it, then go
-  on.
+  to report or to ask the owner about: wait in the background until `pnpm dlx` installs it, then
+  go on. The tarball comes later than the metadata: once `npm view` listed `latest: 1.0.1`,
+  `pnpm dlx` still answered `ERR_PNPM_TARBALL_HTTP_STATUS`, a 404 for the `.tgz`, the same delay.
 - **Dependency updates are Renovate's, never a session's** (owner, 2026-12-10: "dont bother
   with that it's the job of renovate!"), a security alert GitHub reports on a push included.
 - **CI installs with `pnpm ci`, never `pnpm install --frozen-lockfile`** (owner, 2026-12-10:
