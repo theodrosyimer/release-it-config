@@ -1,0 +1,105 @@
+{
+  "commandLine": {
+    "program": "release-it-config",
+    "run": "pnpm dlx @thyi/release-it-config setup",
+    "commands": {
+      "setup": {
+        "arguments": "[--target <npm|vscode-marketplace|github-release|verdaccio>] [--after <workflow>]",
+        "description": "Sets the project up, once, from its root, for its release target. Publishing is opt-in: with no `--target`, a project makes the GitHub release alone, unless package.json has `engines.vscode` (the VS Code Marketplace) or its release workflow already publishes to npm (a first run with `--target npm` opted in, and a later run keeps it); `--target npm` publishes to npm, `--target github-release` stops it. Writes `.release-it.json` extending the shared configuration, keeping the project's own `before:init` checks; writes `.github/workflows/release.yml` from the owner's template for the target, run after the project's CI workflow (`--after` names it when several run on push and pull requests), or on every push to main when it has none; adds the `release` and `release:dry` scripts and the exact versions of release-it, its changelog plugin and the shared configuration to package.json; keeps CHANGELOG.md out of the project's formatter. Refused, writing nothing, when the project cannot release with it (`exitCodes`). Prints what it wrote, then what the owner does by hand (`byHand`)."
+      }
+    },
+    "options": {
+      "target": "The release target, one of `RELEASE_TARGET_NAMES`: the only way to opt in to publishing to npm (`npm`), and to opt out of it again (`github-release`).",
+      "after": "The name of the CI workflow the release runs after, when several run on push and on pull requests."
+    },
+    "output": "What the command wrote, one line each, then the steps by hand, on standard output; a refusal on standard error.",
+    "exitCodes": {
+      "0": "The project is set up, or already was.",
+      "1": "The setup was refused, and wrote nothing: no package.json; a package.json whose version is not its latest tag's; release-it configuration that release-it would merge with the one the setup writes (a `release-it` key in package.json, a `.release-it.*` file other than `.release-it.json`); the npm target with a `publishConfig.registry` other than npm's; the Verdaccio target, which no runner reaches yet; a VS Code extension with no `package` script; several CI workflows and no `--after`, or an `--after` that names none.",
+      "2": "A usage error: no command, an unknown one, an unknown option, a target that is none of the four, or an argument the command does not take."
+    },
+    "byHand": {
+      "install": "Run `pnpm install`: package.json gained release-it's development dependencies.",
+      "commit": "Commit the changes. The next `feat`, `fix`, `perf`, `revert` or breaking change on main cuts a release; the other commit types cut none."
+    },
+    "byHandForTarget": {
+      "npm": "On npmjs.com, give the package a trusted publisher: GitHub Actions, this repository, the workflow `release.yml`. A package never published needs its first version published by hand before a trusted publisher can be set (npm/cli#8544).",
+      "vscode-marketplace": "Add the repository secret `VSCE_PAT`, a Visual Studio Marketplace token allowed to publish the extension.",
+      "github-release": "Nothing more: the release is the GitHub release.",
+      "verdaccio": "Nothing: the setup refuses this target for now."
+    }
+  },
+  "releaseTargets": {
+    "npm": {
+      "description": "The npm public registry: the release workflow publishes with `pnpm publish --access public` through OIDC trusted publishing, after release-it's GitHub release.",
+      "readFrom": "Never read: publishing to npm is opt-in, named with `--target npm`; a project whose release workflow already publishes to npm keeps it."
+    },
+    "vscode-marketplace": {
+      "description": "The VS Code Marketplace: release-it builds the extension with the project's `package` script after the bump, attaches every `*.vsix` to the GitHub release, then publishes it with `vsce publish` and the repository secret `VSCE_PAT`.",
+      "readFrom": "A package.json with `engines.vscode`."
+    },
+    "github-release": {
+      "description": "The GitHub release alone: nothing is published anywhere else.",
+      "readFrom": "The default: a package.json with no `engines.vscode`."
+    },
+    "verdaccio": {
+      "description": "The owner's npm registry, Verdaccio on the Mac. Refused for now: GitHub's runners cannot reach it, and the owner's homelab runners do not exist yet.",
+      "readFrom": "Never read: named with `--target verdaccio`, which is refused for now."
+    }
+  },
+  "sharedConfiguration": {
+    "packageName": "@thyi/release-it-config",
+    "description": "Every project's `.release-it.json` extends the shared configuration from the installed package, so a new version of the package changes every project's release through one Renovate pull request.",
+    "extendsPaths": {
+      "npm": "./node_modules/@thyi/release-it-config",
+      "github-release": "./node_modules/@thyi/release-it-config",
+      "verdaccio": "./node_modules/@thyi/release-it-config",
+      "vscode-marketplace": "./node_modules/@thyi/release-it-config/targets/vscode-marketplace/"
+    },
+    "guardDescription": "The first `before:init` hook stops the release when the shared configuration is not installed: release-it would otherwise run with its own defaults, since an `extends` it cannot read is skipped with a warning."
+  },
+  "projectLayout": {
+    "releaseConfiguration": {
+      "path": ".release-it.json",
+      "description": "release-it's configuration, which the setup writes: it extends the shared configuration installed in node_modules, and keeps the project's own `before:init` checks."
+    },
+    "otherReleaseConfigurations": {
+      "paths": [
+        ".release-it.js",
+        ".release-it.cjs",
+        ".release-it.mjs",
+        ".release-it.ts",
+        ".release-it.yaml",
+        ".release-it.yml",
+        ".release-it.toml",
+        ".release-it.json5",
+        ".release-it.jsonc"
+      ],
+      "description": "Every other file release-it reads its configuration from: one makes the setup refuse, since release-it would merge it with the one the setup writes."
+    },
+    "packageJson": {
+      "path": "package.json",
+      "description": "Tells the release target, gains the `release` and `release:dry` scripts and release-it's development dependencies; a `release-it` key, which release-it would merge too, makes the setup refuse."
+    },
+    "releaseWorkflow": {
+      "path": ".github/workflows/release.yml",
+      "description": "The release workflow, the owner's template for the target. It runs after the project's CI workflow, or on every push to main when the project has none."
+    },
+    "workflowsFolder": {
+      "path": ".github/workflows",
+      "description": "Where the setup looks for the CI workflow the release runs after (one that runs on push and on pull requests), and for the action digests the project already pins."
+    },
+    "oxfmtConfiguration": {
+      "path": ".oxfmtrc.json",
+      "description": "When the project holds it, CHANGELOG.md joins its `ignorePatterns`: release-it writes the changelog in a form the format check refuses."
+    },
+    "prettierIgnore": {
+      "path": ".prettierignore",
+      "description": "In a project that uses Prettier, CHANGELOG.md joins it, for the same reason; the setup writes the file when it is absent."
+    },
+    "changelog": {
+      "path": "CHANGELOG.md",
+      "description": "The changelog release-it writes at each release."
+    }
+  }
+}
