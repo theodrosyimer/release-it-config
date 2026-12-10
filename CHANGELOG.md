@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.0](https://github.com/theodrosyimer/release-it-config/compare/0.2.0...0.3.0) (2026-12-10)
+
+### ✨ Features
+
+* unpublish npm's 0.0.0-stage placeholder after the trusted publisher ([ccc7653](https://github.com/theodrosyimer/release-it-config/commit/ccc7653bdc6a81d2d4532ecb607112415959a018))
+
+### 🐛 Bug Fixes
+
+* pass npm trust its sign-in as --userconfig=<file> ([47a6c53](https://github.com/theodrosyimer/release-it-config/commit/47a6c53e04ce0cda5586785991db7c8423553a8f))
+
+### 📚 Documentation
+
+* **agents:** two commands, the domain folder, the latest pnpm, the process ([96c083b](https://github.com/theodrosyimer/release-it-config/commit/96c083b57007aee67b72959d08514fb5e27fbece))
+* **plan:** step 3, 0.2.0 on npm and the trusted publisher next ([31ab209](https://github.com/theodrosyimer/release-it-config/commit/31ab209b081a7ad86746231418544dfbaff07d4c))
+* pnpm release:first-publish in the README and the first-publish page ([007880c](https://github.com/theodrosyimer/release-it-config/commit/007880cb8fe80ff5fa5ade121f1a1346ebe75cf0))
+* when to run pnpm release:first-publish, step by step ([2a1af31](https://github.com/theodrosyimer/release-it-config/commit/2a1af3151f4cc61f99ec3b02fa3787dc717b3f11))
+
 ## [0.2.0](https://github.com/theodrosyimer/release-it-config/compare/0.1.1...0.2.0) (2026-12-10)
 
 ### ✨ Features
