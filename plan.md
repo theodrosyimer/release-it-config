@@ -75,6 +75,25 @@ The settings the script writes come from
   2026-12-10), as the owner's stack takes the latest stable version of each package; every live
   project runs Node 26, inside their engines. It is the convergence `renovate-config`'s D-3 waits
   for.
+- **The release workflow is the owner's template**, never one written anew (owner, 2026-12-10:
+  "dont invent the release workflow you have my config to take from"): for an npm package,
+  templates `dev-config/github/.github/workflows/npm-registry/pnpm11+/release.yml`, or its
+  `pnpm11+-oxc/` sibling, which re-runs oxfmt and oxlint first; the script changes only the CI
+  workflow it runs after and the action digests the project already pins. `renovate-config`
+  took it so on 2026-12-10 (its D-12).
+- **`CHANGELOG.md` is left out of the project's formatter**: the conventional-changelog plugin
+  writes it in a form oxfmt's check refuses, so the first push after a release failed CI and
+  skipped the next release (`renovate-config`, 2026-12-10: `validate` failed on `e3eded4`, after
+  `v1.0.0`; fixed in its `.oxfmtrc.json`'s `ignorePatterns`, `d45653d`).
+- **A pre-commit hook runs the checks the CI workflow runs** before the release chains after it,
+  so a commit CI would refuse never reaches `main` and skips a release (`renovate-config`'s
+  `.githooks/pre-commit`, enabled by `package.json`'s `prepare`, `git config core.hooksPath
+  .githooks`; a fresh install runs `prepare`, an install with nothing to do skips it).
+- **An npm package's version is `package.json`'s**: `npm.publish: false` keeps the npm plugin,
+  which bumps it, and `package.json` holds the latest tag's version when a project moves to the
+  setup, or release-it computes the next version from what `package.json` says
+  (`renovate-config`'s D-11: `pnpm release:dry` printed "currently at 1.0.1" once the plugin was
+  on).
 
 ## Step 4 in detail
 
@@ -101,9 +120,6 @@ setup:
    only for an npm package, and in a run where release-it publishes nothing. Recommended: none in
    the shared configuration; a kind keeps only a hook that does something (`git pull`, `pnpm
    package`, `vsce publish`).
-3. **The release workflow**: each project has its own `release.yml`, in two shapes (chained after
-   CI, or on every push to `main`). Whether the script writes it is part of what the setup
-   promises ("when a release is cut").
 
 ## The owner's rulings
 
