@@ -16,7 +16,7 @@ first (owner, 2026-12-10).
 (`github.com/theodrosyimer/templates`, commit `e9afda9`, its only commit), copied on 2026-12-10,
 less the two settings that do nothing
 ([docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md), "Settings that do
-nothing"). Its history was not carried over: that one commit is the templates repository's
+nothing") and its hooks (AGENTS.md, "No `echo` hook and no `git pull`"). Its history was not carried over: that one commit is the templates repository's
 initialization.
 
 ## Its contract
@@ -39,17 +39,15 @@ The script is the only entry a project uses. What a project can do:
 
 ## Next
 
-1. Step 5: the release workflows move here from the templates repository.
-2. Step 1: a release only when a consumer gets something new.
-3. Step 2: the setup script.
-4. Step 3: released.
-5. Step 4: every project uses it, `renovate-config` first.
+1. Step 1: a release only when a consumer gets something new.
+2. Step 2: the setup script.
+3. Step 3: released.
+4. Step 4: every project uses it, `renovate-config` first.
 
 ## The steps
 
 | #   | Step                                                                                        | Status        |
 | --- | ------------------------------------------------------------------------------------------- | ------------- |
-| 5   | **The release workflows move here**: templates' `npm-registry/*/release.yml` become this repository's, and leave templates with a pointer here | not started   |
 | 1   | **A release only when a consumer gets something new**, `renovate-config`'s release noise    | not started   |
 | 2   | **The setup script**, the only entry, with its recorded contract and its contract reference | not started   |
 | 3   | **Released**, so a project can install it                                                  | not started   |
@@ -77,26 +75,26 @@ The settings the script writes come from
   asks only for what it cannot read: `engines.vscode` is the Marketplace, `"private": true` is no
   target, `publishConfig.registry` naming the owner's registry is Verdaccio, anything else the
   npm public registry. A flag overrides what it read.
-- **No `git.tagName`**: each project keeps the form its tags have, and a project with no tag gets
-  tags without `v`, release-it's default `${version}` (measured: the same page, "Which version a
-  release starts from").
+- **A project with no tag** gets tags without `v`, release-it's default `${version}`, since the
+  configuration sets no `git.tagName` (AGENTS.md).
 - **release-it 21**, the latest stable version the owner's install gate accepts, as the owner's
   stack takes the latest stable version of each package (the gate refused 21.2.0 on 2026-12-10,
   published three days before; 21.1.3 is the one before it), and
   `@release-it/conventional-changelog` 12.0.2; every live project runs Node 26, inside their
   engines. It is the convergence `renovate-config`'s D-3 waits
   for.
-- **The release workflow is this repository's, and the script writes it into every project**
-  (owner, 2026-12-10: this repository is the source of truth; the templates leave the templates
-  repository, and every project uses the setup script). It starts as the owner's npm-registry
-  release workflows, moved here from templates
-  `dev-config/github/.github/workflows/npm-registry/pnpm11+/release.yml` and its `pnpm11+-oxc/`
-  sibling (which re-runs oxfmt and oxlint first), never one written anew (owner, 2026-12-10:
-  "dont invent the release workflow you have my config to take from"). The script changes only
-  the CI workflow it runs after and the action digests the project already pins. An npm package's
-  workflow publishes to the npm registry by default (owner, 2026-12-10), with `pnpm publish
-  --access public` through OIDC trusted publishing. `renovate-config` took the template so on
-  2026-12-10 (its D-12) and takes this repository's once the script exists.
+- **The release workflow the script writes** is `templates/npm-registry/pnpm11+/release.yml`, or
+  its `pnpm11+-oxc/` sibling (which re-runs oxfmt and oxlint first) for a project that uses Oxc
+  (AGENTS.md: never one written anew). The script changes only the CI workflow it runs after and
+  the action digests the project already pins. `renovate-config` took the template on 2026-12-10
+  (its D-12) and takes this repository's once the script exists.
+- **Each target grants only the permissions it uses**: `contents: write` for every project (the
+  GitHub release), `id-token: write` for the npm registry alone, whose trusted publishing and
+  provenance need it; the VS Code Marketplace and Verdaccio publish with a token
+  ([docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md), "Where a release
+  can go"). The template grants both, so the script drops `id-token: write`, and every npm step
+  (`registry-url`, the npm CLI upgrade and check, `pnpm publish`, the provenance echo), for a
+  project that does not publish to npm.
 - **`CHANGELOG.md` is left out of the project's formatter**: the conventional-changelog plugin
   writes it in a form oxfmt's check refuses, so the first push after a release failed CI and
   skipped the next release (`renovate-config`, 2026-12-10: `validate` failed on `e3eded4`, after
@@ -116,24 +114,6 @@ The settings the script writes come from
   Mac's registry, and the owner's homelab runners do not exist yet (`verdaccio-setup`'s step 2);
   npm's trusted publishing does not take self-hosted runners, so this target publishes with a
   publisher's token.
-
-## Step 4 in detail
-
-Found in the projects while the copies were assessed, repaired when its project moves to the
-setup:
-
-- **The templates repository**: its three project templates still carry release-it 15 with
-  `npx auto-changelog -p`; they point to this setup instead.
-
-## Open before it is written
-
-1. **The hooks**: proposed, no `echo` hook and no `git pull`. release-it already prints each
-   step it takes (`npm version 1.1.1`, `git tag … 1.1.1`, `🏁 Done`), so an `echo` adds nothing,
-   and the shared copy's say "trusted publishing" and "provenance" in a run where release-it
-   publishes nothing. `git pull` in CI merges into the release commits the triggering CI run never
-   checked; without it, a `main` that moved makes release-it's push fail, and the next CI run
-   releases. What stays is a hook that does work for its target (`pnpm package`, `vsce publish`)
-   or the project's own check (`renovate-config`'s validator).
 
 ## The owner's rulings
 
