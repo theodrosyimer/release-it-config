@@ -20,41 +20,17 @@ What a project can do with this repository is its contract, never how it works i
 
 ## Next
 
-1. Step 3: released.
-2. Step 4: every project uses it, `renovate-config` first.
+1. Step 4: every project uses it, `renovate-config` first.
 
 Steps 5 and 6 block nothing: each waits on something that does not exist yet.
 
 ## The steps
 
-| #   | Step                                                                                  | Status                                     |
-| --- | ------------------------------------------------------------------------------------- | ------------------------------------------ |
-| 3   | **Released**, so a project can install it                                             | `0.2.0` on npm; the trusted publisher next |
-| 4   | **Every project uses it**: `renovate-config` first, then each of the owner's projects | waits on 3                                 |
-| 5   | **The Verdaccio target**, refused today (`VerdaccioTargetError`)                      | waits on the owner's homelab runners       |
-| 6   | **`@thyi/contract` in this repository's own checks**                                  | waits on `@thyi/contract`'s publication    |
-
-## Step 3 in detail
-
-The repository is public and publishes `@thyi/release-it-config` to npm (owner, 2026-12-10). A
-project installs it as a development dependency, and its release workflow runs `pnpm ci` on
-GitHub's runners, which reach npm's public registry and not the Mac's Verdaccio.
-
-1. **Its release workflow**, `.github/workflows/release.yml`, written by its own command in a
-   scratch copy (`setup --target npm`; the command cannot run here, where `.release-it.json` is
-   the shared configuration it would replace): the owner's template, after `validate`.
-2. **The first release cuts the tag and the GitHub release, and its publish step fails**: npm
-   sets a trusted publisher only for a package it holds
-   ([docs/npm-first-publish-and-trusted-publisher.md](docs/npm-first-publish-and-trusted-publisher.md)).
-3. **Then the owner, from a terminal, in this repository**, once `git pull` has brought the
-   release commit (HEAD at the release's tag, the tree clean): `pnpm release:first-publish`. It
-   signs in, builds and publishes that release, then adds `release.yml` as the trusted
-   publisher, each waiting for the owner's two-factor approval. `0.1.0` and `0.1.1` stay
-   unpublished (the command came in `3804e96`, after them); the first version on npm is the
-   release that commit cuts.
-4. **From the next release on**, the workflow publishes by itself.
-
-`@thyi/contract` waits on this step to be released with the setup (its plan's step 2).
+| #   | Step                                                                                  | Status                                  |
+| --- | ------------------------------------------------------------------------------------- | --------------------------------------- |
+| 4   | **Every project uses it**: `renovate-config` first, then each of the owner's projects | next                                    |
+| 5   | **The Verdaccio target**, refused today (`VerdaccioTargetError`)                      | waits on the owner's homelab runners    |
+| 6   | **`@thyi/contract` in this repository's own checks**                                  | waits on `@thyi/contract`'s publication |
 
 ## Step 4 in detail
 
