@@ -9,14 +9,20 @@ which are `plan.md`'s and `AGENTS.md`'s.
 
 - An agent's `git push` asks the owner in the permission prompt (claude-code `4b155750`); a force,
   delete, mirror or prune push is still refused.
-- The owner pushed this repository up to `73ea562`, and webcapt, oxc-config, eslint-config,
-  claude-code-schemas and claude-code whole (checked with `git fetch`, 2026-12-10). The templates
-  repository's `619a175` (the move) is not pushed; beside it that repository holds uncommitted
-  changes of its own (prettier, typescript-config).
+- The repository is public. Its first release ran on 2026-12-10: tag `0.1.0`, release commit
+  `05f7a8d`, GitHub release; its `Publish` step failed, as npm holds no `@thyi/release-it-config`
+  yet (run `48484664630`).
+- `d4b9d0e` (the LAN address removed) is committed, not pushed: a `fix` cuts `0.1.1`, whose
+  publish fails the same way until the first publish is done, so it waits for that.
+- The templates repository's `619a175` (the move) is not pushed; beside it that repository holds
+  uncommitted changes of its own (prettier, typescript-config).
+- The Mac's LAN address stays in this public repository's history (`release-targets.ts` and
+  `docs/settings-by-kind-of-project.md` before `d4b9d0e`).
 
 ## Waits on the owner
 
-- `plan.md`, "Open": how this package is released.
+- The first publish of `0.1.0` and its trusted publisher, from a terminal: `plan.md`, step 3,
+  item 3.
 - For `contract-references.yml`: the GitHub App, its `APP_CLIENT_ID` variable and
   `APP_PRIVATE_KEY` secret, and its commit email in the Renovate preset's `gitIgnoredAuthors`.
 
