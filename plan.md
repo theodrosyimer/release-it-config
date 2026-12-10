@@ -27,12 +27,12 @@ Steps 5 and 6 block nothing: each waits on something that does not exist yet.
 
 ## The steps
 
-| #   | Step                                                                                  | Status                                               |
-| --- | ------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| 3   | **Released**, so a project can install it                                             | the release workflow written; the first release next |
-| 4   | **Every project uses it**: `renovate-config` first, then each of the owner's projects | waits on 3                                           |
-| 5   | **The Verdaccio target**, refused today (`VerdaccioTargetError`)                      | waits on the owner's homelab runners                 |
-| 6   | **`@thyi/contract` in this repository's own checks**                                  | waits on `@thyi/contract`'s publication              |
+| #   | Step                                                                                  | Status                                     |
+| --- | ------------------------------------------------------------------------------------- | ------------------------------------------ |
+| 3   | **Released**, so a project can install it                                             | `0.2.0` on npm; the trusted publisher next |
+| 4   | **Every project uses it**: `renovate-config` first, then each of the owner's projects | waits on 3                                 |
+| 5   | **The Verdaccio target**, refused today (`VerdaccioTargetError`)                      | waits on the owner's homelab runners       |
+| 6   | **`@thyi/contract` in this repository's own checks**                                  | waits on `@thyi/contract`'s publication    |
 
 ## Step 3 in detail
 
