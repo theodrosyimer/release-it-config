@@ -27,7 +27,7 @@ export const PROJECT_LAYOUT = {
   packageJson: {
     path: "package.json",
     description:
-      "Tells the release target and pnpm's version (`packageManager`, pnpm 11 or later), gains the `release` and `release:dry` scripts and release-it's development dependencies; a `release-it` key, which release-it would merge too, makes the setup refuse.",
+      "Tells the release target; its `packageManager` moves to the setup's own pnpm when it names an older one or none; gains the `release` and `release:dry` scripts and release-it's development dependencies; a `release-it` key, which release-it would merge too, makes the setup refuse.",
   },
   releaseWorkflow: {
     path: ".github/workflows/release.yml",

@@ -31,14 +31,12 @@ export class NoPackageNameError {
     "the npm target publishes the package by its package.json name, and package.json has none: add one, then run the setup again";
 }
 
-export class PackageManagerError {
-  readonly _tag = "PackageManagerError";
+export class OtherPackageManagerError {
+  readonly _tag = "OtherPackageManagerError";
   readonly message: string;
 
-  constructor(packageManager: string | undefined) {
-    const found =
-      packageManager === undefined ? "names no package manager" : `is ${packageManager}`;
-    this.message = `package.json's packageManager ${found}: the release workflow installs with \`pnpm ci\`, which pnpm 11 brings (pnpm 10 answers ERR_PNPM_CI_NOT_IMPLEMENTED), and reads pnpm's version from packageManager; set it to pnpm 11 or later (\`corepack use pnpm@latest\`), then run the setup again`;
+  constructor(packageManager: string) {
+    this.message = `package.json's packageManager is ${packageManager}: the release workflow installs with pnpm, so move the project to pnpm, then run the setup again`;
   }
 }
 
@@ -86,7 +84,7 @@ export type SetUpProjectError =
   | OtherReleaseConfigurationError
   | OtherRegistryError
   | NoPackageNameError
-  | PackageManagerError
+  | OtherPackageManagerError
   | VerdaccioTargetError
   | MissingPackageScriptError
   | VersionBehindTagError

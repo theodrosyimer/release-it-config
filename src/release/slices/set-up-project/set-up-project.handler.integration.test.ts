@@ -29,6 +29,7 @@ const VERSIONS = {
   releaseIt: "21.1.3",
   conventionalChangelog: "12.0.2",
   sharedConfiguration: "0.1.0",
+  packageManager: "pnpm@12.11.2+sha512.abc",
 };
 
 const NPM_CI = createCiWorkflowFixture("NPM Package CI");
@@ -549,31 +550,55 @@ describe(SLICE, () => {
     });
   });
 
-  describe("Scenario: A project on pnpm 10", () => {
-    it("refuses: pnpm 10 has no working pnpm ci", () => {
+  describe("Scenario: A project on an older pnpm", () => {
+    it("moves packageManager to the setup's own pnpm", () => {
       const scratch = createScratch({
         "package.json": createPackageJsonFixture({ packageManager: "pnpm@10.33.0" }),
       });
 
       expect(setUp(scratch)).toMatchObject({
-        _tag: "Refused",
-        error: { _tag: "PackageManagerError", message: expect.stringContaining("pnpm@10.33.0") },
+        _tag: "SetUp",
+        packageManager: "pnpm@12.11.2+sha512.abc",
+      });
+      expect(readJson(scratch, "package.json")).toMatchObject({
+        packageManager: "pnpm@12.11.2+sha512.abc",
       });
     });
   });
 
   describe("Scenario: A package.json with no packageManager", () => {
-    it("refuses: the release workflow reads pnpm's version from it", () => {
+    it("gives it the setup's own pnpm", () => {
       const scratch = createScratch({
         "package.json": `${JSON.stringify({ name: "@acme/tool", version: "1.2.0" })}\n`,
       });
 
+      expect(setUp(scratch)).toMatchObject({ packageManager: "pnpm@12.11.2+sha512.abc" });
+      expect(readJson(scratch, "package.json")).toMatchObject({
+        packageManager: "pnpm@12.11.2+sha512.abc",
+      });
+    });
+  });
+
+  describe("Scenario: A project on a newer pnpm", () => {
+    it("keeps its own", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({ packageManager: "pnpm@12.28.0" }),
+      });
+
+      expect(setUp(scratch)).toMatchObject({ _tag: "SetUp", packageManager: undefined });
+      expect(readJson(scratch, "package.json")).toMatchObject({ packageManager: "pnpm@12.28.0" });
+    });
+  });
+
+  describe("Scenario: A project on another package manager", () => {
+    it("refuses", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({ packageManager: "yarn@4.5.0" }),
+      });
+
       expect(setUp(scratch)).toMatchObject({
         _tag: "Refused",
-        error: {
-          _tag: "PackageManagerError",
-          message: expect.stringContaining("names no package manager"),
-        },
+        error: { _tag: "OtherPackageManagerError", message: expect.stringContaining("yarn@4.5.0") },
       });
     });
   });

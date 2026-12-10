@@ -36,11 +36,16 @@ export type ProjectPackageJson = {
   raw: Record<string, unknown>;
 };
 
-/** The exact versions the setup writes: release-it's, its changelog plugin's, the shared configuration's. */
+/**
+ * The exact versions the setup writes: release-it's, its changelog plugin's, the shared
+ * configuration's, and the pnpm it ships with (its own `packageManager`, which Renovate keeps at
+ * pnpm's latest).
+ */
 export type ReleaseVersions = {
   releaseIt: string;
   conventionalChangelog: string;
   sharedConfiguration: string;
+  packageManager: string;
 };
 
 const withoutTrailingSlash = (url: string): string => url.replace(/\/+$/, "");
@@ -66,18 +71,36 @@ export const findOtherRegistry = (packageJson: PackageJson): string | undefined 
     : registry;
 };
 
-/**
- * pnpm's major version `packageManager` names; none when it names no pnpm. The release workflow's
- * `pnpm/action-setup` reads the version from it, and its `pnpm ci` needs pnpm 11: pnpm 10.33.0
- * answers `ERR_PNPM_CI_NOT_IMPLEMENTED` (measured 2026-12-10).
- */
-export const getPnpmMajor = (packageJson: PackageJson): number | undefined => {
-  const major = /^pnpm@(\d+)\./.exec(packageJson.packageManager ?? "")?.[1];
-  return major === undefined ? undefined : Number(major);
+/** A pnpm `packageManager`'s version as numbers; none when it names no pnpm. */
+const parsePnpmVersion = (packageManager: string): number[] | undefined => {
+  const match = /^pnpm@(\d+)\.(\d+)\.(\d+)/.exec(packageManager);
+  return match === null ? undefined : match.slice(1).map(Number);
 };
 
-/** The first pnpm whose `pnpm ci` runs. */
-export const PNPM_CI_MAJOR = 11;
+const isOlder = (version: number[], than: number[]): boolean => {
+  const index = version.findIndex((part, position) => part !== than[position]);
+  return index !== -1 && (version[index] ?? 0) < (than[index] ?? 0);
+};
+
+/**
+ * What the setup does with `packageManager`: the project moves to the pnpm the setup ships with
+ * when it names an older pnpm or none, and keeps a newer one. The release workflow's
+ * `pnpm/action-setup` reads pnpm's version there, and its `pnpm ci` does not run on pnpm 10
+ * (`ERR_PNPM_CI_NOT_IMPLEMENTED`, pnpm 10.33.0, measured 2026-12-10).
+ */
+export type PackageManagerPlan =
+  | { _tag: "Keep" }
+  | { _tag: "Move"; to: string }
+  | { _tag: "OtherManager"; packageManager: string };
+
+export const planPackageManager = (packageJson: PackageJson, own: string): PackageManagerPlan => {
+  const current = packageJson.packageManager;
+  if (current === undefined) return { _tag: "Move", to: own };
+  const currentVersion = parsePnpmVersion(current);
+  if (currentVersion === undefined) return { _tag: "OtherManager", packageManager: current };
+  const ownVersion = parsePnpmVersion(own) ?? [];
+  return isOlder(currentVersion, ownVersion) ? { _tag: "Move", to: own } : { _tag: "Keep" };
+};
 
 /** Whether the project installs a tool, as a dependency or a development dependency. */
 export const hasDependency = (packageJson: PackageJson, name: string): boolean =>
@@ -96,9 +119,11 @@ export const addReleaseSetup = (
   { fields, raw }: ProjectPackageJson,
   versions: ReleaseVersions,
   prepare: string | undefined,
+  packageManager: string | undefined,
 ): string => {
   const updated = {
     ...raw,
+    ...(packageManager !== undefined && { packageManager }),
     scripts: {
       ...fields.scripts,
       ...(prepare !== undefined && { prepare }),

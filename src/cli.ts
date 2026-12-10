@@ -36,6 +36,7 @@ const readOwnFile = (path: string): string =>
 
 const ownPackageSchema = z.object({
   version: z.string().regex(/^\d+\.\d+\.\d+$/),
+  packageManager: z.string().regex(/^pnpm@\d+\.\d+\.\d+/),
   devDependencies: z.object({
     "release-it": z.string(),
     "@release-it/conventional-changelog": z.string(),
@@ -48,6 +49,7 @@ const readOwnVersions = (): ReleaseVersions => {
     releaseIt: ownPackage.devDependencies["release-it"],
     conventionalChangelog: ownPackage.devDependencies["@release-it/conventional-changelog"],
     sharedConfiguration: ownPackage.version,
+    packageManager: ownPackage.packageManager,
   };
 };
 
@@ -145,6 +147,9 @@ const run = (): Outcome => {
       chained,
       ...written,
       ...kept,
+      ...(answer.packageManager === undefined
+        ? []
+        : [`${COMMAND_LINE.packageManagerMoved}: ${answer.packageManager}`]),
       describePreCommitHook(answer.preCommitHook),
       ...npm,
       "What to do by hand:",

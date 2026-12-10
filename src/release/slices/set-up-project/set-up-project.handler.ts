@@ -24,11 +24,10 @@ import {
 import {
   addReleaseSetup,
   findOtherRegistry,
-  getPnpmMajor,
   hasDependency,
-  PNPM_CI_MAJOR,
   hasScript,
   parsePackageJson,
+  planPackageManager,
   readTarget,
   type PackageJson,
   type ReleaseVersions,
@@ -60,7 +59,7 @@ import {
   NoPackageJsonError,
   NoPackageNameError,
   OtherRegistryError,
-  PackageManagerError,
+  OtherPackageManagerError,
   OtherReleaseConfigurationError,
   SeveralCiWorkflowsError,
   UnknownCiWorkflowError,
@@ -120,6 +119,8 @@ export type SetUpProjectAnswer =
       written: string[];
       keptChecks: string[];
       preCommitHook: PreCommitHookOutcome;
+      /** The pnpm `packageManager` moved to; none when the project kept its own. */
+      packageManager: string | undefined;
       /** What it did on npm; none for a target other than npm. */
       npm: NpmOutcome | undefined;
     }
@@ -179,9 +180,10 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     const releaseTarget = this.resolveTarget(packageJson, target, workflows);
     if (isRefusal(releaseTarget)) return releaseTarget;
 
-    const pnpmMajor = getPnpmMajor(packageJson);
-    if (pnpmMajor === undefined || pnpmMajor < PNPM_CI_MAJOR)
-      return refuse(new PackageManagerError(packageJson.packageManager));
+    const packageManagerPlan = planPackageManager(packageJson, versions.packageManager);
+    if (packageManagerPlan._tag === "OtherManager")
+      return refuse(new OtherPackageManagerError(packageManagerPlan.packageManager));
+    const movedTo = packageManagerPlan._tag === "Move" ? packageManagerPlan.to : undefined;
 
     const versionRefusal = this.checkVersion(packageJson);
     if (versionRefusal !== undefined) return versionRefusal;
@@ -229,7 +231,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
           },
         }),
       ],
-      [PACKAGE_JSON_PATH, addReleaseSetup(projectPackageJson, versions, prepare)],
+      [PACKAGE_JSON_PATH, addReleaseSetup(projectPackageJson, versions, prepare, movedTo)],
       ...this.getFormatterIgnores(packageJson),
       ...hookFiles,
       ...workflows
@@ -262,6 +264,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
       written,
       keptChecks,
       preCommitHook,
+      packageManager: movedTo,
       npm: npmPlan === undefined ? undefined : this.trustPublisher(npmPlan, firstFailure),
     };
   }
