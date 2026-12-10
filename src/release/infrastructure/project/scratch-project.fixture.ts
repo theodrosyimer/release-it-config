@@ -15,6 +15,8 @@ export type ScratchProject = {
   project: NodeProject;
   /** Makes the folder a git repository with one commit, tagged with the tag given. */
   tag(tag: string): void;
+  /** Gives the folder's git repository, made when it has none, the `origin` given. */
+  setOrigin(url: string): void;
   remove(): void;
 };
 
@@ -44,6 +46,10 @@ export const createScratchProjectFixture = (files: Record<string, string>): Scra
         "--message=feat: first",
       ]);
       git(root, ["-c", "tag.gpgsign=false", "tag", tag]);
+    },
+    setOrigin: (url) => {
+      git(root, ["init", "--quiet", "--initial-branch=main"]);
+      git(root, ["remote", "add", "origin", url]);
     },
     remove: () => rmSync(root, { recursive: true, force: true }),
   };

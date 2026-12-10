@@ -13,10 +13,14 @@ import { z } from "zod";
 import { COMMAND_LINE } from "#/release/contracts/command-line";
 import { RELEASE_TARGET_NAMES, type ReleaseTarget } from "#/release/contracts/release-targets";
 import { GitCliRepository } from "#/release/infrastructure/git/git-cli-repository";
+import { PnpmNpmRegistry } from "#/release/infrastructure/npm/pnpm-npm-registry";
 import { NodeProject } from "#/release/infrastructure/project/node-project";
 import type { ReleaseVersions } from "#/release/slices/set-up-project/package-json";
 import type { ReleaseWorkflowTemplates } from "#/release/slices/set-up-project/release-workflow";
-import { SetUpProjectHandler } from "#/release/slices/set-up-project/set-up-project.handler";
+import {
+  SetUpProjectHandler,
+  type NpmOutcome,
+} from "#/release/slices/set-up-project/set-up-project.handler";
 
 const USAGE = `usage: ${COMMAND_LINE.program} ${Object.keys(COMMAND_LINE.commands).join(" | ")} ${COMMAND_LINE.commands.setup.arguments}`;
 
@@ -76,18 +80,35 @@ const parseWords = ():
   return { target: target.data, after: parsed.values.after };
 };
 
+/** What the setup did on npm, one line, from the command line's words. */
+const describeNpm = (npm: NpmOutcome): string => {
+  const words = COMMAND_LINE.npmOutcomes;
+  if (npm._tag === "NotInTerminal") return words.NotInTerminal;
+  if (npm._tag === "AlreadyOptedIn") return words.AlreadyOptedIn;
+  if (npm._tag === "NoGitHubRepository") return words.NoGitHubRepository;
+  if (npm._tag === "NoReleaseYet") return `${npm.name}: ${words.NoReleaseYet}`;
+  if (npm._tag === "NotAtRelease") return `${npm.name}, ${npm.tag}: ${words.NotAtRelease}`;
+  if (npm._tag === "Failed") return `${npm.step}: ${words.Failed}`;
+  const published =
+    npm.published === undefined ? "" : `published ${npm.name}@${npm.published}, then `;
+  return `${published}${words.Trusted} (${npm.name}, ${npm.repository})`;
+};
+
 const run = (): Outcome => {
   const words = parseWords();
   if (words === undefined) return USAGE_ERROR;
 
   const root = process.cwd();
-  const answer = new SetUpProjectHandler(new NodeProject(root), new GitCliRepository(root)).execute(
-    {
-      ...words,
-      templates: readOwnTemplates(),
-      versions: readOwnVersions(),
-    },
-  );
+  const answer = new SetUpProjectHandler(
+    new NodeProject(root),
+    new GitCliRepository(root),
+    new PnpmNpmRegistry(root),
+  ).execute({
+    ...words,
+    templates: readOwnTemplates(),
+    versions: readOwnVersions(),
+    interactive: process.stdin.isTTY === true && process.stdout.isTTY === true,
+  });
   if (answer._tag === "Refused")
     return { code: 1, lines: [answer.error.message], stream: "stderr" };
 
@@ -107,13 +128,15 @@ const run = (): Outcome => {
     COMMAND_LINE.byHandForTarget[answer.target],
     COMMAND_LINE.byHand.commit,
   ].map((step) => `- ${step}`);
+  const npm = answer.npm === undefined ? [] : [`npm: ${describeNpm(answer.npm)}`];
   return {
-    code: 0,
+    code: answer.npm?._tag === "Failed" ? 3 : 0,
     lines: [
       `release target: ${answer.target}`,
       chained,
       ...written,
       ...kept,
+      ...npm,
       "What to do by hand:",
       ...byHand,
     ],

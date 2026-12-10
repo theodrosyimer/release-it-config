@@ -78,6 +78,7 @@ describe("the command line", () => {
         "wrote .release-it.json",
         "wrote .github/workflows/release.yml",
         "wrote package.json",
+        `npm: ${COMMAND_LINE.npmOutcomes.NotInTerminal}`,
         ...byHand("npm"),
       ]),
       stderr: "",

@@ -3,6 +3,8 @@ import { spawnSync } from "node:child_process";
 
 import type { RepositoryPort } from "#/release/slices/set-up-project/repository.port";
 
+const GITHUB_REMOTE_PATTERN = /github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?\/?$/;
+
 export class GitCliRepository implements RepositoryPort {
   readonly root: string;
 
@@ -10,12 +12,24 @@ export class GitCliRepository implements RepositoryPort {
     this.root = root;
   }
 
+  /** What git prints, trimmed; none when it fails. */
+  read(words: string[]): string | undefined {
+    const { status, stdout } = spawnSync("git", words, { cwd: this.root, encoding: "utf8" });
+    return status === 0 ? stdout.trim() : undefined;
+  }
+
   findLatestTag(): string | undefined {
-    const { status, stdout } = spawnSync("git", ["describe", "--tags", "--match=*", "--abbrev=0"], {
-      cwd: this.root,
-      encoding: "utf8",
-    });
-    const tag = stdout.trim();
-    return status === 0 && tag.length > 0 ? tag : undefined;
+    const tag = this.read(["describe", "--tags", "--match=*", "--abbrev=0"]);
+    return tag === undefined || tag.length === 0 ? undefined : tag;
+  }
+
+  isCleanAt(tag: string): boolean {
+    const tagsAtHead = this.read(["tag", "--points-at", "HEAD"])?.split("\n") ?? [];
+    return tagsAtHead.includes(tag) && this.read(["status", "--porcelain"]) === "";
+  }
+
+  findGitHubRepository(): string | undefined {
+    const url = this.read(["remote", "get-url", "origin"]);
+    return url === undefined ? undefined : GITHUB_REMOTE_PATTERN.exec(url)?.[1];
   }
 }

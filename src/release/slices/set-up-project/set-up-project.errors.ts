@@ -25,6 +25,12 @@ export class OtherRegistryError {
   }
 }
 
+export class NoPackageNameError {
+  readonly _tag = "NoPackageNameError";
+  readonly message =
+    "the npm target publishes the package by its package.json name, and package.json has none: add one, then run the setup again";
+}
+
 export class VerdaccioTargetError {
   readonly _tag = "VerdaccioTargetError";
   readonly message = `the release target is the owner's registry (${OWNER_REGISTRY_URL}), which no runner reaches yet: GitHub's runners cannot reach the Mac, and the homelab runners do not exist; set this target up once they do`;
@@ -68,6 +74,7 @@ export type SetUpProjectError =
   | NoPackageJsonError
   | OtherReleaseConfigurationError
   | OtherRegistryError
+  | NoPackageNameError
   | VerdaccioTargetError
   | MissingPackageScriptError
   | VersionBehindTagError

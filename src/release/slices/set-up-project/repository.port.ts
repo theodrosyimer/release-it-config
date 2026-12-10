@@ -5,4 +5,8 @@ export interface RepositoryPort {
    * (`git describe --tags --match=* --abbrev=0`); none when the project has no tag or no git.
    */
   findLatestTag(): string | undefined;
+  /** Whether HEAD is the commit the tag names, and the working tree holds no change. */
+  isCleanAt(tag: string): boolean;
+  /** The GitHub repository `origin` names, as `owner/name`; none when origin is not on github.com. */
+  findGitHubRepository(): string | undefined;
 }

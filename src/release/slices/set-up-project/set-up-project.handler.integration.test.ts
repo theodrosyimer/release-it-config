@@ -7,6 +7,7 @@ import { parse } from "yaml";
 import { z } from "zod";
 
 import { GitCliRepository } from "#/release/infrastructure/git/git-cli-repository";
+import { NpmRegistryFake } from "#/release/infrastructure/npm/npm-registry.fake";
 import {
   createCiWorkflowFixture,
   createPackageJsonFixture,
@@ -60,12 +61,26 @@ const createScratch = (files: Record<string, string>): ScratchProject => {
   return scratch;
 };
 
-const setUp = (scratch: ScratchProject, input: Partial<SetUpProjectInput> = {}) =>
-  new SetUpProjectHandler(scratch.project, new GitCliRepository(scratch.root)).execute({
-    templates: createReleaseWorkflowTemplatesFixture(),
-    versions: VERSIONS,
-    ...input,
-  });
+const setUp = (
+  scratch: ScratchProject,
+  input: Partial<SetUpProjectInput> = {},
+  npmRegistry = new NpmRegistryFake(),
+) =>
+  new SetUpProjectHandler(scratch.project, new GitCliRepository(scratch.root), npmRegistry).execute(
+    {
+      templates: createReleaseWorkflowTemplatesFixture(),
+      versions: VERSIONS,
+      ...input,
+    },
+  );
+
+/** An npm package in a git repository whose origin is acme/tool on GitHub, tagged at its release. */
+const createReleasedPackage = (fields: Record<string, unknown> = {}): ScratchProject => {
+  const scratch = createScratch({ "package.json": createPackageJsonFixture(fields) });
+  scratch.tag("v1.2.0");
+  scratch.setOrigin("git@github.com:acme/tool.git");
+  return scratch;
+};
 
 const readWorkflow = (scratch: ScratchProject) => {
   const workflow = releaseWorkflowSchema.parse(
@@ -102,6 +117,7 @@ describe(SLICE, () => {
         chainedAfter: "NPM Package CI",
         written: [".release-it.json", ".github/workflows/release.yml", "package.json"],
         keptChecks: [],
+        npm: { _tag: "NotInTerminal" },
       });
       expect(readJson(scratch, ".release-it.json")).toEqual({
         $schema: "https://unpkg.com/release-it@21/schema/release-it.json",
@@ -250,6 +266,137 @@ describe(SLICE, () => {
         written: [".github/workflows/release.yml"],
       });
       expect(readWorkflow(scratch).stepNames).not.toContain("Publish");
+    });
+  });
+
+  describe("Scenario: A new npm package at its release", () => {
+    it("builds and publishes the release by hand, then adds the release workflow as its trusted publisher", () => {
+      const scratch = createReleasedPackage({ scripts: { build: "tsc" } });
+      const npmRegistry = new NpmRegistryFake();
+
+      const answer = setUp(scratch, { target: "npm", interactive: true }, npmRegistry);
+
+      expect(answer).toMatchObject({
+        _tag: "SetUp",
+        npm: { _tag: "Trusted", name: "@acme/tool", repository: "acme/tool", published: "1.2.0" },
+        written: [".release-it.json", ".github/workflows/release.yml", "package.json"],
+      });
+      expect(npmRegistry.calls).toEqual([
+        "isPublished @acme/tool",
+        "build",
+        "publish",
+        "trust @acme/tool acme/tool release.yml",
+      ]);
+    });
+  });
+
+  describe("Scenario: A new npm package with no release", () => {
+    it("publishes nothing and says to run the setup again after the first release", () => {
+      const scratch = createScratch({ "package.json": createPackageJsonFixture() });
+      scratch.setOrigin("https://github.com/acme/tool.git");
+      const npmRegistry = new NpmRegistryFake();
+
+      const answer = setUp(scratch, { target: "npm", interactive: true }, npmRegistry);
+
+      expect(answer).toMatchObject({ npm: { _tag: "NoReleaseYet", name: "@acme/tool" } });
+      expect(npmRegistry.calls).toEqual(["isPublished @acme/tool"]);
+    });
+  });
+
+  describe("Scenario: A new npm package away from its release", () => {
+    it("publishes nothing from a tree that changed since the tag", () => {
+      const scratch = createReleasedPackage();
+      scratch.project.writeText("README.md", "changed\n");
+      const npmRegistry = new NpmRegistryFake();
+
+      const answer = setUp(scratch, { target: "npm", interactive: true }, npmRegistry);
+
+      expect(answer).toMatchObject({ npm: { _tag: "NotAtRelease", tag: "v1.2.0" } });
+      expect(npmRegistry.calls).toEqual(["isPublished @acme/tool"]);
+    });
+  });
+
+  describe("Scenario: An npm package npm already holds", () => {
+    it("adds the trusted publisher alone", () => {
+      const scratch = createReleasedPackage();
+      const npmRegistry = new NpmRegistryFake();
+      npmRegistry.isPublishedToReturn = true;
+
+      const answer = setUp(scratch, { target: "npm", interactive: true }, npmRegistry);
+
+      expect(answer).toMatchObject({ npm: { _tag: "Trusted", published: undefined } });
+      expect(npmRegistry.calls).toEqual([
+        "isPublished @acme/tool",
+        "trust @acme/tool acme/tool release.yml",
+      ]);
+    });
+  });
+
+  describe("Scenario: An npm package already published from its release workflow", () => {
+    it("does nothing on npm when run again", () => {
+      const scratch = createReleasedPackage();
+      setUp(scratch, { target: "npm" });
+      const npmRegistry = new NpmRegistryFake();
+      npmRegistry.isPublishedToReturn = true;
+
+      const answer = setUp(scratch, { interactive: true }, npmRegistry);
+
+      expect(answer).toMatchObject({ npm: { _tag: "AlreadyOptedIn" } });
+      expect(npmRegistry.calls).toEqual(["isPublished @acme/tool"]);
+    });
+  });
+
+  describe("Scenario: The npm target outside a terminal", () => {
+    it("does nothing on npm, where the two-factor prompt could not reach the owner", () => {
+      const scratch = createReleasedPackage();
+      const npmRegistry = new NpmRegistryFake();
+
+      const answer = setUp(scratch, { target: "npm", interactive: false }, npmRegistry);
+
+      expect(answer).toMatchObject({ npm: { _tag: "NotInTerminal" } });
+      expect(npmRegistry.calls).toEqual([]);
+    });
+  });
+
+  describe("Scenario: The first publish fails", () => {
+    it("still writes the files, and adds no trusted publisher", () => {
+      const scratch = createReleasedPackage();
+      const npmRegistry = new NpmRegistryFake();
+      npmRegistry.publishToReturn = false;
+
+      const answer = setUp(scratch, { target: "npm", interactive: true }, npmRegistry);
+
+      expect(answer).toMatchObject({
+        npm: { _tag: "Failed", step: "publish" },
+        written: [".release-it.json", ".github/workflows/release.yml", "package.json"],
+      });
+      expect(npmRegistry.calls).toEqual(["isPublished @acme/tool", "publish"]);
+    });
+  });
+
+  describe("Scenario: An npm package with no GitHub repository", () => {
+    it("does nothing on npm: no workflow can be its trusted publisher", () => {
+      const scratch = createScratch({ "package.json": createPackageJsonFixture() });
+      scratch.tag("v1.2.0");
+      const npmRegistry = new NpmRegistryFake();
+
+      const answer = setUp(scratch, { target: "npm", interactive: true }, npmRegistry);
+
+      expect(answer).toMatchObject({ npm: { _tag: "NoGitHubRepository" } });
+      expect(npmRegistry.calls).toEqual(["isPublished @acme/tool"]);
+    });
+  });
+
+  describe("Scenario: The npm target and no package name", () => {
+    it("refuses", () => {
+      const scratch = createScratch({
+        "package.json": `${JSON.stringify({ version: "1.2.0" })}\n`,
+      });
+
+      expect(setUp(scratch, { target: "npm" })).toMatchObject({
+        _tag: "Refused",
+        error: { _tag: "NoPackageNameError" },
+      });
     });
   });
 

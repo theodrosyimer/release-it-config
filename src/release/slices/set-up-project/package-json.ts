@@ -11,6 +11,7 @@ import { SHARED_CONFIGURATION } from "#/release/contracts/shared-configuration";
 const dependenciesSchema = z.record(z.string(), z.string()).optional();
 
 export const packageJsonSchema = z.looseObject({
+  name: z.string().optional(),
   version: z.string().optional(),
   private: z.boolean().optional(),
   engines: z.looseObject({ vscode: z.string().optional() }).optional(),

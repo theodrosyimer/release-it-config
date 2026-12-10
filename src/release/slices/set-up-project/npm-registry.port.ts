@@ -1,0 +1,16 @@
+/**
+ * npm, as the setup uses it for a project that publishes there: whether npm holds the package, its
+ * first publish, and its trusted publisher. Publishing and adding a trusted publisher each stop for
+ * the owner's two-factor approval, which npm requires and no agent can give
+ * (docs/npm-first-publish-and-trusted-publisher.md).
+ */
+export interface NpmRegistryPort {
+  /** Whether npm holds a package by this name. */
+  isPublished(name: string): boolean;
+  /** Runs the project's `build` script; whether it succeeded. */
+  build(): boolean;
+  /** Publishes the project as it is, `pnpm publish --access public`; whether it succeeded. */
+  publish(): boolean;
+  /** Adds the release workflow as the package's trusted publisher; whether it succeeded. */
+  trust(name: string, repository: string, workflowFile: string): boolean;
+}

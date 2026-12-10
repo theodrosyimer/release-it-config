@@ -12,7 +12,7 @@ export const COMMAND_LINE = {
       arguments:
         "[--target <npm|vscode-marketplace|github-release|verdaccio>] [--after <workflow>]",
       description:
-        "Sets the project up, once, from its root, for its release target. Publishing is opt-in: with no `--target`, a project makes the GitHub release alone, unless package.json has `engines.vscode` (the VS Code Marketplace) or its release workflow already publishes to npm (a first run with `--target npm` opted in, and a later run keeps it); `--target npm` publishes to npm, `--target github-release` stops it. Writes `.release-it.json` extending the shared configuration, keeping the project's own `before:init` checks; writes `.github/workflows/release.yml` from the owner's template for the target, run after the project's CI workflow (`--after` names it when several run on push and pull requests), or on every push to main when it has none; adds the `release` and `release:dry` scripts and the exact versions of release-it, its changelog plugin and the shared configuration to package.json; keeps CHANGELOG.md out of the project's formatter. Refused, writing nothing, when the project cannot release with it (`exitCodes`). Prints what it wrote, then what the owner does by hand (`byHand`).",
+        "Sets the project up, once, from its root, for its release target. Publishing is opt-in: with no `--target`, a project makes the GitHub release alone, unless package.json has `engines.vscode` (the VS Code Marketplace) or its release workflow already publishes to npm (a first run with `--target npm` opted in, and a later run keeps it); `--target npm` publishes to npm, `--target github-release` stops it. Writes `.release-it.json` extending the shared configuration, keeping the project's own `before:init` checks; writes `.github/workflows/release.yml` from the owner's template for the target, run after the project's CI workflow (`--after` names it when several run on push and pull requests), or on every push to main when it has none; adds the `release` and `release:dry` scripts and the exact versions of release-it, its changelog plugin and the shared configuration to package.json; keeps CHANGELOG.md out of the project's formatter. For the npm target, run from a terminal on the run that opts in, or while npm does not hold the package: publishes a package npm does not hold yet from its latest release (its clean, tagged commit), then adds the release workflow as the package's trusted publisher, each stopping for the owner's two-factor approval (`npmOutcomes`). Refused, writing nothing, when the project cannot release with it (`exitCodes`). Prints what it wrote, then what the owner does by hand (`byHand`).",
     },
   },
   options: {
@@ -26,6 +26,7 @@ export const COMMAND_LINE = {
   exitCodes: {
     "0": "The project is set up, or already was.",
     "1": "The setup was refused, and wrote nothing: no package.json; a package.json whose version is not its latest tag's; release-it configuration that release-it would merge with the one the setup writes (a `release-it` key in package.json, a `.release-it.*` file other than `.release-it.json`); the npm target with a `publishConfig.registry` other than npm's; the Verdaccio target, which no runner reaches yet; a VS Code extension with no `package` script; several CI workflows and no `--after`, or an `--after` that names none.",
+    "3": "The project is set up, but a step on npm failed (`npmOutcomes.Failed`): its output says why; run the setup again once it is fixed.",
     "2": "A usage error: no command, an unknown one, an unknown option, a target that is none of the four, or an argument the command does not take.",
   },
   byHand: {
@@ -33,8 +34,22 @@ export const COMMAND_LINE = {
     commit:
       "Commit the changes. The next `feat`, `fix`, `perf`, `revert` or breaking change on main cuts a release; the other commit types cut none.",
   },
+  npmOutcomes: {
+    NotInTerminal:
+      "nothing done on npm: the setup is not in a terminal, where npm's two-factor prompt could reach the owner; run it again from one",
+    AlreadyOptedIn:
+      "nothing to do: npm holds the package, and the project published there before this run",
+    NoGitHubRepository:
+      "nothing done on npm: the project's origin is not on github.com, so no workflow can be its trusted publisher",
+    NoReleaseYet:
+      "npm does not hold it and the project has no release yet: after its first release, whose publish step fails (npm sets a trusted publisher only for a package it holds), run the setup again from that release's commit",
+    NotAtRelease:
+      "npm does not hold it: run the setup again from that release's commit with a clean tree, to publish it by hand",
+    Failed: "a step on npm failed, its output above says why; run the setup again once it is fixed",
+    Trusted: "added the release workflow `release.yml` as the trusted publisher",
+  },
   byHandForTarget: {
-    npm: "On npmjs.com, give the package a trusted publisher: GitHub Actions, this repository, the workflow `release.yml`. A package never published needs its first version published by hand before a trusted publisher can be set (npm/cli#8544).",
+    npm: "Approve npm's two-factor prompts when the setup publishes or adds the trusted publisher: the release workflow publishes every later release (docs/npm-first-publish-and-trusted-publisher.md).",
     "vscode-marketplace":
       "Add the repository secret `VSCE_PAT`, a Visual Studio Marketplace token allowed to publish the extension.",
     "github-release": "Nothing more: the release is the GitHub release.",
