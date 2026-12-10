@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.2](https://github.com/theodrosyimer/release-it-config/compare/1.0.1...1.0.2) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* the install step names the pre-commit hook only when the setup wrote one ([b98c58c](https://github.com/theodrosyimer/release-it-config/commit/b98c58cf76f428fcf784467875fd7ead94e791f5))
+
+### 📚 Documentation
+
+* npm lists a published version about two minutes after its Publish step ([ce7ba1b](https://github.com/theodrosyimer/release-it-config/commit/ce7ba1b8ad04f11aae9d90a57618b16d40fc1f97))
+* npm serves a new version's tarball after its metadata ([e8211bc](https://github.com/theodrosyimer/release-it-config/commit/e8211bc66cf6a8704e8c780bf3ed41b8cfd3f1bb))
+
 ## [1.0.1](https://github.com/theodrosyimer/release-it-config/compare/1.0.0...1.0.1) (2026-12-10)
 
 ### 🐛 Bug Fixes
