@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.0](https://github.com/theodrosyimer/release-it-config/compare/1.0.6...1.1.0) (2026-12-10)
+
+### ✨ Features
+
+* git hooks with lint-staged and commitlint ([38ce6f4](https://github.com/theodrosyimer/release-it-config/commit/38ce6f4be0d66193903e605c024ea856b0a18e55))
+
 ## [1.0.6](https://github.com/theodrosyimer/release-it-config/compare/1.0.5...1.0.6) (2026-12-10)
 
 ### 🐛 Bug Fixes
