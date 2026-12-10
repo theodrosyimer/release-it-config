@@ -4,8 +4,17 @@
  * are this package's own.
  */
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -20,12 +29,18 @@ import {
 
 const CLI = resolve(import.meta.dirname, "cli.ts");
 
+const SLICE = "release-it-config/release/set-up-project";
+
+/** This package's root, where `pnpm build` and `pnpm pack` run. */
+const OWN_ROOT = resolve(import.meta.dirname, "..");
+
 /** The Node version the command writes into a project without `.nvmrc`: this package's own. */
 const OWN_NODE_VERSION = readFileSync(resolve(import.meta.dirname, "../.nvmrc"), "utf8").trim();
 
 const OWN_PACKAGE = z
   .object({
     version: z.string(),
+    packageManager: z.string(),
     devDependencies: z.object({
       "release-it": z.string(),
       "@release-it/conventional-changelog": z.string(),
@@ -191,5 +206,66 @@ describe("the command line", () => {
         /^release target: npm\nthe release runs after the CI workflow "test" passes on main\n/,
       ),
     });
+  });
+});
+
+const packedManifestSchema = z.object({ dependencies: z.record(z.string(), z.string()) });
+
+/**
+ * This package as npm publishes it: built, packed by `pnpm pack` (which writes the manifest
+ * `pnpm publish` sends), unpacked into a scratch folder, its dependencies linked from this
+ * package's own installation. Returns the packed command line and the folder to remove.
+ */
+const packOwnPackage = (): { cli: string; folder: string } => {
+  const folder = mkdtempSync(join(tmpdir(), "release-it-config-packed-"));
+  const steps = [
+    spawnSync(process.execPath, ["node_modules/ts7/bin/tsc", "-p", "tsconfig.build.json"], {
+      cwd: OWN_ROOT,
+      encoding: "utf8",
+    }),
+    spawnSync("pnpm", ["pack", "--pack-destination", folder], { cwd: OWN_ROOT, encoding: "utf8" }),
+  ];
+  for (const step of steps) if (step.status !== 0) throw new Error(step.stderr || step.stdout);
+  const tarball = readdirSync(folder).find((name) => name.endsWith(".tgz"));
+  if (tarball === undefined) throw new Error(`pnpm pack wrote no tarball into ${folder}`);
+  spawnSync("tar", ["-xzf", join(folder, tarball), "-C", folder]);
+  const packed = join(folder, "package");
+  const manifest = packedManifestSchema.parse(
+    JSON.parse(readFileSync(join(packed, "package.json"), "utf8")),
+  );
+  for (const name of Object.keys(manifest.dependencies)) {
+    const link = join(packed, "node_modules", name);
+    mkdirSync(dirname(link), { recursive: true });
+    symlinkSync(realpathSync(join(OWN_ROOT, "node_modules", name)), link);
+  }
+  return { cli: join(packed, "dist", "cli.js"), folder };
+};
+
+describe(SLICE, () => {
+  describe("Scenario: The setup as npm publishes it", () => {
+    it("sets packageManager to the pnpm of the setup's source package.json, run from the packed package", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({ packageManager: undefined }),
+        ".github/workflows/main.yml": createCiWorkflowFixture("NPM Package CI"),
+      });
+      const { cli, folder } = packOwnPackage();
+
+      try {
+        const { status, stderr } = spawnSync(process.execPath, [cli, "setup"], {
+          cwd: scratch.root,
+          encoding: "utf8",
+        });
+
+        expect({
+          status,
+          stderr,
+          packageManager: z
+            .object({ packageManager: z.string().optional() })
+            .parse(JSON.parse(scratch.project.readText("package.json") ?? "{}")).packageManager,
+        }).toEqual({ status: 0, stderr: "", packageManager: OWN_PACKAGE.packageManager });
+      } finally {
+        rmSync(folder, { recursive: true, force: true });
+      }
+    }, 120_000);
   });
 });

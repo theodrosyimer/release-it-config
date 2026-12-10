@@ -38,6 +38,12 @@ a first publish to npm by hand). What a project can do with it is its contract r
   ports, package.json's and the workspace's reading, the npm steps in `npm-publisher.ts`),
   `infrastructure/` (the disk, git, npm, the pnpm workspace), `slices/set-up-project/` and `slices/publish-to-npm/`; `src/cli.ts` is the
   command line, `src/index.ts` the contract only.
+- **The command line runs as npm publishes it**: `pnpm pack` and `pnpm publish` leave
+  `packageManager` and `prepare` out of the package.json they write (pnpm 12.11.2), so the setup's
+  own pnpm reaches the published package as `package-manager.txt`, which the `prepack` script
+  writes. One scenario builds, packs and runs the packed `dist/cli.js`
+  (`src/cli.integration.test.ts`): a test run from `src/` reads the source package.json and
+  cannot see a field the pack drops.
 - **npm is never called by a test**: publishing and `npm trust` change the owner's packages, and
   the command line asks nothing of npm outside a terminal.
 - **The contract is recorded**: after a deliberate change of `src/release/contracts/`, run

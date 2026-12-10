@@ -12,6 +12,7 @@
   "files": [
     "dist",
     ".nvmrc",
+    "package-manager.txt",
     ".release-it.json",
     "targets",
     "templates/npm-registry"
@@ -40,6 +41,7 @@
     "contract:record": "node --conditions=@repo/source scripts/record-public-contract.ts",
     "fmt": "oxfmt .",
     "fmt:check": "oxfmt --check .",
+    "prepack": "node -p \"require('./package.json').packageManager\" > package-manager.txt",
     "prepare": "git config core.hooksPath .githooks",
     "release": "release-it",
     "release:dry": "release-it --dry-run",

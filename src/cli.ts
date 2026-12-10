@@ -36,14 +36,24 @@ const USAGE_ERROR = { code: 2, lines: [USAGE], stream: "stderr" } as const satis
 const readOwnFile = (path: string): string =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
+const packageManagerSchema = z.string().regex(/^pnpm@\d+\.\d+\.\d+/);
+
 const ownPackageSchema = z.object({
   version: z.string().regex(/^\d+\.\d+\.\d+$/),
-  packageManager: z.string().regex(/^pnpm@\d+\.\d+\.\d+/),
+  packageManager: packageManagerSchema.optional(),
   devDependencies: z.object({
     "release-it": z.string(),
     "@release-it/conventional-changelog": z.string(),
   }),
 });
+
+/**
+ * The setup's own pnpm: its package.json's `packageManager`, which `pnpm pack` and `pnpm publish`
+ * leave out of the package.json they write (pnpm 12.11.2). The published package carries it in
+ * `package-manager.txt`, which the `prepack` script writes from package.json.
+ */
+const readOwnPackageManager = (fromPackageJson: string | undefined): string =>
+  fromPackageJson ?? packageManagerSchema.parse(readOwnFile("package-manager.txt").trim());
 
 const readOwnVersions = (): ReleaseVersions => {
   const ownPackage = ownPackageSchema.parse(JSON.parse(readOwnFile("package.json")));
@@ -51,7 +61,7 @@ const readOwnVersions = (): ReleaseVersions => {
     releaseIt: ownPackage.devDependencies["release-it"],
     conventionalChangelog: ownPackage.devDependencies["@release-it/conventional-changelog"],
     sharedConfiguration: ownPackage.version,
-    packageManager: ownPackage.packageManager,
+    packageManager: readOwnPackageManager(ownPackage.packageManager),
     nodeVersion: readOwnFile(".nvmrc").trim(),
   };
 };
