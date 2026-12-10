@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.5](https://github.com/theodrosyimer/release-it-config/compare/1.0.4...1.0.5) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* the pre-commit hook leaves out CI steps that rewrite files ([25f2ed5](https://github.com/theodrosyimer/release-it-config/commit/25f2ed57230abfb9b71b991750f79e2d05db1301))
+
+### 📚 Documentation
+
+* **handoff:** the hook fix's commit after the rebase ([090df49](https://github.com/theodrosyimer/release-it-config/commit/090df49dc4ebdfb8f6d1d2187a22c1420dc4acb0))
+* oxc-config and eslint-config are set up; webcapt next ([6be6413](https://github.com/theodrosyimer/release-it-config/commit/6be6413dc2667afb17a6c6a0a825211658f008b1))
+
 ## [1.0.4](https://github.com/theodrosyimer/release-it-config/compare/1.0.3...1.0.4) (2026-12-10)
 
 ### 🐛 Bug Fixes
