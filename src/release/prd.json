@@ -29,7 +29,7 @@
             "actor-and-permission": "The npm target outside a terminal: npm's two-factor approval is the owner's alone; An npm package with no GitHub repository; The owner does not sign in to npm",
             "duplicate-command": "A project already set up",
             "concurrent-commands": "n/a — the setup runs once, by one person, in one folder",
-            "rule-combination": "A release configuration with the project's own check, A project that uses oxfmt, A project with no build script, The project pins newer action digests, A project that uses Prettier, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A project with a prepare script and no pre-commit hook, A project with its own pre-commit hook, A project whose git points at its own hooks, A CI workflow that installs with --frozen-lockfile",
+            "rule-combination": "A release configuration with the project's own check, A project that uses oxfmt, A package that asks for Oxc as a peer, A project with no build script, The project pins newer action digests, A project that uses Prettier, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A project with a prepare script and no pre-commit hook, A project with its own pre-commit hook, A project whose git points at its own hooks, A CI workflow that installs with --frozen-lockfile",
             "invalid-input": "An --after that names no workflow; an unknown target or option is a usage error of the command line",
             "format-at-the-boundary": "n/a in Gherkin — a package.json or a workflow its schema refuses is refused at the boundary"
           },
@@ -357,6 +357,16 @@
               "when": "The owner runs release-it-config setup at the project's root",
               "then": {
                 "entity": "release.yml is the Oxc template with its oxfmt check and without its oxlint step"
+              }
+            },
+            {
+              "scenario": "A package that asks for Oxc as a peer",
+              "given": [
+                "An npm package with oxfmt and oxlint among its peerDependencies, as @thyi/oxc-config has, and neither among its dependencies or devDependencies"
+              ],
+              "when": "The owner runs release-it-config setup at the project's root",
+              "then": {
+                "entity": "release.yml is the Oxc template with its oxfmt check and its oxlint step"
               }
             },
             {

@@ -21,6 +21,7 @@ export const packageJsonSchema = z.looseObject({
   scripts: z.record(z.string(), z.string()).optional(),
   dependencies: dependenciesSchema,
   devDependencies: dependenciesSchema,
+  peerDependencies: dependenciesSchema,
   "release-it": z.unknown().optional(),
   "simple-git-hooks": z.unknown().optional(),
 });
@@ -105,10 +106,15 @@ export const planPackageManager = (packageJson: PackageJson, own: string): Packa
   return isOlder(currentVersion, ownVersion) ? { _tag: "Move", to: own } : { _tag: "Keep" };
 };
 
-/** Whether the project installs a tool, as a dependency or a development dependency. */
+/**
+ * Whether the project installs a tool: as a dependency, a development dependency, or a peer
+ * dependency, which pnpm installs too (`autoInstallPeers`, on by default), as `@thyi/oxc-config`
+ * asks for oxfmt and oxlint.
+ */
 export const hasDependency = (packageJson: PackageJson, name: string): boolean =>
   packageJson.dependencies?.[name] !== undefined ||
-  packageJson.devDependencies?.[name] !== undefined;
+  packageJson.devDependencies?.[name] !== undefined ||
+  packageJson.peerDependencies?.[name] !== undefined;
 
 export const hasScript = (packageJson: PackageJson, name: string): boolean =>
   packageJson.scripts?.[name] !== undefined;

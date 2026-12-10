@@ -774,6 +774,22 @@ describe(SLICE, () => {
     });
   });
 
+  describe("Scenario: A package that asks for Oxc as a peer", () => {
+    it("writes the Oxc template with its oxfmt check and its oxlint step", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture({
+          peerDependencies: { oxfmt: "^0.64.0", oxlint: "^1.79.0" },
+        }),
+      });
+
+      setUp(scratch);
+
+      const { stepNames } = readWorkflow(scratch);
+      expect(stepNames).toContain("Check formatting (oxfmt)");
+      expect(stepNames).toContain("Lint and typecheck (oxlint, replaces `tsc --noEmit`)");
+    });
+  });
+
   describe("Scenario: A project with no build script", () => {
     it("writes no Build Package step", () => {
       const scratch = createScratch({ "package.json": createPackageJsonFixture() });
