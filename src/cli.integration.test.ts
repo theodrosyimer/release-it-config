@@ -92,7 +92,10 @@ describe("the command line", () => {
   });
 
   it("writes this package's own version and the release-it it releases itself with", () => {
-    const scratch = createScratch({ "package.json": createPackageJsonFixture() });
+    const scratch = createScratch({
+      "package.json": createPackageJsonFixture(),
+      ".github/workflows/main.yml": createCiWorkflowFixture("NPM Package CI"),
+    });
 
     run(scratch, ["setup"]);
 
@@ -110,6 +113,7 @@ describe("the command line", () => {
     const scratch = createScratch({
       "package.json": createPackageJsonFixture({ private: true }),
       ".release-it.json": `${JSON.stringify({ hooks: { "before:init": ["pnpm validate"] } })}\n`,
+      ".github/workflows/main.yml": createCiWorkflowFixture("NPM Package CI"),
     });
     run(scratch, ["setup"]);
 
@@ -117,7 +121,7 @@ describe("the command line", () => {
       status: 0,
       stdout: toOutput([
         "release target: github-release",
-        "the release runs on every push to main: the project has no CI workflow",
+        'the release runs after the CI workflow "NPM Package CI" passes on main',
         "wrote nothing: the project is already set up",
         "kept the project's check before a release: pnpm validate",
         COMMAND_LINE.preCommitHook.NoCiChecks,

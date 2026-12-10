@@ -60,9 +60,17 @@ afterEach(() => {
   for (const scratch of scratches.splice(0)) scratch.remove();
 });
 
-/** A project with the files given, and an `.nvmrc` unless the files say otherwise. */
+/**
+ * A project with the files given, an `.nvmrc` unless told otherwise, and the CI workflow
+ * NPM Package CI unless the files hold workflows of their own.
+ */
 const createScratch = (files: Record<string, string>, nvmrc = true): ScratchProject => {
-  const scratch = createScratchProjectFixture(nvmrc ? { ".nvmrc": "v26.14.0\n", ...files } : files);
+  const hasWorkflows = Object.keys(files).some((path) => path.startsWith(".github/workflows/"));
+  const scratch = createScratchProjectFixture({
+    ...(nvmrc && { ".nvmrc": "v26.14.0\n" }),
+    ...(!hasWorkflows && { ".github/workflows/main.yml": NPM_CI }),
+    ...files,
+  });
   scratches.push(scratch);
   return scratch;
 };
@@ -177,17 +185,22 @@ describe(SLICE, () => {
   });
 
   describe("Scenario: A project with no CI workflow", () => {
-    it("runs the release on every push to main, with no condition on a CI run", () => {
-      const scratch = createScratch({
+    it("refuses, saying a CI workflow is required to add release-it", () => {
+      const scratch = createScratchProjectFixture({
         "package.json": createPackageJsonFixture({ scripts: { build: "tsc" } }),
       });
+      scratches.push(scratch);
 
-      const answer = setUp(scratch);
-
-      expect(answer).toMatchObject({ _tag: "SetUp", chainedAfter: undefined });
-      const { on, job } = readWorkflow(scratch);
-      expect(on).toEqual({ push: { branches: ["main"] } });
-      expect(job.if).toBeUndefined();
+      expect(setUp(scratch)).toMatchObject({
+        _tag: "Refused",
+        error: {
+          _tag: "NoCiWorkflowError",
+          message: expect.stringMatching(
+            /^a CI workflow is required to add release-it to a project/,
+          ),
+        },
+      });
+      expect(scratch.project.readText(".release-it.json")).toBeUndefined();
     });
   });
 

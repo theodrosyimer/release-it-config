@@ -60,6 +60,12 @@ export class VersionBehindTagError {
   }
 }
 
+export class NoCiWorkflowError {
+  readonly _tag = "NoCiWorkflowError";
+  readonly message =
+    "a CI workflow is required to add release-it to a project: the release runs only after the project's CI workflow passes on main, and no workflow in .github/workflows runs on push and on pull requests; add one, then run the setup again";
+}
+
 export class SeveralCiWorkflowsError {
   readonly _tag = "SeveralCiWorkflowsError";
   readonly message: string;
@@ -88,5 +94,6 @@ export type SetUpProjectError =
   | VerdaccioTargetError
   | MissingPackageScriptError
   | VersionBehindTagError
+  | NoCiWorkflowError
   | SeveralCiWorkflowsError
   | UnknownCiWorkflowError;

@@ -150,10 +150,7 @@ const run = (): Outcome => {
   if (answer._tag === "Refused")
     return { code: 1, lines: [answer.error.message], stream: "stderr" };
 
-  const chained =
-    answer.chainedAfter === undefined
-      ? "the release runs on every push to main: the project has no CI workflow"
-      : `the release runs after the CI workflow "${answer.chainedAfter}" passes on main`;
+  const chained = `the release runs after the CI workflow "${answer.chainedAfter}" passes on main`;
   const written =
     answer.written.length > 0
       ? answer.written.map((path) => `wrote ${path}`)

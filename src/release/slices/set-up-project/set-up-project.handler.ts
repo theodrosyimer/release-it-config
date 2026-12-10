@@ -58,6 +58,7 @@ import {
 import type { RepositoryPort } from "#/release/domain/repository.port";
 import {
   MissingPackageScriptError,
+  NoCiWorkflowError,
   NoPackageJsonError,
   NoPackageNameError,
   OtherRegistryError,
@@ -91,8 +92,8 @@ export type SetUpProjectAnswer =
   | {
       _tag: "SetUp";
       target: ReleaseTarget;
-      /** The CI workflow the release runs after; none when it runs on every push to main. */
-      chainedAfter: string | undefined;
+      /** The CI workflow the release runs after. */
+      chainedAfter: string;
       written: string[];
       keptChecks: string[];
       preCommitHook: PreCommitHookOutcome;
@@ -305,10 +306,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     return refuse(new VersionBehindTagError(version, tag));
   }
 
-  findCiWorkflow(
-    workflows: ProjectWorkflow[],
-    after: string | undefined,
-  ): string | undefined | Refusal {
+  findCiWorkflow(workflows: ProjectWorkflow[], after: string | undefined): string | Refusal {
     if (after !== undefined) {
       const named = workflows.find((workflow) => workflow.name === after);
       if (named === undefined)
@@ -321,9 +319,11 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
       return named.name;
     }
     const ciWorkflows = workflows.filter((workflow) => workflow.isCi);
-    if (ciWorkflows.length > 1)
+    const [only, ...others] = ciWorkflows;
+    if (only === undefined) return refuse(new NoCiWorkflowError());
+    if (others.length > 0)
       return refuse(new SeveralCiWorkflowsError(ciWorkflows.map((workflow) => workflow.name)));
-    return ciWorkflows[0]?.name;
+    return only.name;
   }
 
   getFormatterIgnores(packageJson: PackageJson): [string, string][] {

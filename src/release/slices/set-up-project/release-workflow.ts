@@ -1,7 +1,7 @@
 /**
  * The project's release workflow: the owner's template, never one written anew (AGENTS.md). The
- * setup changes only what the project makes it change: the CI workflow it runs after (or every
- * push to main when there is none), the action digests the project already pins, the steps of a
+ * setup changes only what the project makes it change: the CI workflow it runs after, the action
+ * digests the project already pins, the steps of a
  * tool the project does not have, and, for a target other than npm, every npm step and the
  * `id-token: write` permission only npm's trusted publishing uses.
  */
@@ -16,8 +16,8 @@ export type ReleaseWorkflowTemplates = { standard: string; oxc: string };
 export type ReleaseWorkflowOptions = {
   templates: ReleaseWorkflowTemplates;
   target: ReleaseTarget;
-  /** The CI workflow the release runs after; none runs it on every push to main. */
-  ciWorkflowName: string | undefined;
+  /** The CI workflow the release runs after. */
+  ciWorkflowName: string;
   actionPins: ReadonlyMap<string, string>;
   hasBuildScript: boolean;
   tools: { oxfmt: boolean; oxlint: boolean };
@@ -68,12 +68,7 @@ const removeSteps = (job: YAMLMap, names: string[]): void => {
   );
 };
 
-const chainAfter = (document: Document, job: YAMLMap, ciWorkflowName: string | undefined): void => {
-  if (ciWorkflowName === undefined) {
-    document.set("on", document.createNode({ push: { branches: ["main"] } }));
-    job.delete("if");
-    return;
-  }
+const chainAfter = (document: Document, ciWorkflowName: string): void => {
   const name = new Scalar(ciWorkflowName);
   name.type = Scalar.QUOTE_DOUBLE;
   const workflows = getMap(
@@ -115,7 +110,7 @@ export const createReleaseWorkflow = ({
   const document = parseDocument(usePins(usesOxc ? templates.oxc : templates.standard, actionPins));
   const job = getJob(document);
 
-  chainAfter(document, job, ciWorkflowName);
+  chainAfter(document, ciWorkflowName);
   if (usesOxc && !tools.oxfmt) removeSteps(job, [STEP.oxfmt]);
   if (usesOxc && !tools.oxlint) removeSteps(job, [STEP.oxlint]);
   if (!hasBuildScript) removeSteps(job, [STEP.build]);
