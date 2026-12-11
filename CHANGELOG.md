@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.2](https://github.com/theodrosyimer/release-it-config/compare/1.1.1...1.1.2) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* keep the changelog out of oxfmt.config.ts ([091c35d](https://github.com/theodrosyimer/release-it-config/commit/091c35dabd783ff75c1742e16256517864de78be))
+
 ## [1.1.1](https://github.com/theodrosyimer/release-it-config/compare/1.1.0...1.1.1) (2026-12-10)
 
 ### 🐛 Bug Fixes
