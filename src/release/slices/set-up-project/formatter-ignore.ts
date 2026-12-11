@@ -34,6 +34,46 @@ export const addToOxfmtIgnore = (text: string): string => {
   );
 };
 
+const CHANGELOG_ENTRY = `'${CHANGELOG_PATH}'`;
+
+/** An array that fits on one line, as oxfmt prints it: kept there, else one entry per line. */
+const printIgnorePatterns = (indent: string, entries: string[]): string => {
+  const line = `${indent}ignorePatterns: [${entries.join(", ")}],`;
+  if (line.length <= OXFMT_DEFAULT_PRINT_WIDTH) return line;
+  return [
+    `${indent}ignorePatterns: [`,
+    ...entries.map((entry) => `${indent}  ${entry},`),
+    `${indent}],`,
+  ].join("\n");
+};
+
+/**
+ * `oxfmt.config.ts` as `oxc-config setup` writes it, with CHANGELOG.md last among its
+ * ignorePatterns: on their one line, or on its own line before the array's closing one, or in a
+ * new ignorePatterns after the preset's spread. The same text when it already lists it.
+ */
+export const addToOxfmtConfigurationModule = (text: string): string => {
+  if (text.includes(CHANGELOG_ENTRY)) return text;
+  const oneLine = /^( *)ignorePatterns: \[(.+)\],$/m.exec(text);
+  if (oneLine !== null) {
+    const [line, indent = "", entries = ""] = oneLine;
+    return text.replace(
+      line,
+      printIgnorePatterns(indent, [...entries.split(", "), CHANGELOG_ENTRY]),
+    );
+  }
+  const opening = /^( *)ignorePatterns: \[\n/m.exec(text);
+  if (opening !== null) {
+    const indent = opening[1] ?? "";
+    const closing = text.indexOf(`\n${indent}],`, opening.index);
+    return `${text.substring(0, closing)}\n${indent}  ${CHANGELOG_ENTRY},${text.substring(closing)}`;
+  }
+  return text.replace(
+    /^( *)\.\.\.oxfmtConfig,\n/m,
+    (spread: string, indent: string) => `${spread}${indent}ignorePatterns: [${CHANGELOG_ENTRY}],\n`,
+  );
+};
+
 /** `.prettierignore` holding CHANGELOG.md; the same text when it already does. */
 export const addToPrettierIgnore = (text: string | undefined): string => {
   if (text === undefined) return `${CHANGELOG_PATH}\n`;

@@ -13,6 +13,7 @@ import {
   OTHER_HOOK_MANAGER_PATHS,
   OTHER_RELEASE_CONFIGURATION_PATHS,
   NODE_VERSION_PATH,
+  OXFMT_CONFIGURATION_MODULE_PATH,
   OXFMT_CONFIGURATION_PATH,
   PACKAGE_JSON_PATH,
   PRE_COMMIT_HOOK_PATH,
@@ -22,6 +23,7 @@ import {
 } from "#/release/contracts/project-layout";
 import type { ReleaseTarget } from "#/release/contracts/release-targets";
 import {
+  addToOxfmtConfigurationModule,
   addToOxfmtIgnore,
   addToPrettierIgnore,
   getPrintWidth,
@@ -418,6 +420,12 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     const oxfmtConfiguration = this.project.readText(OXFMT_CONFIGURATION_PATH);
     if (oxfmtConfiguration !== undefined)
       ignores.push([OXFMT_CONFIGURATION_PATH, addToOxfmtIgnore(oxfmtConfiguration)]);
+    const oxfmtConfigurationModule = this.project.readText(OXFMT_CONFIGURATION_MODULE_PATH);
+    if (oxfmtConfigurationModule !== undefined)
+      ignores.push([
+        OXFMT_CONFIGURATION_MODULE_PATH,
+        addToOxfmtConfigurationModule(oxfmtConfigurationModule),
+      ]);
     const prettierIgnore = this.project.readText(PRETTIER_IGNORE_PATH);
     if (prettierIgnore !== undefined || hasDependency(packageJson, "prettier"))
       ignores.push([PRETTIER_IGNORE_PATH, addToPrettierIgnore(prettierIgnore)]);

@@ -44,6 +44,11 @@ export const PROJECT_LAYOUT = {
     description:
       "When the project holds it, CHANGELOG.md joins its `ignorePatterns`: release-it writes the changelog in a form the format check refuses.",
   },
+  oxfmtConfigurationModule: {
+    path: "oxfmt.config.ts",
+    description:
+      "As `oxc-config setup` writes it: when the project holds it, CHANGELOG.md joins its `ignorePatterns`, for the same reason, printed as the preset's `oxfmt --check` accepts it.",
+  },
   prettierIgnore: {
     path: ".prettierignore",
     description:
@@ -116,6 +121,7 @@ export const PACKAGE_JSON_PATH = PROJECT_LAYOUT.packageJson.path;
 export const RELEASE_WORKFLOW_PATH = PROJECT_LAYOUT.releaseWorkflow.path;
 export const WORKFLOWS_FOLDER_PATH = PROJECT_LAYOUT.workflowsFolder.path;
 export const OXFMT_CONFIGURATION_PATH = PROJECT_LAYOUT.oxfmtConfiguration.path;
+export const OXFMT_CONFIGURATION_MODULE_PATH = PROJECT_LAYOUT.oxfmtConfigurationModule.path;
 export const PRETTIER_IGNORE_PATH = PROJECT_LAYOUT.prettierIgnore.path;
 export const CHANGELOG_PATH = PROJECT_LAYOUT.changelog.path;
 export const NODE_VERSION_PATH = PROJECT_LAYOUT.nodeVersion.path;

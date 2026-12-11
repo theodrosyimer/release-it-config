@@ -22,7 +22,7 @@
           "applicationComponents": ["application", "infrastructure"],
           "edgeCases": {
             "broken-rule": "A package.json behind its latest tag, A release-it key in package.json, Another release-it configuration file, The Verdaccio target, The npm target and another registry, A VS Code extension with no package script, No package.json, The npm target and no package name, A project on another package manager, A project with no CI workflow, The npm target where nothing would publish",
-            "state-variant": "A project already set up, A project set up for npm before; a project with no release configuration is the success scenarios', A new npm package at its release, A new npm package with no release, A new npm package away from its release, An npm package npm already holds, An npm package already published from its release workflow, A project with its own .nvmrc, A monorepo set up for npm before, A new monorepo at its release, The setup as npm publishes it",
+            "state-variant": "A project already set up, A project set up by oxc-config, A project set up for npm before; a project with no release configuration is the success scenarios', A new npm package at its release, A new npm package with no release, A new npm package away from its release, An npm package npm already holds, An npm package already published from its release workflow, A project with its own .nvmrc, A monorepo set up for npm before, A new monorepo at its release, The setup as npm publishes it",
             "boundary": "A package.json at its latest tag's version, A project on a newer pnpm, A project on an older pnpm",
             "zero-one-many": "Several CI workflows and no --after (several), The owner sets up an npm package (one), A project with no git hooks, The pre-commit hook with and without lint-staged, A package.json with no packageManager, A project with no .nvmrc, A monorepo opted in to npm (many packages), A monorepo whose packages are all private (none public)",
             "before-at-after-deadline": "n/a — the setup depends on no date or time",
@@ -456,6 +456,16 @@
               "when": "The owner runs release-it-config setup at the project's root",
               "then": {
                 "entity": ".oxfmtrc.json keeps dist and gains CHANGELOG.md in its ignorePatterns"
+              }
+            },
+            {
+              "scenario": "A project set up by oxc-config",
+              "given": [
+                "An oxfmt.config.ts as oxc-config setup writes it: with no ignorePatterns, with them on one line, or across lines with comments"
+              ],
+              "when": "The owner runs release-it-config setup at the project's root",
+              "then": {
+                "entity": "oxfmt.config.ts keeps what it held and gains CHANGELOG.md in its ignorePatterns, as the preset's oxfmt --check accepts it"
               }
             },
             {

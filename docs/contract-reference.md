@@ -107,6 +107,9 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
 - **oxfmtConfiguration**:
   - **path**: .oxfmtrc.json
   - **description**: When the project holds it, CHANGELOG.md joins its `ignorePatterns`: release-it writes the changelog in a form the format check refuses.
+- **oxfmtConfigurationModule**:
+  - **path**: oxfmt.config.ts
+  - **description**: As `oxc-config setup` writes it: when the project holds it, CHANGELOG.md joins its `ignorePatterns`, for the same reason, printed as the preset's `oxfmt --check` accepts it.
 - **prettierIgnore**:
   - **path**: .prettierignore
   - **description**: In a project that uses Prettier, CHANGELOG.md joins it, for the same reason; the setup writes the file when it is absent.

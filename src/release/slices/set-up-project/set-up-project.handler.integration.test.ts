@@ -1046,6 +1046,87 @@ describe(SLICE, () => {
     });
   });
 
+  describe("Scenario: A project set up by oxc-config", () => {
+    /** oxfmt.config.ts as oxc-config setup writes it, then formats it, around its ignorePatterns. */
+    const createOxfmtConfiguration = (ignorePatterns: string): string =>
+      [
+        "import { oxfmtConfig } from '@thyi/oxc-config/oxfmt'",
+        "import { defineConfig } from 'oxfmt'",
+        "",
+        "export default defineConfig({",
+        "  ...oxfmtConfig,",
+        `${ignorePatterns}})`,
+        "",
+      ].join("\n");
+
+    /** The options of @thyi/oxc-config 4.4.5's oxfmt preset that decide how this file prints. */
+    const PRESET_OPTIONS = {
+      printWidth: 100,
+      semi: false,
+      singleQuote: true,
+      trailingComma: "all",
+    };
+
+    const setUpWith = (ignorePatterns: string): { text: string; check: number | null } => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture(),
+        "oxfmt.config.ts": createOxfmtConfiguration(ignorePatterns),
+        "preset.json": `${JSON.stringify(PRESET_OPTIONS)}\n`,
+      });
+
+      setUp(scratch);
+
+      const check = spawnSync(OXFMT, ["--check", "--config", "preset.json", "oxfmt.config.ts"], {
+        cwd: scratch.root,
+        encoding: "utf8",
+      });
+      return { text: scratch.project.readText("oxfmt.config.ts") ?? "", check: check.status };
+    };
+
+    it("keeps what oxfmt.config.ts held and adds CHANGELOG.md to its ignorePatterns, as the preset's oxfmt --check accepts it", () => {
+      expect(setUpWith("")).toEqual({
+        text: createOxfmtConfiguration("  ignorePatterns: ['CHANGELOG.md'],\n"),
+        check: 0,
+      });
+      expect(setUpWith("  ignorePatterns: ['dist', 'pnpm-lock.yaml'],\n")).toEqual({
+        text: createOxfmtConfiguration(
+          "  ignorePatterns: ['dist', 'pnpm-lock.yaml', 'CHANGELOG.md'],\n",
+        ),
+        check: 0,
+      });
+      expect(
+        setUpWith(
+          "  ignorePatterns: ['.release-it.json', 'pnpm-lock.yaml', 'docs/rules/index.html', 'output'],\n",
+        ),
+      ).toEqual({
+        text: createOxfmtConfiguration(
+          [
+            "  ignorePatterns: [",
+            "    '.release-it.json',",
+            "    'pnpm-lock.yaml',",
+            "    'docs/rules/index.html',",
+            "    'output',",
+            "    'CHANGELOG.md',",
+            "  ],",
+            "",
+          ].join("\n"),
+        ),
+        check: 0,
+      });
+      expect(
+        setUpWith("  ignorePatterns: [\n    // Machine-written.\n    'pnpm-lock.yaml',\n  ],\n"),
+      ).toEqual({
+        text: createOxfmtConfiguration(
+          "  ignorePatterns: [\n    // Machine-written.\n    'pnpm-lock.yaml',\n    'CHANGELOG.md',\n  ],\n",
+        ),
+        check: 0,
+      });
+      expect(setUpWith("  ignorePatterns: ['CHANGELOG.md'],\n").text).toBe(
+        createOxfmtConfiguration("  ignorePatterns: ['CHANGELOG.md'],\n"),
+      );
+    });
+  });
+
   describe("Scenario: The written files pass the project's format check", () => {
     it("writes .release-it.json and .oxfmtrc.json as oxfmt --check accepts them", () => {
       const scratch = createScratch({
