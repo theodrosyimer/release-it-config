@@ -50,7 +50,10 @@ a first publish to npm by hand). What a project can do with it is its contract r
   `pnpm contract:record`, then `contract generate` writes `docs/contract-reference.md`; the
   stability test fails on a change nobody recorded. Until `@thyi/contract` is published, run it
   from its source: `node --conditions=@repo/source ~/dev/projects/oss/contract/src/cli.ts generate`
-  (then `check`).
+  (then `check`). `contract setup`'s workflow, which regenerates the page on a Renovate branch,
+  comes once `@thyi/contract` is a development dependency and its GitHub App's `APP_CLIENT_ID`
+  and `APP_PRIVATE_KEY` exist: without them it fails on every Renovate branch, and Renovate never
+  merges a branch with a failed check.
 
 ## Commands
 
