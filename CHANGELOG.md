@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.2.0](https://github.com/theodrosyimer/release-it-config/compare/1.1.2...1.2.0) (2026-12-11)
+
+### ✨ Features
+
+* set git hooks up in git's own folder ([682125f](https://github.com/theodrosyimer/release-it-config/commit/682125f6209183b7cf4643d075f5163e9f846db9))
+
+### 🐛 Bug Fixes
+
+* quote the release workflow as oxfmt does ([c0bc358](https://github.com/theodrosyimer/release-it-config/commit/c0bc35877537c48bced95237c8090fd8d768e71e))
+
+### 📚 Documentation
+
+* cite the release noise, not a deleted log ([29537bf](https://github.com/theodrosyimer/release-it-config/commit/29537bfbecab99ebd6490ccb9d288f99c4cc4857))
+* record that the git hooks leave this setup ([4b1182d](https://github.com/theodrosyimer/release-it-config/commit/4b1182d52c7779a2134ac51ed13c8d0fba7bfd93))
+
 ## [1.1.2](https://github.com/theodrosyimer/release-it-config/compare/1.1.1...1.1.2) (2026-12-11)
 
 ### 🐛 Bug Fixes
