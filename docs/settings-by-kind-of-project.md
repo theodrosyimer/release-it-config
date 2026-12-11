@@ -147,7 +147,7 @@ never show. Without a release, release-it prints `No new version to release` and
 The preset decides it from each type's `effect` (`bump`, `changelog` or `hidden`;
 conventional-changelog-conventionalcommits 10.4.0, `src/whatBump.js`): a type with no `effect`
 bumps, and the `hidden: true` the copies carried is no longer read, so before 2026-12-10 every
-commit cut a release (the D-5 noise of `renovate-config`). Measured with release-it 21.0.2 and
+commit cut a release (in `renovate-config`, every merged `chore(deps)` update). Measured with release-it 21.0.2 and
 `@release-it/conventional-changelog` 12.0.0, a dry run after the tag `1.0.0`
 (`/private/tmp/claude-501/s/060508087329/scratchpad/probe/bump.sh`, 2026-12-10):
 
