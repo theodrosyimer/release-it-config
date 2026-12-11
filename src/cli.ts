@@ -44,7 +44,6 @@ const ownPackageSchema = z.object({
   devDependencies: z.object({
     "release-it": z.string(),
     "@release-it/conventional-changelog": z.string(),
-    husky: z.string(),
     "@commitlint/cli": z.string(),
   }),
 });
@@ -65,7 +64,6 @@ const readOwnVersions = (): ReleaseVersions => {
     sharedConfiguration: ownPackage.version,
     packageManager: readOwnPackageManager(ownPackage.packageManager),
     nodeVersion: readOwnFile(".nvmrc").trim(),
-    husky: ownPackage.devDependencies.husky,
     commitlintCli: ownPackage.devDependencies["@commitlint/cli"],
   };
 };
@@ -126,7 +124,10 @@ const describeGitHooks = (hooks: GitHooksOutcome): string => {
   if (hooks._tag === "Kept") return `${words.Kept} ${hooks.place}`;
   if (hooks._tag === "OptedOut") return words.OptedOut;
   if (hooks._tag === "InPlace") return words.InPlace;
-  return `${words.Written}: ${hooks.written.join(", ")}`;
+  const written = `${words.Written}: ${hooks.written.join(", ")}`;
+  return hooks.removed.length > 0
+    ? `${written}; ${words.Removed} ${hooks.removed.join(", ")}`
+    : written;
 };
 
 /** What was done on npm, one line, from the command line's words. */

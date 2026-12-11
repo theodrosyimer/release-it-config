@@ -9,6 +9,8 @@ import type { Executable } from "#/core/executable";
 import {
   COMMIT_MESSAGE_HOOK_PATH,
   COMMITLINT_CONFIGURATION_PATH,
+  HOOKS_FOLDER,
+  HUSKY_FOLDER_PATH,
   OTHER_COMMITLINT_CONFIGURATION_PATHS,
   OTHER_HOOK_MANAGER_PATHS,
   OTHER_RELEASE_CONFIGURATION_PATHS,
@@ -98,7 +100,7 @@ export type SetUpProjectInput = {
 /** The project's git hooks: another tool's, kept; the ones the setup wrote; or none, opted out. */
 export type GitHooksOutcome =
   | { _tag: "Kept"; place: string }
-  | { _tag: "Written"; written: string[] }
+  | { _tag: "Written"; written: string[]; removed: string[] }
   | { _tag: "InPlace" }
   | { _tag: "OptedOut" };
 
@@ -127,8 +129,8 @@ export type SetUpProjectAnswer =
 
 type Refusal = { _tag: "Refused"; error: SetUpProjectError };
 
-/** The files git runs as hooks, which the setup writes executable. */
-const HOOK_PATHS = new Set<string>([PRE_COMMIT_HOOK_PATH, COMMIT_MESSAGE_HOOK_PATH]);
+/** The files git runs as hooks, every one in its hooks folder, which the setup writes executable. */
+const isHook = (path: string): boolean => path.startsWith(`${HOOKS_FOLDER}/`);
 
 const refuse = (error: SetUpProjectError): Refusal => ({ _tag: "Refused", error });
 
@@ -283,9 +285,11 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
 
     const written = [...files].flatMap(([path, text]) => {
       if (this.project.readText(path) === text) return [];
-      this.project.writeText(path, text, { executable: HOOK_PATHS.has(path) });
+      this.project.writeText(path, text, { executable: isHook(path) });
       return [path];
     });
+    if (gitHooks._tag === "Written")
+      for (const path of gitHooks.removed) this.project.removePath(path);
 
     return {
       _tag: "SetUp",
@@ -321,8 +325,9 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
 
   /**
    * The project's git hooks: none when it opted out (`--no-git-hooks`, or a run before that did,
-   * until `--git-hooks`); another tool's, kept; else husky's, each file written when the project
-   * lacks it, with what they need in package.json.
+   * until `--git-hooks`); another tool's, kept; else git's own hooks folder, each file written when
+   * the project lacks it, husky's hooks moved there as written and husky removed, with what they
+   * need in package.json.
    */
   planGitHooks(
     packageJson: PackageJson,
@@ -333,7 +338,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     hookFiles: [string, string][];
     packageChanges: GitHooksPackageChanges;
   } {
-    const unchanged = { prepare: undefined, devDependencies: {} };
+    const unchanged = { prepare: undefined, devDependencies: {}, removedDevDependencies: [] };
     const optedIn = choice ?? packageJson["release-it-config"]?.gitHooks !== false;
     if (!optedIn)
       return {
@@ -353,22 +358,37 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
       COMMITLINT_CONFIGURATION_PATH,
       ...OTHER_COMMITLINT_CONFIGURATION_PATHS,
     ].some((path) => this.project.readText(path) !== undefined);
+    // Husky's hooks, which the setup wrote before, move to git's hooks folder as written.
+    const huskyHooks = this.project
+      .listFiles(HUSKY_FOLDER_PATH)
+      .map((name): [string, string] => [
+        `${HOOKS_FOLDER}/${name}`,
+        this.project.readText(`${HUSKY_FOLDER_PATH}/${name}`) ?? "",
+      ]);
+    const onHusky = huskyHooks.length > 0 || this.repository.findHooksPath() === HUSKY_HOOKS_PATH;
     const candidates: [string, string][] = [
+      ...huskyHooks,
       [PRE_COMMIT_HOOK_PATH, PRE_COMMIT_HOOK],
       [COMMIT_MESSAGE_HOOK_PATH, COMMIT_MESSAGE_HOOK],
     ];
     if (!hasCommitlintConfiguration)
       candidates.push([COMMITLINT_CONFIGURATION_PATH, COMMITLINT_CONFIGURATION]);
-    const hookFiles = candidates.filter(([path]) => this.project.readText(path) === undefined);
+    const hookFiles = candidates.filter(
+      ([path], index) =>
+        this.project.readText(path) === undefined &&
+        candidates.findIndex(([other]) => other === path) === index,
+    );
+    const removed = onHusky ? [HUSKY_FOLDER_PATH] : [];
     return {
       gitHooks:
-        hookFiles.length > 0
-          ? { _tag: "Written", written: hookFiles.map(([path]) => path) }
+        hookFiles.length > 0 || removed.length > 0
+          ? { _tag: "Written", written: hookFiles.map(([path]) => path), removed }
           : { _tag: "InPlace" },
       hookFiles,
       packageChanges: {
         prepare: getPrepareScript(packageJson.scripts?.["prepare"]),
-        devDependencies: { husky: versions.husky, "@commitlint/cli": versions.commitlintCli },
+        devDependencies: { "@commitlint/cli": versions.commitlintCli },
+        removedDevDependencies: ["husky"],
         optedOut,
       },
     };
@@ -377,7 +397,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
   /** Another tool that manages the project's git hooks, by where it shows, or none. */
   findOtherHookManager(packageJson: PackageJson): string | undefined {
     const hooksPath = this.repository.findHooksPath();
-    if (hooksPath !== undefined && hooksPath !== HUSKY_HOOKS_PATH)
+    if (hooksPath !== undefined && hooksPath !== HUSKY_HOOKS_PATH && hooksPath !== HOOKS_FOLDER)
       return `git's core.hooksPath (${hooksPath})`;
     const file = OTHER_HOOK_MANAGER_PATHS.find((path) => this.project.readText(path) !== undefined);
     if (file !== undefined) return file;

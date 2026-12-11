@@ -45,7 +45,6 @@ const VERSIONS = {
   sharedConfiguration: "0.1.0",
   packageManager: "pnpm@12.11.2+sha512.abc",
   nodeVersion: "v26.15.0",
-  husky: "9.1.7",
   commitlintCli: "21.3.0",
 };
 
@@ -55,7 +54,7 @@ const OWN_ROOT = resolve(import.meta.dirname, "../../../..");
 const NPM_CI = createCiWorkflowFixture("NPM Package CI");
 
 /** What the git hooks write in a project that has none. */
-const HOOK_FILES = [".husky/pre-commit", ".husky/commit-msg", "commitlint.config.mjs"];
+const HOOK_FILES = [".githooks/pre-commit", ".githooks/commit-msg", "commitlint.config.mjs"];
 
 const stepSchema = z.looseObject({
   name: z.string().optional(),
@@ -177,10 +176,10 @@ const readTextIfAny = (path: string): string | undefined =>
 /** The commit-msg hook as git runs it, on a message written where git writes it. */
 const runCommitMsgHook = (scratch: ScratchProject, message: string): number | null => {
   writeFileSync(join(scratch.root, ".git/COMMIT_EDITMSG"), `${message}\n`);
-  return runHook(scratch, ".husky/commit-msg", [".git/COMMIT_EDITMSG"]).status;
+  return runHook(scratch, ".githooks/commit-msg", [".git/COMMIT_EDITMSG"]).status;
 };
 
-const runPreCommitHook = (scratch: ScratchProject) => runHook(scratch, ".husky/pre-commit", []);
+const runPreCommitHook = (scratch: ScratchProject) => runHook(scratch, ".githooks/pre-commit", []);
 
 const NPM_STEPS = [
   "Upgrade to Latest NPM CLI",
@@ -211,7 +210,7 @@ describe(SLICE, () => {
           ...HOOK_FILES,
         ],
         keptChecks: [],
-        gitHooks: { _tag: "Written", written: HOOK_FILES },
+        gitHooks: { _tag: "Written", written: HOOK_FILES, removed: [] },
         packageManager: undefined,
         nodeVersion: undefined,
         monorepoPackages: [],
@@ -235,7 +234,7 @@ describe(SLICE, () => {
         packageManager: "pnpm@12.11.2",
         scripts: {
           build: "tsc",
-          prepare: "husky",
+          prepare: "git config core.hooksPath .githooks",
           release: "release-it",
           "release:dry": "release-it --dry-run",
           "release:first-publish": "release-it-config publish",
@@ -244,7 +243,6 @@ describe(SLICE, () => {
           "@commitlint/cli": "21.3.0",
           "@release-it/conventional-changelog": "12.0.2",
           "@thyi/release-it-config": "0.1.0",
-          husky: "9.1.7",
           "release-it": "21.1.3",
         },
       });
@@ -556,7 +554,7 @@ describe(SLICE, () => {
   });
 
   describe("Scenario: A project with no git hooks", () => {
-    it("writes husky's pre-commit and commit-msg hooks, the commitlint configuration, prepare and their dependencies", () => {
+    it("writes git's pre-commit and commit-msg hooks, the commitlint configuration, prepare and commitlint", () => {
       const scratch = createScratch({ "package.json": createPackageJsonFixture() });
 
       const answer = setUp(scratch);
@@ -564,23 +562,28 @@ describe(SLICE, () => {
       expect(answer).toMatchObject({
         gitHooks: {
           _tag: "Written",
-          written: [".husky/pre-commit", ".husky/commit-msg", "commitlint.config.mjs"],
+          written: [".githooks/pre-commit", ".githooks/commit-msg", "commitlint.config.mjs"],
         },
       });
-      expect(scratch.project.readText(".husky/pre-commit")).toContain(
+      expect(scratch.project.readText(".githooks/pre-commit")).toContain(
         "if [ -x node_modules/.bin/lint-staged ]; then pnpm exec lint-staged; fi\n",
       );
-      expect(scratch.project.readText(".husky/commit-msg")).toContain(
+      expect(scratch.project.readText(".githooks/commit-msg")).toContain(
         'pnpm exec commitlint --edit "$1"\n',
       );
       expect(scratch.project.readText("commitlint.config.mjs")).toBe(
         "export default { extends: ['./node_modules/@thyi/release-it-config/commitlint.config.js'] }\n",
       );
-      expect(statSync(join(scratch.root, ".husky/commit-msg")).mode & 0o111).not.toBe(0);
+      expect(
+        [".githooks/pre-commit", ".githooks/commit-msg"].map(
+          (path) => statSync(join(scratch.root, path)).mode & 0o111,
+        ),
+      ).not.toContain(0);
       expect(readJson(scratch, "package.json")).toMatchObject({
-        scripts: { prepare: "husky" },
-        devDependencies: { husky: VERSIONS.husky, "@commitlint/cli": VERSIONS.commitlintCli },
+        scripts: { prepare: "git config core.hooksPath .githooks" },
+        devDependencies: { "@commitlint/cli": VERSIONS.commitlintCli },
       });
+      expect(readJson(scratch, "package.json")).not.toHaveProperty(["devDependencies", "husky"]);
     });
   });
 
@@ -624,7 +627,7 @@ describe(SLICE, () => {
   });
 
   describe("Scenario: A project with a prepare script and no git hooks", () => {
-    it("runs husky after what its prepare already does", () => {
+    it("points git at the hooks folder after what its prepare already does", () => {
       const scratch = createScratch({
         "package.json": createPackageJsonFixture({ scripts: { prepare: "tsc" } }),
       });
@@ -632,25 +635,57 @@ describe(SLICE, () => {
       setUp(scratch);
 
       expect(readJson(scratch, "package.json")).toMatchObject({
-        scripts: { prepare: "tsc && husky" },
+        scripts: { prepare: "tsc && git config core.hooksPath .githooks" },
       });
     });
   });
 
-  describe("Scenario: A project with husky and its own pre-commit hook", () => {
-    it("keeps its pre-commit hook and adds what it lacks", () => {
+  describe("Scenario: A project on husky", () => {
+    it("moves its hooks into git's hooks folder as written, removes husky and points git there", () => {
       const scratch = createScratch({
-        "package.json": createPackageJsonFixture({ scripts: { prepare: "husky" } }),
+        "package.json": createPackageJsonFixture({
+          scripts: { prepare: "husky" },
+          devDependencies: { husky: "9.1.7" },
+        }),
         ".husky/pre-commit": "pnpm verify\n",
+        ".husky/_/h": "#!/usr/bin/env sh\n",
       });
+      scratch.setHooksPath(".husky/_");
 
       const answer = setUp(scratch);
 
       expect(answer).toMatchObject({
-        gitHooks: { _tag: "Written", written: [".husky/commit-msg", "commitlint.config.mjs"] },
+        gitHooks: {
+          _tag: "Written",
+          written: [".githooks/pre-commit", ".githooks/commit-msg", "commitlint.config.mjs"],
+          removed: [".husky"],
+        },
       });
-      expect(scratch.project.readText(".husky/pre-commit")).toBe("pnpm verify\n");
-      expect(readJson(scratch, "package.json")).toMatchObject({ scripts: { prepare: "husky" } });
+      expect(scratch.project.readText(".githooks/pre-commit")).toBe("pnpm verify\n");
+      expect(existsSync(join(scratch.root, ".husky"))).toBe(false);
+      expect(readJson(scratch, "package.json")).toMatchObject({
+        scripts: { prepare: "git config core.hooksPath .githooks" },
+      });
+      expect(readJson(scratch, "package.json")).not.toHaveProperty(["devDependencies", "husky"]);
+    });
+  });
+
+  describe("Scenario: A project with its own hooks in git's hooks folder", () => {
+    it("keeps its pre-commit hook and adds what it lacks", () => {
+      const scratch = createScratch({
+        "package.json": createPackageJsonFixture(),
+        ".githooks/pre-commit": "pnpm check\n",
+      });
+      scratch.setHooksPath(".githooks");
+
+      expect(setUp(scratch)).toMatchObject({
+        gitHooks: {
+          _tag: "Written",
+          written: [".githooks/commit-msg", "commitlint.config.mjs"],
+          removed: [],
+        },
+      });
+      expect(scratch.project.readText(".githooks/pre-commit")).toBe("pnpm check\n");
     });
   });
 
@@ -664,7 +699,7 @@ describe(SLICE, () => {
       const answer = setUp(scratch);
 
       expect(answer).toMatchObject({
-        gitHooks: { _tag: "Written", written: [".husky/pre-commit", ".husky/commit-msg"] },
+        gitHooks: { _tag: "Written", written: [".githooks/pre-commit", ".githooks/commit-msg"] },
       });
       expect(scratch.project.readText("commitlint.config.mjs")).toBeUndefined();
     });
@@ -680,7 +715,7 @@ describe(SLICE, () => {
       const answer = setUp(scratch);
 
       expect(answer).toMatchObject({ gitHooks: { _tag: "Kept", place: "lefthook.yml" } });
-      expect(scratch.project.readText(".husky/pre-commit")).toBeUndefined();
+      expect(scratch.project.readText(".githooks/pre-commit")).toBeUndefined();
       expect(scratch.project.readText("commitlint.config.mjs")).toBeUndefined();
       expect(readJson(scratch, "package.json")).not.toHaveProperty("scripts.prepare");
     });
@@ -695,7 +730,7 @@ describe(SLICE, () => {
       expect(setUp(scratch)).toMatchObject({
         gitHooks: { _tag: "Kept", place: "git's core.hooksPath (tools/hooks)" },
       });
-      expect(scratch.project.readText(".husky/pre-commit")).toBeUndefined();
+      expect(scratch.project.readText(".githooks/pre-commit")).toBeUndefined();
     });
   });
 
@@ -714,7 +749,7 @@ describe(SLICE, () => {
         { gitHooks: { _tag: "Written" } },
       ]);
       expect(packageJsonAfterLater).toMatchObject({ "release-it-config": { gitHooks: false } });
-      expect(packageJsonAfterLater).not.toHaveProperty("devDependencies.husky");
+      expect(packageJsonAfterLater).not.toHaveProperty(["devDependencies", "@commitlint/cli"]);
       expect(packageJsonAfterLater).not.toHaveProperty("scripts.prepare");
       expect(readJson(scratch, "package.json")).not.toHaveProperty("release-it-config");
     });

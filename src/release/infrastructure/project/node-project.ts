@@ -5,6 +5,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
@@ -28,6 +29,10 @@ export class NodeProject implements ProjectPort {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, text);
     if (options?.executable === true) chmodSync(file, 0o755);
+  }
+
+  removePath(path: string): void {
+    rmSync(join(this.root, path), { recursive: true, force: true });
   }
 
   listFiles(folder: string): string[] {

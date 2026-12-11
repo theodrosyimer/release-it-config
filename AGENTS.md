@@ -136,13 +136,16 @@ its files are the owner's, kept as they were moved.
   the three development dependencies the setup writes. pnpm 11 and later block the rest for the
   whole tree, transitive dependencies included (pnpm.io/blog/releases/11.0: `minimumReleaseAge`
   1440, `strictDepBuilds` and `blockExoticSubdeps` on by default).
-- **The setup owns a project's git hooks, husky's, as edec has them** (owner, 2026-12-10: "That
-  tool should own the hooks alone"): `.husky/pre-commit` runs lint-staged when it is installed,
-  whatever file holds its configuration, whose content is `@thyi/oxc-config`'s (`oxc-config
-  setup` installs both; a project that opts out of lint-staged there has neither);
-  `.husky/commit-msg` runs commitlint with the shared configuration this package ships,
-  `commitlint.config.js`. A project opts out with `--no-git-hooks`, kept in its package.json
-  (owner: "make opting-out possible"); another tool's hooks are kept.
+- **The setup owns a project's git hooks** (owner, 2026-12-10: "That tool should own the hooks
+  alone"), **in git's own hooks folder, never husky's** (owner, 2026-12-11: husky's last release,
+  9.1.7, is 2024-11-18, and all it did was set git's `core.hooksPath`): `prepare` runs
+  `git config core.hooksPath .githooks`; `.githooks/pre-commit` runs lint-staged when it is
+  installed, whatever file holds its configuration, whose content is `@thyi/oxc-config`'s
+  (`oxc-config setup` installs both; a project that opts out of lint-staged there has neither);
+  `.githooks/commit-msg` runs commitlint with the shared configuration this package ships,
+  `commitlint.config.js`. A project on husky has its hooks moved there as written and husky
+  removed. A project opts out with `--no-git-hooks`, kept in its package.json (owner: "make
+  opting-out possible"); another tool's hooks are kept.
 - **Every project's commit messages follow edec's commitlint rules** (owner, 2026-12-10: "edec's
   rules, all"): the commit types are `.release-it.json`'s own, read from it, so a type cannot be
   allowed and unknown to the release; a header of at most 50 characters with a lower-case

@@ -52,16 +52,17 @@ export type ReleaseVersions = {
   packageManager: string;
   /** The setup's own `.nvmrc`, the latest Node, which Renovate keeps current. */
   nodeVersion: string;
-  /** The husky and @commitlint/cli the setup's own git hooks run with. */
-  husky: string;
+  /** The @commitlint/cli the setup's own commit-msg hook runs with. */
   commitlintCli: string;
 };
 
 /** What the git hooks change in package.json. */
 export type GitHooksPackageChanges = {
-  /** `prepare` running husky; none leaves it as it is. */
+  /** `prepare` pointing git at the hooks folder; none leaves it as it is. */
   prepare: string | undefined;
   devDependencies: Record<string, string>;
+  /** The development dependencies that go: husky, whose hooks moved to git's hooks folder. */
+  removedDevDependencies: string[];
   /** The opt-out record: set when opted out, removed when opted in again, else left as it is. */
   optedOut: boolean | undefined;
 };
@@ -153,7 +154,12 @@ const sortByKey = (record: Record<string, string>): Record<string, string> =>
 export const addReleaseSetup = (
   { fields, raw }: ProjectPackageJson,
   versions: ReleaseVersions,
-  { prepare, devDependencies: hookDevDependencies, optedOut }: GitHooksPackageChanges,
+  {
+    prepare,
+    devDependencies: hookDevDependencies,
+    removedDevDependencies,
+    optedOut,
+  }: GitHooksPackageChanges,
   packageManager: string | undefined,
   publishesToNpm: boolean,
 ): string => {
@@ -169,7 +175,11 @@ export const addReleaseSetup = (
       ...(publishesToNpm && { "release:first-publish": scripts["release:first-publish"].command }),
     },
     devDependencies: sortByKey({
-      ...fields.devDependencies,
+      ...Object.fromEntries(
+        Object.entries(fields.devDependencies ?? {}).filter(
+          ([name]) => !removedDevDependencies.includes(name),
+        ),
+      ),
       ...hookDevDependencies,
       "@release-it/conventional-changelog": versions.conventionalChangelog,
       [SHARED_CONFIGURATION.packageName]: versions.sharedConfiguration,

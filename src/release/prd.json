@@ -29,7 +29,7 @@
             "actor-and-permission": "The npm target outside a terminal: npm's two-factor approval is the owner's alone; An npm package with no GitHub repository; The owner does not sign in to npm",
             "duplicate-command": "A project already set up",
             "concurrent-commands": "n/a — the setup runs once, by one person, in one folder",
-            "rule-combination": "A release configuration with the project's own check, A project that uses oxfmt, A package that asks for Oxc as a peer, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A project with a prepare script and no git hooks, A project with husky and its own pre-commit hook, A project with its own commitlint configuration, A project with another hook manager, A project whose git points at its own hooks, The owner opts out of git hooks, The commit messages the hooks accept, A CI workflow that installs with --frozen-lockfile",
+            "rule-combination": "A release configuration with the project's own check, A project that uses oxfmt, A package that asks for Oxc as a peer, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A project with a prepare script and no git hooks, A project on husky, A project with its own hooks in git's hooks folder, A project with its own commitlint configuration, A project with another hook manager, A project whose git points at its own hooks, The owner opts out of git hooks, The commit messages the hooks accept, A CI workflow that installs with --frozen-lockfile",
             "invalid-input": "An --after that names no workflow; an unknown target or option is a usage error of the command line",
             "format-at-the-boundary": "n/a in Gherkin — a package.json or a workflow its schema refuses is refused at the boundary"
           },
@@ -192,11 +192,11 @@
             {
               "scenario": "A project with no git hooks",
               "given": [
-                "A project with no git hooks and no commitlint configuration; the setup shipping husky 9.1.7 and @commitlint/cli 21.3.0"
+                "A project with no git hooks and no commitlint configuration; the setup shipping @commitlint/cli 21.3.0"
               ],
               "when": "The owner runs release-it-config setup at the project's root",
               "then": {
-                "entity": ".husky/pre-commit runs pnpm exec lint-staged when lint-staged is installed; .husky/commit-msg runs pnpm exec commitlint --edit; commitlint.config.mjs extends ./node_modules/@thyi/release-it-config/commitlint.config.js; package.json's prepare is husky, and its devDependencies hold husky 9.1.7 and @commitlint/cli 21.3.0"
+                "entity": ".githooks/pre-commit runs pnpm exec lint-staged when lint-staged is installed; .githooks/commit-msg runs pnpm exec commitlint --edit; both executable; commitlint.config.mjs extends ./node_modules/@thyi/release-it-config/commitlint.config.js; package.json's prepare is git config core.hooksPath .githooks, and its devDependencies hold @commitlint/cli 21.3.0 and no hook manager"
               }
             },
             {
@@ -224,15 +224,27 @@
               "given": ["A package.json whose prepare runs tsc"],
               "when": "The owner runs release-it-config setup at the project's root",
               "then": {
-                "entity": "prepare runs tsc, then husky"
+                "entity": "prepare runs tsc, then git config core.hooksPath .githooks"
               }
             },
             {
-              "scenario": "A project with husky and its own pre-commit hook",
-              "given": ["A project holding .husky/pre-commit, which runs pnpm verify"],
+              "scenario": "A project on husky",
+              "given": [
+                "A project whose git sets core.hooksPath to husky's .husky/_, holding .husky/pre-commit, which runs pnpm verify, with prepare running husky and husky among its devDependencies, as the setup wrote it before"
+              ],
               "when": "The owner runs release-it-config setup at the project's root",
               "then": {
-                "entity": ".husky/pre-commit kept as written; .husky/commit-msg and commitlint.config.mjs written"
+                "entity": ".githooks/pre-commit holds pnpm verify as written; .githooks/commit-msg and commitlint.config.mjs written; .husky removed; husky out of devDependencies; prepare is git config core.hooksPath .githooks; the answer names .husky as removed"
+              }
+            },
+            {
+              "scenario": "A project with its own hooks in git's hooks folder",
+              "given": [
+                "A project whose git sets core.hooksPath to .githooks, holding .githooks/pre-commit, which runs pnpm check"
+              ],
+              "when": "The owner runs release-it-config setup at the project's root",
+              "then": {
+                "entity": ".githooks/pre-commit kept as written; .githooks/commit-msg and commitlint.config.mjs written"
               }
             },
             {

@@ -6,4 +6,6 @@ export interface ProjectPort {
   writeText(path: string, text: string, options?: { executable: boolean }): void;
   /** The names of the files in a folder, none when the folder does not exist. */
   listFiles(folder: string): string[];
+  /** Removes a file or a folder with what it holds; nothing when it does not exist. */
+  removePath(path: string): void;
 }
