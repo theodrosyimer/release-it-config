@@ -253,7 +253,7 @@ describe(SLICE, () => {
       ).toEqual(["name", "version", "packageManager", "scripts", "devDependencies"]);
     });
 
-    it("writes the owner's template unchanged but for the CI workflow's name", () => {
+    it("writes the owner's template unchanged but for the CI workflow's name and its strings' single quotes", () => {
       const scratch = createScratch({
         "package.json": createPackageJsonFixture({ scripts: { build: "tsc" } }),
         ".github/workflows/validate.yml": createCiWorkflowFixture("validate"),
@@ -262,10 +262,12 @@ describe(SLICE, () => {
       setUp(scratch, { target: "npm" });
 
       expect(scratch.project.readText(".github/workflows/release.yml")).toBe(
-        createReleaseWorkflowTemplatesFixture().standard.replace(
-          '["NPM Package CI"]',
-          '["validate"]',
-        ),
+        createReleaseWorkflowTemplatesFixture()
+          .standard.replace('["NPM Package CI"]', "['validate']")
+          .replace(
+            'registry-url: "https://registry.npmjs.org"',
+            "registry-url: 'https://registry.npmjs.org'",
+          ),
       );
     });
   });
@@ -1076,14 +1078,18 @@ describe(SLICE, () => {
 
       setUp(scratch);
 
-      const check = spawnSync(OXFMT, ["--check", "--config", "preset.json", "oxfmt.config.ts"], {
-        cwd: scratch.root,
-        encoding: "utf8",
-      });
+      const check = spawnSync(
+        OXFMT,
+        ["--check", "--config", "preset.json", "oxfmt.config.ts", ".github/workflows/release.yml"],
+        {
+          cwd: scratch.root,
+          encoding: "utf8",
+        },
+      );
       return { text: scratch.project.readText("oxfmt.config.ts") ?? "", check: check.status };
     };
 
-    it("keeps what oxfmt.config.ts held and adds CHANGELOG.md to its ignorePatterns, as the preset's oxfmt --check accepts it", () => {
+    it("keeps what oxfmt.config.ts held and adds CHANGELOG.md to its ignorePatterns, it and release.yml as the preset's oxfmt --check accepts them", () => {
       expect(setUpWith("")).toEqual({
         text: createOxfmtConfiguration("  ignorePatterns: ['CHANGELOG.md'],\n"),
         check: 0,

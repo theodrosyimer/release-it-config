@@ -5,7 +5,16 @@
  * tool the project does not have, and, for a target other than npm, every npm step and the
  * `id-token: write` permission only npm's trusted publishing uses.
  */
-import { isMap, isScalar, isSeq, parseDocument, Scalar, type Document, type YAMLMap } from "yaml";
+import {
+  isMap,
+  isScalar,
+  isSeq,
+  parseDocument,
+  Scalar,
+  visit,
+  type Document,
+  type YAMLMap,
+} from "yaml";
 
 import type { ReleaseTarget } from "#/release/contracts/release-targets";
 import { usePins } from "#/release/slices/set-up-project/project-workflows";
@@ -78,7 +87,7 @@ const removeSteps = (job: YAMLMap, names: string[]): void => {
 
 const chainAfter = (document: Document, ciWorkflowName: string): void => {
   const name = new Scalar(ciWorkflowName);
-  name.type = Scalar.QUOTE_DOUBLE;
+  name.type = Scalar.QUOTE_SINGLE;
   const workflows = getMap(
     getMap(document.get("on"), "on").get("workflow_run"),
     "workflow_run",
@@ -111,6 +120,21 @@ const giveVsceToken = (document: Document, job: YAMLMap): void => {
   environment.set("VSCE_PAT", document.createNode("${{ secrets.VSCE_PAT }}"));
 };
 
+/**
+ * Every double-quoted string in single quotes, as the owner's oxfmt preset (`singleQuote: true`)
+ * prints YAML, so the written workflow passes the project's format check: the template's own
+ * quotes are double. A string holding a single quote, a backslash or a line break keeps its double
+ * quotes, which oxfmt keeps too.
+ */
+const useSingleQuotes = (document: Document): void => {
+  visit(document, {
+    Scalar: (_key, node) => {
+      if (node.type !== Scalar.QUOTE_DOUBLE || /['\\\n]/.test(String(node.value))) return;
+      node.type = Scalar.QUOTE_SINGLE;
+    },
+  });
+};
+
 export const createReleaseWorkflow = ({
   templates,
   target,
@@ -131,6 +155,7 @@ export const createReleaseWorkflow = ({
   if (target !== "npm") removeNpm(job);
   if (target === "npm" && isMonorepo) publishWorkspace(document, job);
   if (target === "vscode-marketplace") giveVsceToken(document, job);
+  useSingleQuotes(document);
 
   return document.toString({ lineWidth: 0, flowCollectionPadding: false });
 };

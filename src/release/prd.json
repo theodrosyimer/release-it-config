@@ -48,7 +48,7 @@
               ],
               "when": "The owner runs release-it-config setup --target npm at the project's root",
               "then": {
-                "entity": ".release-it.json extends ./node_modules/@thyi/release-it-config with the guard hook first; release.yml is the owner's template run after NPM Package CI, with id-token: write and its Publish step; package.json gains release, release:dry and release:first-publish and the exact devDependencies @release-it/conventional-changelog 12.0.2, @thyi/release-it-config 0.1.0 and release-it 21.1.3; the steps by hand name the trusted publisher"
+                "entity": ".release-it.json extends ./node_modules/@thyi/release-it-config with the guard hook first; release.yml is the owner's template run after NPM Package CI, with id-token: write and its Publish step, its strings in single quotes as the owner's oxfmt prints YAML; package.json gains release, release:dry and release:first-publish and the exact devDependencies @release-it/conventional-changelog 12.0.2, @thyi/release-it-config 0.1.0 and release-it 21.1.3; the steps by hand name the trusted publisher"
               }
             },
             {
@@ -465,7 +465,7 @@
               ],
               "when": "The owner runs release-it-config setup at the project's root",
               "then": {
-                "entity": "oxfmt.config.ts keeps what it held and gains CHANGELOG.md in its ignorePatterns, as the preset's oxfmt --check accepts it"
+                "entity": "oxfmt.config.ts keeps what it held and gains CHANGELOG.md in its ignorePatterns; it and release.yml are written as the preset's oxfmt --check accepts them, release.yml's strings in single quotes"
               }
             },
             {
