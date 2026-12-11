@@ -136,6 +136,10 @@ its files are the owner's, kept as they were moved.
   the three development dependencies the setup writes. pnpm 11 and later block the rest for the
   whole tree, transitive dependencies included (pnpm.io/blog/releases/11.0: `minimumReleaseAge`
   1440, `strictDepBuilds` and `blockExoticSubdeps` on by default).
+- **The git hooks leave this package for `@thyi/oxc-config`'s setup** (owner, 2026-12-11): a
+  deployed application never runs this setup, and every project runs oxc-config's; the commit
+  types commitlint allows become oxc-config's list, which `.release-it.json`'s types follow. Until
+  that move is built (`plan.md`), this setup writes them as follows.
 - **The setup owns a project's git hooks** (owner, 2026-12-10: "That tool should own the hooks
   alone"), **in git's own hooks folder, never husky's** (owner, 2026-12-11: husky's last release,
   9.1.7, is 2024-11-18, and all it did was set git's `core.hooksPath`): `prepare` runs
