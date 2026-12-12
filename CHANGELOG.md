@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.0.0](https://github.com/theodrosyimer/release-it-config/compare/1.4.0...2.0.0) (2026-12-12)
+
+### ⚠ BREAKING CHANGES
+
+* the package no longer ships commitlint.config.js, and
+  setup refuses --git-hooks and --no-git-hooks as unknown options. A
+  commitlint.config.mjs extending ./node_modules/@thyi/release-it-config/
+  commitlint.config.js stops working: run oxc-config setup 4.6.0 or later
+  first, which replaces it with its commitlint preset.
+
+### ✨ Features
+
+* leave the git hooks to oxc-config setup ([a8248bd](https://github.com/theodrosyimer/release-it-config/commit/a8248bd660e1eba1329450c8d2a321e719208db5))
+
 ## [1.4.0](https://github.com/theodrosyimer/release-it-config/compare/1.3.1...1.4.0) (2026-12-12)
 
 ### ✨ Features
