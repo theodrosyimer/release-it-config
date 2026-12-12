@@ -24,12 +24,12 @@
             "broken-rule": "A package.json behind its latest tag, A release-it key in package.json, Another release-it configuration file, The Verdaccio target, The npm target and another registry, A VS Code extension with no package script, No package.json, The npm target and no package name, A project on another package manager, A project with no CI workflow, The npm target where nothing would publish",
             "state-variant": "A project already set up, A project set up by oxc-config, A project set up for npm before; a project with no release configuration is the success scenarios', A new npm package at its release, A new npm package with no release, A new npm package away from its release, An npm package npm already holds, An npm package already published from its release workflow, A project with its own .nvmrc, A monorepo set up for npm before, A new monorepo at its release, The setup as npm publishes it",
             "boundary": "A package.json at its latest tag's version, A project on a newer pnpm, A project on an older pnpm",
-            "zero-one-many": "Several CI workflows and no --after (several), The owner sets up an npm package (one), A project with no git hooks, The pre-commit hook with and without lint-staged, A package.json with no packageManager, A project with no .nvmrc, A monorepo opted in to npm (many packages), A monorepo whose packages are all private (none public)",
+            "zero-one-many": "Several CI workflows and no --after (several), The owner sets up an npm package (one), A project with no git hooks, The pre-commit hook with and without lint-staged, A package.json with no packageManager, A project with no .nvmrc, A monorepo opted in to npm (many packages), A monorepo whose packages are all private (none public), An npm package with no entry point",
             "before-at-after-deadline": "n/a — the setup depends on no date or time",
             "actor-and-permission": "The npm target outside a terminal: npm's two-factor approval is the owner's alone; An npm package with no GitHub repository; The owner does not sign in to npm",
             "duplicate-command": "A project already set up",
             "concurrent-commands": "n/a — the setup runs once, by one person, in one folder",
-            "rule-combination": "A release configuration with the project's own check, A project that uses oxfmt, A package that asks for Oxc as a peer, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A project with a prepare script and no git hooks, A project on husky, A project with its own hooks in git's hooks folder, A project with its own commitlint configuration, A project with another hook manager, A project whose git points at its own hooks, The owner opts out of git hooks, The commit messages the hooks accept, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook, A project set up for the GitHub release, set up again for npm",
+            "rule-combination": "A release configuration with the project's own check, A project that uses oxfmt, A package that asks for Oxc as a peer, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A project with a prepare script and no git hooks, A project on husky, A project with its own hooks in git's hooks folder, A project with its own commitlint configuration, A project with another hook manager, A project whose git points at its own hooks, The owner opts out of git hooks, The commit messages the hooks accept, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook, A project set up for the GitHub release, set up again for npm, An npm package with no files field, An npm package with its own files field",
             "invalid-input": "An --after that names no workflow; an unknown target or option is a usage error of the command line",
             "format-at-the-boundary": "n/a in Gherkin — a package.json or a workflow its schema refuses is refused at the boundary"
           },
@@ -109,6 +109,36 @@
               "when": "The owner runs release-it-config setup --target npm at the project's root",
               "then": {
                 "entity": "release.yml rewritten with the npm steps and id-token: write; package.json gains release:first-publish; npm is handled as for a new npm package"
+              }
+            },
+            {
+              "scenario": "An npm package with no files field",
+              "given": [
+                "The package @acme/tool, its main dist/index.js, its types dist/index.d.ts, its exports' default ./dist/index.js and its bin tool dist/cli.js, with no files field"
+              ],
+              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "then": {
+                "entity": "package.json gains files: [dist], the folders its entry points sit in, so npm publishes those and nothing else of the repository"
+              }
+            },
+            {
+              "scenario": "An npm package with its own files field",
+              "given": [
+                "The package @acme/tool, its main dist/index.js and its files [dist, templates]"
+              ],
+              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "then": {
+                "entity": "files kept as the project wrote it"
+              }
+            },
+            {
+              "scenario": "An npm package with no entry point",
+              "given": [
+                "The package @acme/tool with no main, types, exports or bin, and no files field"
+              ],
+              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "then": {
+                "entity": "no files written: nothing tells which files the package needs, so npm's own rules decide"
               }
             },
             {

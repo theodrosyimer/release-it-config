@@ -18,6 +18,13 @@ export const packageJsonSchema = z.looseObject({
   private: z.boolean().optional(),
   engines: z.looseObject({ vscode: z.string().optional() }).optional(),
   publishConfig: z.looseObject({ registry: z.string().optional() }).optional(),
+  main: z.string().optional(),
+  module: z.string().optional(),
+  types: z.string().optional(),
+  typings: z.string().optional(),
+  bin: z.union([z.string(), z.record(z.string(), z.string())]).optional(),
+  exports: z.unknown().optional(),
+  files: z.array(z.string()).optional(),
   scripts: z.record(z.string(), z.string()).optional(),
   dependencies: dependenciesSchema,
   devDependencies: dependenciesSchema,
@@ -155,6 +162,31 @@ export const hasDependency = (packageJson: PackageJson, name: string): boolean =
 export const hasScript = (packageJson: PackageJson, name: string): boolean =>
   packageJson.scripts?.[name] !== undefined
 
+/** Every path an `exports` value names, through its conditions and subpaths, at any depth. */
+const collectExportPaths = (value: unknown): Array<string> => {
+  if (typeof value === 'string') return [value]
+
+  if (typeof value !== 'object' || value === null) return []
+
+  return Object.values(value).flatMap(collectExportPaths)
+}
+
+/**
+ * What npm must publish of the package, read from its entry points (`main`, `module`, `types`,
+ * `typings`, `exports`, `bin`): the top folder of each, or the file itself when it sits at the
+ * root, in code-unit order. None when the package names no entry point.
+ */
+const getPublishedFiles = (packageJson: PackageJson): Array<string> => {
+  const { main, module, types, typings, bin, exports } = packageJson
+  const binPaths = typeof bin === 'string' ? [bin] : Object.values(bin ?? {})
+  const paths = [main, module, types, typings, ...binPaths, ...collectExportPaths(exports)]
+  const tops = paths.flatMap((path) =>
+    path === undefined ? [] : [path.replace(/^\.\//, '').replace(/\/.*$/, '')],
+  )
+
+  return [...new Set(tops)].sort()
+}
+
 /** Code-unit order, so the written file does not depend on the runtime's collation. */
 const sortByKey = (record: Record<string, string>): Record<string, string> =>
   Object.fromEntries(Object.entries(record).sort(([left], [right]) => (left < right ? -1 : 1)))
@@ -181,8 +213,11 @@ export const addReleaseSetup = (
         publishesToNpm || name !== 'release:first-publish' || command !== firstPublish,
     ),
   )
+  const publishedFiles =
+    publishesToNpm && raw['files'] === undefined ? getPublishedFiles(fields) : []
   const updated = {
     ...recordOptOut(raw, optedOut),
+    ...(publishedFiles.length > 0 && { files: publishedFiles }),
     ...(packageManager !== undefined && { packageManager }),
     scripts: {
       ...projectScripts,

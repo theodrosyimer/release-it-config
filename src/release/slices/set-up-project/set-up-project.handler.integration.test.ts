@@ -451,6 +451,68 @@ describe(SLICE, () => {
     })
   })
 
+  describe('Scenario: An npm package with no files field', () => {
+    it('lists the folders its entry points sit in, so npm publishes those alone', () => {
+      const scratch = createScratch({
+        'package.json': createPackageJsonFixture({
+          main: 'dist/index.js',
+          types: './dist/index.d.ts',
+          exports: { '.': { types: './dist/index.d.ts', default: './dist/index.js' } },
+          bin: { tool: 'dist/cli.js' },
+        }),
+      })
+
+      setUp(scratch, { target: 'npm' })
+
+      expect(readJson(scratch, 'package.json')).toMatchObject({ files: ['dist'] })
+    })
+
+    it('lists a file at the root by its own name', () => {
+      const scratch = createScratch({
+        'package.json': createPackageJsonFixture({ main: 'index.js', bin: 'bin/tool.js' }),
+      })
+
+      setUp(scratch, { target: 'npm' })
+
+      expect(readJson(scratch, 'package.json')).toMatchObject({ files: ['bin', 'index.js'] })
+    })
+
+    it('writes none for the GitHub release, which publishes nothing', () => {
+      const scratch = createScratch({
+        'package.json': createPackageJsonFixture({ main: 'dist/index.js' }),
+      })
+
+      setUp(scratch)
+
+      expect(readJson(scratch, 'package.json')).not.toHaveProperty('files')
+    })
+  })
+
+  describe('Scenario: An npm package with its own files field', () => {
+    it('keeps files as the project wrote it', () => {
+      const scratch = createScratch({
+        'package.json': createPackageJsonFixture({
+          main: 'dist/index.js',
+          files: ['dist', 'templates'],
+        }),
+      })
+
+      setUp(scratch, { target: 'npm' })
+
+      expect(readJson(scratch, 'package.json')).toMatchObject({ files: ['dist', 'templates'] })
+    })
+  })
+
+  describe('Scenario: An npm package with no entry point', () => {
+    it('writes no files field, leaving npm its own rules', () => {
+      const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
+
+      setUp(scratch, { target: 'npm' })
+
+      expect(readJson(scratch, 'package.json')).not.toHaveProperty('files')
+    })
+  })
+
   describe('Scenario: A new npm package at its release', () => {
     it('builds and publishes the release by hand, then adds the release workflow as its trusted publisher', () => {
       const scratch = createReleasedPackage({ scripts: { build: 'tsc' } })
