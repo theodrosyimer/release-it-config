@@ -3,19 +3,10 @@
  * with real git: its Given written as files, its When run through the handler.
  */
 import { spawnSync } from 'node:child_process'
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import lint from '@commitlint/lint'
-import load from '@commitlint/load'
+import { COMMIT_TYPES } from '@thyi/oxc-config/commitlint'
 import { afterEach, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { z } from 'zod'
@@ -47,16 +38,12 @@ const VERSIONS = {
   sharedConfiguration: '0.1.0',
   packageManager: 'pnpm@12.11.2+sha512.abc',
   nodeVersion: 'v26.15.0',
-  commitlintCli: '21.3.0',
 }
 
-/** This repository: the package a project installs, and the commitlint the hooks run. */
+/** This repository: the package a project installs. */
 const OWN_ROOT = resolve(import.meta.dirname, '../../../..')
 
 const NPM_CI = createCiWorkflowFixture('NPM Package CI')
-
-/** What the git hooks write in a project that has none. */
-const HOOK_FILES = ['.githooks/pre-commit', '.githooks/commit-msg', 'commitlint.config.mjs']
 
 const stepSchema = z.looseObject({
   name: z.string().optional(),
@@ -136,90 +123,6 @@ const readWorkflow = (scratch: ScratchProject) => {
 const readJson = (scratch: ScratchProject, path: string): unknown =>
   JSON.parse(scratch.project.readText(path) ?? 'null')
 
-/** The shared configuration installed, as `pnpm install` would: this repository, linked. */
-const linkSharedConfiguration = (scratch: ScratchProject): void => {
-  mkdirSync(join(scratch.root, 'node_modules/@thyi'), { recursive: true })
-  symlinkSync(OWN_ROOT, join(scratch.root, 'node_modules/@thyi/release-it-config'))
-}
-
-/**
- * A stand-in for `pnpm` in a folder of its own: `pnpm exec <tool>` runs the scratch project's
- * installed tool, as pnpm does, else this repository's (commitlint, which a scratch project never
- * installs), and every call is logged to `calls.log` beside it.
- */
-const createStandInPnpm = (scratch: ScratchProject): { bin: string; log: string } => {
-  const bin = join(scratch.root, '.stand-in-bin')
-  mkdirSync(bin, { recursive: true })
-  const log = join(bin, 'calls.log')
-  const standIn = [
-    '#!/bin/sh',
-    `echo "$*" >> "${log}"`,
-    `if [ "$1" = exec ] && [ -x "${scratch.root}/node_modules/.bin/$2" ]; then`,
-    '  tool=$2; shift 2',
-    `  exec "${scratch.root}/node_modules/.bin/$tool" "$@"`,
-    'fi',
-    `if [ "$1" = exec ] && [ -x "${OWN_ROOT}/node_modules/.bin/$2" ]; then`,
-    '  tool=$2; shift 2',
-    `  exec "${OWN_ROOT}/node_modules/.bin/$tool" "$@"`,
-    'fi',
-    '',
-  ].join('\n')
-  writeFileSync(join(bin, 'pnpm'), standIn, { mode: 0o755 })
-
-  return { bin, log }
-}
-
-const readTextIfAny = (path: string): string | undefined =>
-  existsSync(path) ? readFileSync(path, 'utf8') : undefined
-
-const runHook = (scratch: ScratchProject, hook: string, words: Array<string>) => {
-  const { bin, log } = createStandInPnpm(scratch)
-  const { status } = spawnSync('sh', [hook, ...words], {
-    cwd: scratch.root,
-    encoding: 'utf8',
-    env: { ...process.env, PATH: `${bin}:${process.env['PATH'] ?? ''}` },
-  })
-  const calls = (readTextIfAny(log) ?? '').split('\n').filter((line) => line.length > 0)
-  rmSync(bin, { recursive: true, force: true })
-
-  return { status, calls }
-}
-
-/** The commit-msg hook as git runs it, on a message written where git writes it. */
-const runCommitMsgHook = (scratch: ScratchProject, message: string): number | null => {
-  writeFileSync(join(scratch.root, '.git/COMMIT_EDITMSG'), `${message}\n`)
-
-  return runHook(scratch, '.githooks/commit-msg', ['.git/COMMIT_EDITMSG']).status
-}
-
-const runPreCommitHook = (scratch: ScratchProject) => runHook(scratch, '.githooks/pre-commit', [])
-
-type HookLintOptions = NonNullable<Parameters<typeof lint>[2]>
-
-/**
- * A message's verdict as the commit-msg hook's commitlint gives it, 0 or 1, in this process:
- * the project's configuration loaded once, then each message linted with its rules, parser
- * options, plugins and ignores, as @commitlint/cli 21.3.0's `lib/cli.js` passes them. A process
- * per message took 0.58 s, and seven of them once ran past Vitest's 5 s limit beside the other
- * test files (2026-12-12).
- */
-const createHookLinter = async (
-  scratch: ScratchProject,
-): Promise<(message: string) => Promise<number>> => {
-  const configuration = await load({}, { cwd: scratch.root })
-  const parserOpts = configuration.parserPreset?.parserOpts
-  const options: HookLintOptions = {
-    plugins: configuration.plugins,
-    // commitlint types a preset's parser options `unknown`; its own command line passes them to
-    // lint when they are an object.
-    ...(typeof parserOpts === 'object' && parserOpts !== null && { parserOpts }),
-    ...(configuration.ignores !== undefined && { ignores: configuration.ignores }),
-    ...(configuration.defaultIgnores === false && { defaultIgnores: false }),
-  }
-
-  return async (message) => ((await lint(message, configuration.rules, options)).valid ? 0 : 1)
-}
-
 const NPM_STEPS = [
   'Upgrade to Latest NPM CLI',
   'Verify NPM CLI for Trusted Publishing',
@@ -242,14 +145,8 @@ describe(SLICE, () => {
         _tag: 'SetUp',
         target: 'npm',
         chainedAfter: 'NPM Package CI',
-        written: [
-          '.release-it.json',
-          '.github/workflows/release.yml',
-          'package.json',
-          ...HOOK_FILES,
-        ],
+        written: ['.release-it.json', '.github/workflows/release.yml', 'package.json'],
         keptChecks: [],
-        gitHooks: { _tag: 'Written', written: HOOK_FILES, removed: [] },
         packageManager: undefined,
         nodeVersion: undefined,
         monorepoPackages: [],
@@ -273,13 +170,11 @@ describe(SLICE, () => {
         packageManager: 'pnpm@12.11.2',
         scripts: {
           build: 'tsc',
-          prepare: 'git config core.hooksPath .githooks',
           release: 'release-it',
           'release:dry': 'release-it --dry-run',
           'release:first-publish': 'release-it-config publish',
         },
         devDependencies: {
-          '@commitlint/cli': '21.3.0',
           '@release-it/conventional-changelog': '12.0.2',
           '@thyi/release-it-config': '0.1.0',
           'release-it': '21.1.3',
@@ -578,12 +473,7 @@ describe(SLICE, () => {
           published: '1.2.0',
           removedPlaceholders: [],
         },
-        written: [
-          '.release-it.json',
-          '.github/workflows/release.yml',
-          'package.json',
-          ...HOOK_FILES,
-        ],
+        written: ['.release-it.json', '.github/workflows/release.yml', 'package.json'],
       })
       expect(npmRegistry.calls).toEqual([
         'isPublished @acme/tool',
@@ -696,12 +586,7 @@ describe(SLICE, () => {
 
       expect(answer).toMatchObject({
         npm: { _tag: 'Failed', step: 'publish' },
-        written: [
-          '.release-it.json',
-          '.github/workflows/release.yml',
-          'package.json',
-          ...HOOK_FILES,
-        ],
+        written: ['.release-it.json', '.github/workflows/release.yml', 'package.json'],
       })
       expect(npmRegistry.calls).toEqual(['isPublished @acme/tool', 'signIn', 'publish'])
     })
@@ -717,12 +602,7 @@ describe(SLICE, () => {
 
       expect(answer).toMatchObject({
         npm: { _tag: 'Failed', step: 'sign-in' },
-        written: [
-          '.release-it.json',
-          '.github/workflows/release.yml',
-          'package.json',
-          ...HOOK_FILES,
-        ],
+        written: ['.release-it.json', '.github/workflows/release.yml', 'package.json'],
       })
       expect(npmRegistry.calls).toEqual(['isPublished @acme/tool', 'signIn'])
     })
@@ -754,215 +634,64 @@ describe(SLICE, () => {
     })
   })
 
-  describe('Scenario: A project with no git hooks', () => {
-    it("writes git's pre-commit and commit-msg hooks, the commitlint configuration, prepare and commitlint", () => {
-      const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
-
-      const answer = setUp(scratch)
-
-      expect(answer).toMatchObject({
-        gitHooks: {
-          _tag: 'Written',
-          written: ['.githooks/pre-commit', '.githooks/commit-msg', 'commitlint.config.mjs'],
-        },
-      })
-      expect(scratch.project.readText('.githooks/pre-commit')).toContain(
-        'if [ -x node_modules/.bin/lint-staged ]; then pnpm exec lint-staged; fi\n',
-      )
-      expect(scratch.project.readText('.githooks/commit-msg')).toContain(
-        'pnpm exec commitlint --edit "$1"\n',
-      )
-      expect(scratch.project.readText('commitlint.config.mjs')).toBe(
-        "export default { extends: ['./node_modules/@thyi/release-it-config/commitlint.config.js'] }\n",
-      )
-      expect(
-        ['.githooks/pre-commit', '.githooks/commit-msg'].map(
-          (path) => statSync(join(scratch.root, path)).mode & 0o111,
-        ),
-      ).not.toContain(0)
-      expect(readJson(scratch, 'package.json')).toMatchObject({
-        scripts: { prepare: 'git config core.hooksPath .githooks' },
-        devDependencies: { '@commitlint/cli': VERSIONS.commitlintCli },
-      })
-      expect(readJson(scratch, 'package.json')).not.toHaveProperty(['devDependencies', 'husky'])
-    })
-  })
-
-  describe('Scenario: The commit messages the hooks accept', () => {
-    it('lets a conventional commit through and refuses the others, as the shared configuration says', async () => {
-      const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
-      scratch.tag('v1.2.0')
-      setUp(scratch)
-      linkSharedConfiguration(scratch)
-
-      // The hook is commitlint on the message: one commit each way shows it.
-      const hookVerdicts = ['feat: add a release target', 'update stuff'].map((message) =>
-        runCommitMsgHook(scratch, message),
-      )
-      const lintMessage = await createHookLinter(scratch)
-      const verdicts = await Promise.all(
-        [
-          'feat: add a release target',
-          'chore(release): release v1.0.10',
-          'update stuff',
-          'Fix: something',
-          'feat: Add a release target',
-          'feat: this header is longer than fifty characters in all',
-          'docs: x\nbody without a blank line',
-        ].map(lintMessage),
-      )
-
-      expect({ hookVerdicts, verdicts }).toEqual({
-        hookVerdicts: [0, 1],
-        verdicts: [0, 0, 1, 1, 1, 1, 1],
-      })
-    })
-  })
-
-  describe('Scenario: The pre-commit hook with and without lint-staged', () => {
-    it('runs lint-staged when the project installs it, whatever holds its configuration, and nothing otherwise', () => {
-      const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
-      setUp(scratch)
-      const without = runPreCommitHook(scratch)
-      // Installed as `pnpm install` installs it; its configuration in package.json, as edec's.
-      mkdirSync(join(scratch.root, 'node_modules/.bin'), { recursive: true })
-      writeFileSync(join(scratch.root, 'node_modules/.bin/lint-staged'), '#!/bin/sh\n', {
-        mode: 0o755,
-      })
-
-      expect([without, runPreCommitHook(scratch)]).toEqual([
-        { status: 0, calls: [] },
-        { status: 0, calls: ['exec lint-staged'] },
-      ])
-    })
-  })
-
-  describe('Scenario: A project with a prepare script and no git hooks', () => {
-    it('points git at the hooks folder after what its prepare already does', () => {
-      const scratch = createScratch({
-        'package.json': createPackageJsonFixture({ scripts: { prepare: 'tsc' } }),
-      })
-
-      setUp(scratch)
-
-      expect(readJson(scratch, 'package.json')).toMatchObject({
-        scripts: { prepare: 'tsc && git config core.hooksPath .githooks' },
-      })
-    })
-  })
-
-  describe('Scenario: A project on husky', () => {
-    it("moves its hooks into git's hooks folder as written, removes husky and points git there", () => {
+  describe('Scenario: A project whose git hooks the setup wrote before', () => {
+    it("leaves them, the commitlint configuration and prepare as they are: they are oxc-config setup's", () => {
+      const hooks = {
+        '.githooks/pre-commit':
+          "# Written by release-it-config setup; the project's own to change.\npnpm exec lint-staged\n",
+        '.githooks/commit-msg':
+          '# Written by release-it-config setup; the project\'s own to change.\npnpm exec commitlint --edit "$1"\n',
+        'commitlint.config.mjs':
+          "export default { extends: ['./node_modules/@thyi/release-it-config/commitlint.config.js'] }\n",
+      }
       const scratch = createScratch({
         'package.json': createPackageJsonFixture({
-          scripts: { prepare: 'husky' },
-          devDependencies: { husky: '9.1.7' },
+          scripts: { prepare: 'git config core.hooksPath .githooks' },
+          devDependencies: { '@commitlint/cli': '21.3.0' },
         }),
-        '.husky/pre-commit': 'pnpm verify\n',
-        '.husky/_/h': '#!/usr/bin/env sh\n',
+        ...hooks,
       })
-      scratch.setHooksPath('.husky/_')
 
       const answer = setUp(scratch)
 
-      expect(answer).toMatchObject({
-        gitHooks: {
-          _tag: 'Written',
-          written: ['.githooks/pre-commit', '.githooks/commit-msg', 'commitlint.config.mjs'],
-          removed: ['.husky'],
-        },
-      })
-      expect(scratch.project.readText('.githooks/pre-commit')).toBe('pnpm verify\n')
-      expect(existsSync(join(scratch.root, '.husky'))).toBe(false)
+      expect(answer).toMatchObject({ _tag: 'SetUp' })
+      expect(answer).not.toHaveProperty('gitHooks')
+
+      for (const [file, text] of Object.entries(hooks))
+        expect(scratch.project.readText(file)).toBe(text)
       expect(readJson(scratch, 'package.json')).toMatchObject({
         scripts: { prepare: 'git config core.hooksPath .githooks' },
+        devDependencies: { '@commitlint/cli': '21.3.0' },
       })
-      expect(readJson(scratch, 'package.json')).not.toHaveProperty(['devDependencies', 'husky'])
     })
-  })
 
-  describe("Scenario: A project with its own hooks in git's hooks folder", () => {
-    it('keeps its pre-commit hook and adds what it lacks', () => {
-      const scratch = createScratch({
-        'package.json': createPackageJsonFixture(),
-        '.githooks/pre-commit': 'pnpm check\n',
-      })
-      scratch.setHooksPath('.githooks')
-
-      expect(setUp(scratch)).toMatchObject({
-        gitHooks: {
-          _tag: 'Written',
-          written: ['.githooks/commit-msg', 'commitlint.config.mjs'],
-          removed: [],
-        },
-      })
-      expect(scratch.project.readText('.githooks/pre-commit')).toBe('pnpm check\n')
-    })
-  })
-
-  describe('Scenario: A project with its own commitlint configuration', () => {
-    it('keeps it, and writes the hooks', () => {
-      const scratch = createScratch({
-        'package.json': createPackageJsonFixture(),
-        '.commitlintrc.json': '{ "extends": ["@commitlint/config-conventional"] }\n',
-      })
-
-      const answer = setUp(scratch)
-
-      expect(answer).toMatchObject({
-        gitHooks: { _tag: 'Written', written: ['.githooks/pre-commit', '.githooks/commit-msg'] },
-      })
-      expect(scratch.project.readText('commitlint.config.mjs')).toBeUndefined()
-    })
-  })
-
-  describe('Scenario: A project with another hook manager', () => {
-    it('keeps it, and writes no hook', () => {
-      const scratch = createScratch({
-        'package.json': createPackageJsonFixture(),
-        'lefthook.yml': 'pre-commit:\n  commands: {}\n',
-      })
-
-      const answer = setUp(scratch)
-
-      expect(answer).toMatchObject({ gitHooks: { _tag: 'Kept', place: 'lefthook.yml' } })
-      expect(scratch.project.readText('.githooks/pre-commit')).toBeUndefined()
-      expect(scratch.project.readText('commitlint.config.mjs')).toBeUndefined()
-      expect(readJson(scratch, 'package.json')).not.toHaveProperty('scripts.prepare')
-    })
-  })
-
-  describe('Scenario: A project whose git points at its own hooks', () => {
-    it('keeps them, and writes none', () => {
-      const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
-      scratch.setOrigin('https://github.com/acme/tool.git')
-      scratch.setHooksPath('tools/hooks')
-
-      expect(setUp(scratch)).toMatchObject({
-        gitHooks: { _tag: 'Kept', place: "git's core.hooksPath (tools/hooks)" },
-      })
-      expect(scratch.project.readText('.githooks/pre-commit')).toBeUndefined()
-    })
-  })
-
-  describe('Scenario: The owner opts out of git hooks', () => {
-    it('writes none, records the choice, keeps it on a later run, and lets --git-hooks opt in again', () => {
+    it('writes no hook, commitlint configuration or prepare in a project that has none', () => {
       const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
 
-      const optedOut = setUp(scratch, { gitHooks: false })
-      const later = setUp(scratch)
-      const packageJsonAfterLater = readJson(scratch, 'package.json')
-      const optedIn = setUp(scratch, { gitHooks: true })
+      setUp(scratch)
 
-      expect([optedOut, later, optedIn]).toMatchObject([
-        { gitHooks: { _tag: 'OptedOut' } },
-        { gitHooks: { _tag: 'OptedOut' } },
-        { gitHooks: { _tag: 'Written' } },
-      ])
-      expect(packageJsonAfterLater).toMatchObject({ 'release-it-config': { gitHooks: false } })
-      expect(packageJsonAfterLater).not.toHaveProperty(['devDependencies', '@commitlint/cli'])
-      expect(packageJsonAfterLater).not.toHaveProperty('scripts.prepare')
-      expect(readJson(scratch, 'package.json')).not.toHaveProperty('release-it-config')
+      for (const file of ['.githooks/pre-commit', '.githooks/commit-msg', 'commitlint.config.mjs'])
+        expect(scratch.project.readText(file)).toBeUndefined()
+      expect(readJson(scratch, 'package.json')).not.toHaveProperty(['scripts', 'prepare'])
+    })
+  })
+
+  describe("Scenario: The release's commit types", () => {
+    it("are @thyi/oxc-config's commitlint preset's, in its order", () => {
+      const configuration = z
+        .object({
+          plugins: z.object({
+            '@release-it/conventional-changelog': z.object({
+              preset: z.object({ types: z.array(z.object({ type: z.string() })) }),
+            }),
+          }),
+        })
+        .parse(JSON.parse(readFileSync(join(OWN_ROOT, '.release-it.json'), 'utf8')))
+      const releaseTypes = configuration.plugins[
+        '@release-it/conventional-changelog'
+      ].preset.types.map((entry) => entry.type)
+
+      expect(releaseTypes).toEqual(COMMIT_TYPES)
     })
   })
 

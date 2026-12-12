@@ -15,8 +15,7 @@
     "package-manager.txt",
     ".release-it.json",
     "targets",
-    "templates/npm-registry",
-    "commitlint.config.js"
+    "templates/npm-registry"
   ],
   "type": "module",
   "imports": {
@@ -53,16 +52,12 @@
     "lint:check": "oxlint --type-aware --type-check --max-warnings=0"
   },
   "dependencies": {
-    "@commitlint/config-conventional": "21.3.0",
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@commitlint/cli": "21.3.0",
-    "@commitlint/lint": "21.3.0",
-    "@commitlint/load": "21.3.0",
     "@release-it/conventional-changelog": "12.0.2",
-    "@thyi/oxc-config": "4.5.1",
+    "@thyi/oxc-config": "4.6.0",
     "@types/node": "26.6.11",
     "lint-staged": "17.7.0",
     "oxfmt": "0.82.0",

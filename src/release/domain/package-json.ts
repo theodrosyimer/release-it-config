@@ -30,9 +30,6 @@ export const packageJsonSchema = z.looseObject({
   devDependencies: dependenciesSchema,
   peerDependencies: dependenciesSchema,
   'release-it': z.unknown().optional(),
-  'simple-git-hooks': z.unknown().optional(),
-  /** The setup's own record: `gitHooks: false` when the project opted out of the git hooks. */
-  'release-it-config': z.looseObject({ gitHooks: z.boolean().optional() }).optional(),
 })
 
 export type PackageJson = z.infer<typeof packageJsonSchema>
@@ -59,32 +56,6 @@ export type ReleaseVersions = {
   packageManager: string
   /** The setup's own `.nvmrc`, the latest Node, which Renovate keeps current. */
   nodeVersion: string
-  /** The @commitlint/cli the setup's own commit-msg hook runs with. */
-  commitlintCli: string
-}
-
-/** What the git hooks change in package.json. */
-export type GitHooksPackageChanges = {
-  /** `prepare` pointing git at the hooks folder; none leaves it as it is. */
-  prepare: string | undefined
-  devDependencies: Record<string, string>
-  /** The development dependencies that go: husky, whose hooks moved to git's hooks folder. */
-  removedDevDependencies: Array<string>
-  /** The opt-out record: set when opted out, removed when opted in again, else left as it is. */
-  optedOut: boolean | undefined
-}
-
-const OWN_KEY = 'release-it-config'
-
-/** package.json's fields without the setup's opt-out record, or with it, as the choice says. */
-const recordOptOut = (
-  raw: Record<string, unknown>,
-  optedOut: boolean | undefined,
-): Record<string, unknown> => {
-  if (optedOut === undefined) return raw
-  const { [OWN_KEY]: _record, ...rest } = raw
-
-  return optedOut ? { ...rest, [OWN_KEY]: { gitHooks: false } } : rest
 }
 
 const withoutTrailingSlash = (url: string): string => url.replace(/\/+$/, '')
@@ -215,12 +186,6 @@ const sortByKey = (record: Record<string, string>): Record<string, string> =>
 export const addReleaseSetup = (
   { fields, raw }: ProjectPackageJson,
   versions: ReleaseVersions,
-  {
-    prepare,
-    devDependencies: hookDevDependencies,
-    removedDevDependencies,
-    optedOut,
-  }: GitHooksPackageChanges,
   packageManager: string | undefined,
   publishesToNpm: boolean,
   gitHubRepository: string | undefined,
@@ -237,7 +202,7 @@ export const addReleaseSetup = (
   const publishedFiles =
     publishesToNpm && raw['files'] === undefined ? getPublishedFiles(fields) : []
   const updated = {
-    ...recordOptOut(raw, optedOut),
+    ...raw,
     ...(publishedFiles.length > 0 && { files: publishedFiles }),
     ...(publishesToNpm &&
       gitHubRepository !== undefined &&
@@ -245,18 +210,12 @@ export const addReleaseSetup = (
     ...(packageManager !== undefined && { packageManager }),
     scripts: {
       ...projectScripts,
-      ...(prepare !== undefined && { prepare }),
       release: scripts.release.command,
       'release:dry': scripts['release:dry'].command,
       ...(publishesToNpm && { 'release:first-publish': firstPublish }),
     },
     devDependencies: sortByKey({
-      ...Object.fromEntries(
-        Object.entries(fields.devDependencies ?? {}).filter(
-          ([name]) => !removedDevDependencies.includes(name),
-        ),
-      ),
-      ...hookDevDependencies,
+      ...fields.devDependencies,
       '@release-it/conventional-changelog': versions.conventionalChangelog,
       [SHARED_CONFIGURATION.packageName]: versions.sharedConfiguration,
       'release-it': versions.releaseIt,

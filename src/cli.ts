@@ -20,7 +20,6 @@ import { NodeProject } from '#/release/infrastructure/project/node-project'
 import { PublishToNpmHandler } from '#/release/slices/publish-to-npm/publish-to-npm.handler'
 import type { ReleaseWorkflowTemplates } from '#/release/slices/set-up-project/release-workflow'
 import {
-  type GitHooksOutcome,
   type SetUpNpmOutcome,
   SetUpProjectHandler,
 } from '#/release/slices/set-up-project/set-up-project.handler'
@@ -44,7 +43,6 @@ const ownPackageSchema = z.object({
   devDependencies: z.object({
     'release-it': z.string(),
     '@release-it/conventional-changelog': z.string(),
-    '@commitlint/cli': z.string(),
   }),
 })
 
@@ -65,7 +63,6 @@ const readOwnVersions = (): ReleaseVersions => {
     sharedConfiguration: ownPackage.version,
     packageManager: readOwnPackageManager(ownPackage.packageManager),
     nodeVersion: readOwnFile('.nvmrc').trim(),
-    commitlintCli: ownPackage.devDependencies['@commitlint/cli'],
   }
 }
 
@@ -82,7 +79,6 @@ type Words =
       command: 'setup'
       target: ReleaseTarget | undefined
       after: string | undefined
-      gitHooks: boolean | undefined
     }
   | { command: 'publish' }
 
@@ -91,11 +87,9 @@ const parseWords = (): Words | undefined => {
     try {
       return parseArgs({
         allowPositionals: true,
-        allowNegative: true,
         options: {
           target: { type: 'string' },
           after: { type: 'string' },
-          'git-hooks': { type: 'boolean' },
         },
       })
     } catch {
@@ -122,24 +116,7 @@ const parseWords = (): Words | undefined => {
     command: 'setup',
     target: target.data,
     after: parsed.values.after,
-    gitHooks: parsed.values['git-hooks'],
   }
-}
-
-/** What the setup did about the git hooks, one line, from the command line's words. */
-const describeGitHooks = (hooks: GitHooksOutcome): string => {
-  const words = COMMAND_LINE.gitHooks
-
-  if (hooks._tag === 'Kept') return `${words.Kept} ${hooks.place}`
-
-  if (hooks._tag === 'OptedOut') return words.OptedOut
-
-  if (hooks._tag === 'InPlace') return words.InPlace
-  const written = `${words.Written}: ${hooks.written.join(', ')}`
-
-  return hooks.removed.length > 0
-    ? `${written}; ${words.Removed} ${hooks.removed.join(', ')}`
-    : written
 }
 
 /** What was done on npm, one line, from the command line's words. */
@@ -209,7 +186,6 @@ const run = (): Outcome => {
     templates: readOwnTemplates(),
     versions: readOwnVersions(),
     interactive: isInTerminal(),
-    gitHooks: words.gitHooks,
   })
 
   if (answer._tag === 'Refused') return { code: 1, lines: [answer.error.message], stream: 'stderr' }
@@ -247,7 +223,6 @@ const run = (): Outcome => {
       ...(answer.nodeVersion === undefined
         ? []
         : [`${COMMAND_LINE.nodeVersionWritten}: ${answer.nodeVersion}`]),
-      describeGitHooks(answer.gitHooks),
       ...npm,
       'What to do by hand:',
       ...byHand,

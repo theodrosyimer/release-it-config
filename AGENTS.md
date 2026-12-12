@@ -145,24 +145,14 @@ its files are the owner's, kept as they were moved.
   the three development dependencies the setup writes. pnpm 11 and later block the rest for the
   whole tree, transitive dependencies included (pnpm.io/blog/releases/11.0: `minimumReleaseAge`
   1440, `strictDepBuilds` and `blockExoticSubdeps` on by default).
-- **The git hooks leave this package for `@thyi/oxc-config`'s setup** (owner, 2026-12-11): a
-  deployed application never runs this setup, and every project runs oxc-config's; the commit
-  types commitlint allows become oxc-config's list, which `.release-it.json`'s types follow. Until
-  that move is built (`plan.md`), this setup writes them as follows.
-- **The setup owns a project's git hooks** (owner, 2026-12-10: "That tool should own the hooks
-  alone"), **in git's own hooks folder, never husky's** (owner, 2026-12-11: husky's last release,
-  9.1.7, is 2024-11-18, and all it did was set git's `core.hooksPath`): `prepare` runs
-  `git config core.hooksPath .githooks`; `.githooks/pre-commit` runs lint-staged when it is
-  installed, whatever file holds its configuration, whose content is `@thyi/oxc-config`'s
-  (`oxc-config setup` installs both; a project that opts out of lint-staged there has neither);
-  `.githooks/commit-msg` runs commitlint with the shared configuration this package ships,
-  `commitlint.config.js`. A project on husky has its hooks moved there as written and husky
-  removed. A project opts out with `--no-git-hooks`, kept in its package.json (owner: "make
-  opting-out possible"); another tool's hooks are kept.
-- **Every project's commit messages follow edec's commitlint rules** (owner, 2026-12-10: "edec's
-  rules, all"): the commit types are `.release-it.json`'s own, read from it, so a type cannot be
-  allowed and unknown to the release; a header of at most 50 characters with a lower-case
-  subject, a blank line before the body, body lines of at most 72.
+- **A project's git hooks are `@thyi/oxc-config`'s setup's, never this one's** (owner,
+  2026-12-11: a deployed application never runs this setup, and every project runs oxc-config's):
+  this setup writes no hook, no commitlint configuration and no `prepare`, and leaves the ones its
+  versions before 2.0.0 wrote for `oxc-config setup` to replace.
+- **The release's commit types are oxc-config's commitlint preset's** (`COMMIT_TYPES` in
+  `@thyi/oxc-config/commitlint`), in its order, so a type commitlint allows is one the release
+  knows: `feat`, `fix`, `perf` and `revert` cut a release, the others never do. A scenario test
+  compares `.release-it.json`'s types with that list.
 - **Dependency updates are Renovate's, never a session's** (owner, 2026-12-10: "dont bother
   with that it's the job of renovate!"), a security alert GitHub reports on a push included.
 - **CI installs with `pnpm ci`, never `pnpm install --frozen-lockfile`** (owner, 2026-12-10:
