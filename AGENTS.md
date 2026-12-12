@@ -97,7 +97,7 @@ its files are the owner's, kept as they were moved.
   with `pnpm -r publish`; one tag and one changelog for the repository. The workspace is read
   from `pnpm-workspace.yaml`, never with `pnpm ls -r`, which wrote a `pnpm-lock.yaml` when run
   from inside vitest.
-- **This setup gives a library its whole pipeline, CI and release** (owner, 2026-12-11:
+- **This setup gives a library, tools its whole pipeline, CI and release** (owner, 2026-12-11:
   "grow release-it-config"; 2026-12-12: "as release-it only manage libraries/cli tools … this is
   its setup script that must initialize a project needing a workflow"): a package released to
   npm, as a GitHub release, to the VS Code Marketplace or to Verdaccio. A deployed application's
