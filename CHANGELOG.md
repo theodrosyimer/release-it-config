@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.1](https://github.com/theodrosyimer/release-it-config/compare/1.2.0...1.2.1) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* read the project's own repository in a hook ([978279f](https://github.com/theodrosyimer/release-it-config/commit/978279f71fe84b39dae24293227035b297082b86))
+
 ## [1.2.0](https://github.com/theodrosyimer/release-it-config/compare/1.1.2...1.2.0) (2026-12-11)
 
 ### ✨ Features
