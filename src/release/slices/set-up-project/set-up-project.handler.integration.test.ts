@@ -14,6 +14,8 @@ import {
 } from 'node:fs'
 import { join, resolve } from 'node:path'
 
+import lint from '@commitlint/lint'
+import load from '@commitlint/load'
 import { afterEach, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { z } from 'zod'
@@ -191,6 +193,32 @@ const runCommitMsgHook = (scratch: ScratchProject, message: string): number | nu
 }
 
 const runPreCommitHook = (scratch: ScratchProject) => runHook(scratch, '.githooks/pre-commit', [])
+
+type HookLintOptions = NonNullable<Parameters<typeof lint>[2]>
+
+/**
+ * A message's verdict as the commit-msg hook's commitlint gives it, 0 or 1, in this process:
+ * the project's configuration loaded once, then each message linted with its rules, parser
+ * options, plugins and ignores, as @commitlint/cli 21.3.0's `lib/cli.js` passes them. A process
+ * per message took 0.58 s, and seven of them once ran past Vitest's 5 s limit beside the other
+ * test files (2026-12-12).
+ */
+const createHookLinter = async (
+  scratch: ScratchProject,
+): Promise<(message: string) => Promise<number>> => {
+  const configuration = await load({}, { cwd: scratch.root })
+  const parserOpts = configuration.parserPreset?.parserOpts
+  const options: HookLintOptions = {
+    plugins: configuration.plugins,
+    // commitlint types a preset's parser options `unknown`; its own command line passes them to
+    // lint when they are an object.
+    ...(typeof parserOpts === 'object' && parserOpts !== null && { parserOpts }),
+    ...(configuration.ignores !== undefined && { ignores: configuration.ignores }),
+    ...(configuration.defaultIgnores === false && { defaultIgnores: false }),
+  }
+
+  return async (message) => ((await lint(message, configuration.rules, options)).valid ? 0 : 1)
+}
 
 const NPM_STEPS = [
   'Upgrade to Latest NPM CLI',
@@ -602,26 +630,34 @@ describe(SLICE, () => {
   })
 
   describe('Scenario: The commit messages the hooks accept', () => {
-    it('lets a conventional commit through and refuses the others, as the shared configuration says', () => {
+    it('lets a conventional commit through and refuses the others, as the shared configuration says', async () => {
       const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
       scratch.tag('v1.2.0')
       setUp(scratch)
       linkSharedConfiguration(scratch)
 
-      const verdicts = [
-        'feat: add a release target',
-        'chore(release): release v1.0.10',
-        'update stuff',
-        'Fix: something',
-        'feat: Add a release target',
-        'feat: this header is longer than fifty characters in all',
-        'docs: x\nbody without a blank line',
-      ].map((message) => runCommitMsgHook(scratch, message))
+      // The hook is commitlint on the message: one commit each way shows it.
+      const hookVerdicts = ['feat: add a release target', 'update stuff'].map((message) =>
+        runCommitMsgHook(scratch, message),
+      )
+      const lintMessage = await createHookLinter(scratch)
+      const verdicts = await Promise.all(
+        [
+          'feat: add a release target',
+          'chore(release): release v1.0.10',
+          'update stuff',
+          'Fix: something',
+          'feat: Add a release target',
+          'feat: this header is longer than fifty characters in all',
+          'docs: x\nbody without a blank line',
+        ].map(lintMessage),
+      )
 
-      expect(verdicts).toEqual([0, 0, 1, 1, 1, 1, 1])
-      // Seven commitlint processes: 3.3 to 3.7 seconds alone, 5045 ms once beside the other test
-      // files (2026-12-12), past Vitest's default of 5000.
-    }, 20_000)
+      expect({ hookVerdicts, verdicts }).toEqual({
+        hookVerdicts: [0, 1],
+        verdicts: [0, 0, 1, 1, 1, 1, 1],
+      })
+    })
   })
 
   describe('Scenario: The pre-commit hook with and without lint-staged', () => {

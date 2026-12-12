@@ -59,6 +59,8 @@
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
+    "@commitlint/lint": "21.3.0",
+    "@commitlint/load": "21.3.0",
     "@release-it/conventional-changelog": "12.0.2",
     "@thyi/oxc-config": "4.5.1",
     "@types/node": "26.6.11",
