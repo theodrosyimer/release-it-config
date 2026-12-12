@@ -97,9 +97,16 @@ its files are the owner's, kept as they were moved.
   with `pnpm -r publish`; one tag and one changelog for the repository. The workspace is read
   from `pnpm-workspace.yaml`, never with `pnpm ls -r`, which wrote a `pnpm-lock.yaml` when run
   from inside vitest.
+- **This setup gives a library its whole pipeline, CI and release** (owner, 2026-12-11:
+  "grow release-it-config"; 2026-12-12: "as release-it only manage libraries/cli tools … this is
+  its setup script that must initialize a project needing a workflow"): a package released to
+  npm, as a GitHub release, to the VS Code Marketplace or to Verdaccio. A deployed application's
+  CI and CD are deploy-platform's pipeline setup's, never this one's, and an application uses no
+  release-it.
 - **A CI workflow is required to add release-it to a project** (owner, 2026-12-10: "a CI is
   required to add release-it to a project"): the release runs only after the project's CI
-  workflow passes on `main`, and the setup refuses a project with none, saying so.
+  workflow passes on `main`. Until `plan.md`'s step 4 is built, the setup refuses a project with
+  none, saying so; with it, the setup writes one from `templates/npm-registry/pnpm11+-oxc/main.yml`.
 - **The owner's projects use trunk-based development, with no pull requests** (owner,
   2026-12-10: "i dont use pr for my projects", "i use trunk-based development"): the release
   workflow pushes its release commit and tag to `main` with its own token, which no branch
