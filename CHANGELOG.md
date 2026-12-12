@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.0](https://github.com/theodrosyimer/release-it-config/compare/1.3.1...1.4.0) (2026-12-12)
+
+### ✨ Features
+
+* name an npm package's GitHub repository ([48e7f83](https://github.com/theodrosyimer/release-it-config/commit/48e7f83723351ba31be05b222261cbaa757d2ca0))
+
 ## [1.3.1](https://github.com/theodrosyimer/release-it-config/compare/1.3.0...1.3.1) (2026-12-12)
 
 ### 🐛 Bug Fixes
