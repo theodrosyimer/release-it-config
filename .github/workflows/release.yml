@@ -2,7 +2,7 @@ name: Release and Publish
 
 on:
   workflow_run:
-    workflows: ["validate"]
+    workflows: ['validate']
     types: [completed]
     branches:
       - main
@@ -42,7 +42,7 @@ jobs:
           # ✅ Use Node.js 22.18.0 or greater for guaranteed NPM 11.5.1+ compatibility
           # node-version: '22.18.0' # Latest LTS
           node-version-file: .nvmrc # Use the .nvmrc file to set the Node.js version greater than or equal to 22.18.0
-          registry-url: "https://registry.npmjs.org"
+          registry-url: 'https://registry.npmjs.org'
 
       - name: Upgrade to Latest NPM CLI
         run: npm install -g npm@latest

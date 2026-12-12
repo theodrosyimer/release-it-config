@@ -4,8 +4,8 @@
  * the shared configuration a project extends, and the paths it reads and writes are what a project
  * holds.
  */
-export * from "#/release/contracts/command-line";
-export * from "#/release/contracts/get-contract-json-schemas";
-export * from "#/release/contracts/project-layout";
-export * from "#/release/contracts/release-targets";
-export * from "#/release/contracts/shared-configuration";
+export * from '#/release/contracts/command-line'
+export * from '#/release/contracts/get-contract-json-schemas'
+export * from '#/release/contracts/project-layout'
+export * from '#/release/contracts/release-targets'
+export * from '#/release/contracts/shared-configuration'

@@ -5,62 +5,65 @@
  * `pnpm ls -r` wrote a `pnpm-lock.yaml` into the workspace (pnpm 12.11.2, 2026-12-10), which made a
  * clean release commit look changed.
  */
-import { existsSync, globSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, globSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
-import { parse } from "yaml";
-import { z } from "zod";
+import { parse } from 'yaml'
+import { z } from 'zod'
 
-import type { WorkspacePackage, WorkspacePort } from "#/release/domain/workspace.port";
+import type { WorkspacePackage, WorkspacePort } from '#/release/domain/workspace.port'
 
-const workspaceSchema = z.looseObject({ packages: z.array(z.string()).optional() });
+const workspaceSchema = z.looseObject({ packages: z.array(z.string()).optional() })
 
 const packageJsonSchema = z.looseObject({
   name: z.string().optional(),
   private: z.boolean().optional(),
-});
+})
 
-const WORKSPACE_FILE = "pnpm-workspace.yaml";
+const WORKSPACE_FILE = 'pnpm-workspace.yaml'
 
 export class PnpmWorkspace implements WorkspacePort {
-  readonly root: string;
+  readonly root: string
 
   constructor(root: string) {
-    this.root = root;
+    this.root = root
   }
 
-  listPackages(): WorkspacePackage[] {
-    const workspaceFile = join(this.root, WORKSPACE_FILE);
-    if (!existsSync(workspaceFile)) return [];
+  listPackages(): Array<WorkspacePackage> {
+    const workspaceFile = join(this.root, WORKSPACE_FILE)
+
+    if (!existsSync(workspaceFile)) return []
     const patterns =
-      workspaceSchema.parse(parse(readFileSync(workspaceFile, "utf8"))).packages ?? [];
+      workspaceSchema.parse(parse(readFileSync(workspaceFile, 'utf8'))).packages ?? []
     const excluded = new Set(
       patterns
-        .filter((pattern) => pattern.startsWith("!"))
+        .filter((pattern) => pattern.startsWith('!'))
         .flatMap((pattern) => this.findFolders(pattern.slice(1))),
-    );
+    )
     const folders = patterns
-      .filter((pattern) => !pattern.startsWith("!"))
+      .filter((pattern) => !pattern.startsWith('!'))
       .flatMap((pattern) => this.findFolders(pattern))
-      .filter((folder) => !excluded.has(folder));
-    return [".", ...new Set(folders)].map((path) => this.readPackage(path));
+      .filter((folder) => !excluded.has(folder))
+
+    return ['.', ...new Set(folders)].map((path) => this.readPackage(path))
   }
 
   /** The folders a pattern matches that hold a package.json, outside node_modules. */
-  findFolders(pattern: string): string[] {
-    return globSync(`${pattern.replace(/\/+$/, "")}/package.json`, {
+  findFolders(pattern: string): Array<string> {
+    return globSync(`${pattern.replace(/\/+$/, '')}/package.json`, {
       cwd: this.root,
-      exclude: (path) => path.includes("node_modules"),
+      exclude: (path) => path.includes('node_modules'),
     })
-      .map((file) => file.replace(/\/?package\.json$/, "") || ".")
-      .filter((folder) => folder !== ".")
-      .sort();
+      .map((file) => file.replace(/\/?package\.json$/, '') || '.')
+      .filter((folder) => folder !== '.')
+      .sort()
   }
 
   readPackage(path: string): WorkspacePackage {
     const manifest = packageJsonSchema.parse(
-      JSON.parse(readFileSync(join(this.root, path, "package.json"), "utf8")),
-    );
-    return { name: manifest.name, path, isPrivate: manifest.private === true };
+      JSON.parse(readFileSync(join(this.root, path, 'package.json'), 'utf8')),
+    )
+
+    return { name: manifest.name, path, isPrivate: manifest.private === true }
   }
 }

@@ -5,3 +5,8 @@ package-manager.txt
 # Local working documents: this repository is public (owner, 2026-12-10).
 plan.md
 handoff.md
+
+# The editor's settings are the project's: re-included, since the owner's global git excludes
+# ignore .vscode.
+!.vscode/
+!.vscode/**

@@ -3,216 +3,218 @@
  * `COMMAND_LINE.exitCodes` promises, what it prints and where, and the versions it writes, which
  * are this package's own.
  */
-import { spawnSync } from "node:child_process";
+import { spawnSync } from 'node:child_process'
 import {
   mkdirSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
+  readdirSync,
   realpathSync,
   rmSync,
   symlinkSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
 
-import { afterEach, describe, expect, it } from "vitest";
-import { z } from "zod";
+import { afterEach, describe, expect, it } from 'vitest'
+import { z } from 'zod'
 
-import { COMMAND_LINE } from "#/release/contracts/command-line";
+import { COMMAND_LINE } from '#/release/contracts/command-line'
 import {
+  type ScratchProject,
   createCiWorkflowFixture,
   createPackageJsonFixture,
   createScratchProjectFixture,
-  type ScratchProject,
-} from "#/release/infrastructure/project/scratch-project.fixture";
+} from '#/release/infrastructure/project/scratch-project.fixture'
 
-const CLI = resolve(import.meta.dirname, "cli.ts");
+const CLI = resolve(import.meta.dirname, 'cli.ts')
 
-const SLICE = "release-it-config/release/set-up-project";
+const SLICE = 'release-it-config/release/set-up-project'
 
 /** This package's root, where `pnpm build` and `pnpm pack` run. */
-const OWN_ROOT = resolve(import.meta.dirname, "..");
+const OWN_ROOT = resolve(import.meta.dirname, '..')
 
 /** The Node version the command writes into a project without `.nvmrc`: this package's own. */
-const OWN_NODE_VERSION = readFileSync(resolve(import.meta.dirname, "../.nvmrc"), "utf8").trim();
+const OWN_NODE_VERSION = readFileSync(resolve(import.meta.dirname, '../.nvmrc'), 'utf8').trim()
 
 const OWN_PACKAGE = z
   .object({
     version: z.string(),
     packageManager: z.string(),
     devDependencies: z.object({
-      "release-it": z.string(),
-      "@release-it/conventional-changelog": z.string(),
+      'release-it': z.string(),
+      '@release-it/conventional-changelog': z.string(),
     }),
   })
-  .parse(JSON.parse(readFileSync(resolve(import.meta.dirname, "../package.json"), "utf8")));
+  .parse(JSON.parse(readFileSync(resolve(import.meta.dirname, '../package.json'), 'utf8')))
 
-const scratches: ScratchProject[] = [];
+const scratches: Array<ScratchProject> = []
 
 afterEach(() => {
-  for (const scratch of scratches.splice(0)) scratch.remove();
-});
+  for (const scratch of scratches.splice(0)) scratch.remove()
+})
 
 const createScratch = (files: Record<string, string>): ScratchProject => {
-  const scratch = createScratchProjectFixture(files);
-  scratches.push(scratch);
-  return scratch;
-};
+  const scratch = createScratchProjectFixture(files)
+  scratches.push(scratch)
 
-const run = (scratch: ScratchProject, words: string[]) => {
+  return scratch
+}
+
+const run = (scratch: ScratchProject, words: Array<string>) => {
   const { status, stdout, stderr } = spawnSync(
     process.execPath,
-    ["--conditions=@repo/source", CLI, ...words],
+    ['--conditions=@repo/source', CLI, ...words],
     {
       cwd: scratch.root,
-      encoding: "utf8",
+      encoding: 'utf8',
     },
-  );
-  return { status, stdout, stderr };
-};
+  )
 
-const toOutput = (lines: string[]): string => lines.map((line) => `${line}\n`).join("");
+  return { status, stdout, stderr }
+}
 
-const byHand = (target: keyof typeof COMMAND_LINE.byHandForTarget): string[] => [
-  "What to do by hand:",
+const toOutput = (lines: Array<string>): string => lines.map((line) => `${line}\n`).join('')
+
+const byHand = (target: keyof typeof COMMAND_LINE.byHandForTarget): Array<string> => [
+  'What to do by hand:',
   `- ${COMMAND_LINE.byHand.install}`,
   `- ${COMMAND_LINE.byHandForTarget[target]}`,
   `- ${COMMAND_LINE.byHand.commit}`,
-];
+]
 
-describe("the command line", () => {
-  it("exits with 0 when it sets the project up for the target named, printing what it wrote, then the steps by hand", () => {
+describe('the command line', () => {
+  it('exits with 0 when it sets the project up for the target named, printing what it wrote, then the steps by hand', () => {
     const scratch = createScratch({
-      "package.json": createPackageJsonFixture(),
-      ".github/workflows/main.yml": createCiWorkflowFixture("NPM Package CI"),
-    });
+      'package.json': createPackageJsonFixture(),
+      '.github/workflows/main.yml': createCiWorkflowFixture('NPM Package CI'),
+    })
 
-    expect(run(scratch, ["setup", "--target", "npm"])).toEqual({
+    expect(run(scratch, ['setup', '--target', 'npm'])).toEqual({
       status: 0,
       stdout: toOutput([
-        "release target: npm",
+        'release target: npm',
         'the release runs after the CI workflow "NPM Package CI" passes on main',
-        "wrote .release-it.json",
-        "wrote .github/workflows/release.yml",
-        "wrote package.json",
-        "wrote .nvmrc",
-        "wrote .githooks/pre-commit",
-        "wrote .githooks/commit-msg",
-        "wrote commitlint.config.mjs",
+        'wrote .release-it.json',
+        'wrote .github/workflows/release.yml',
+        'wrote package.json',
+        'wrote .nvmrc',
+        'wrote .githooks/pre-commit',
+        'wrote .githooks/commit-msg',
+        'wrote commitlint.config.mjs',
         `${COMMAND_LINE.nodeVersionWritten}: ${OWN_NODE_VERSION}`,
         `${COMMAND_LINE.gitHooks.Written}: .githooks/pre-commit, .githooks/commit-msg, commitlint.config.mjs`,
         `npm: ${COMMAND_LINE.npmOutcomes.NotInTerminal}`,
-        ...byHand("npm"),
+        ...byHand('npm'),
       ]),
-      stderr: "",
-    });
-  });
+      stderr: '',
+    })
+  })
 
   it("writes this package's own version and the release-it it releases itself with", () => {
     const scratch = createScratch({
-      "package.json": createPackageJsonFixture(),
-      ".github/workflows/main.yml": createCiWorkflowFixture("NPM Package CI"),
-    });
+      'package.json': createPackageJsonFixture(),
+      '.github/workflows/main.yml': createCiWorkflowFixture('NPM Package CI'),
+    })
 
-    run(scratch, ["setup"]);
+    run(scratch, ['setup'])
 
-    expect(JSON.parse(scratch.project.readText("package.json") ?? "null")).toMatchObject({
+    expect(JSON.parse(scratch.project.readText('package.json') ?? 'null')).toMatchObject({
       devDependencies: {
-        "@release-it/conventional-changelog":
-          OWN_PACKAGE.devDependencies["@release-it/conventional-changelog"],
-        "@thyi/release-it-config": OWN_PACKAGE.version,
-        "release-it": OWN_PACKAGE.devDependencies["release-it"],
+        '@release-it/conventional-changelog':
+          OWN_PACKAGE.devDependencies['@release-it/conventional-changelog'],
+        '@thyi/release-it-config': OWN_PACKAGE.version,
+        'release-it': OWN_PACKAGE.devDependencies['release-it'],
       },
-    });
-  });
+    })
+  })
 
   it("exits with 0 in a project already set up, saying it wrote nothing, and keeps the project's check", () => {
     const scratch = createScratch({
-      "package.json": createPackageJsonFixture({ private: true }),
-      ".release-it.json": `${JSON.stringify({ hooks: { "before:init": ["pnpm validate"] } })}\n`,
-      ".github/workflows/main.yml": createCiWorkflowFixture("NPM Package CI"),
-    });
-    run(scratch, ["setup"]);
+      'package.json': createPackageJsonFixture({ private: true }),
+      '.release-it.json': `${JSON.stringify({ hooks: { 'before:init': ['pnpm validate'] } })}\n`,
+      '.github/workflows/main.yml': createCiWorkflowFixture('NPM Package CI'),
+    })
+    run(scratch, ['setup'])
 
-    expect(run(scratch, ["setup"])).toEqual({
+    expect(run(scratch, ['setup'])).toEqual({
       status: 0,
       stdout: toOutput([
-        "release target: github-release",
+        'release target: github-release',
         'the release runs after the CI workflow "NPM Package CI" passes on main',
-        "wrote nothing: the project is already set up",
+        'wrote nothing: the project is already set up',
         "kept the project's check before a release: pnpm validate",
         COMMAND_LINE.gitHooks.InPlace,
-        ...byHand("github-release"),
+        ...byHand('github-release'),
       ]),
-      stderr: "",
-    });
-  });
+      stderr: '',
+    })
+  })
 
-  it("exits with 1 when the setup is refused, printing the refusal on standard error", () => {
-    const scratch = createScratch({});
+  it('exits with 1 when the setup is refused, printing the refusal on standard error', () => {
+    const scratch = createScratch({})
 
-    expect(run(scratch, ["setup"])).toEqual({
+    expect(run(scratch, ['setup'])).toEqual({
       status: 1,
-      stdout: "",
+      stdout: '',
       stderr: toOutput([
-        "no package.json: run the setup at the root of a Node project, which release-it releases from its package.json",
+        'no package.json: run the setup at the root of a Node project, which release-it releases from its package.json',
       ]),
-    });
-  });
+    })
+  })
 
-  it("exits with 2 on no command, an unknown one, an unknown option or target, or an argument the command does not take, printing the usage", () => {
+  it('exits with 2 on no command, an unknown one, an unknown option or target, or an argument the command does not take, printing the usage', () => {
     const usage = {
       status: 2,
-      stdout: "",
+      stdout: '',
       stderr: `usage: release-it-config setup ${COMMAND_LINE.commands.setup.arguments} | publish\n`,
-    };
-    const scratch = createScratch({ "package.json": createPackageJsonFixture() });
+    }
+    const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
 
     expect([
       run(scratch, []),
-      run(scratch, ["deploy"]),
-      run(scratch, ["setup", "--force"]),
-      run(scratch, ["setup", "extra"]),
-      run(scratch, ["setup", "--target", "pypi"]),
-      run(scratch, ["setup", "--target"]),
-      run(scratch, ["publish", "--target", "npm"]),
-      run(scratch, ["publish", "extra"]),
-    ]).toEqual([usage, usage, usage, usage, usage, usage, usage, usage]);
-  });
+      run(scratch, ['deploy']),
+      run(scratch, ['setup', '--force']),
+      run(scratch, ['setup', 'extra']),
+      run(scratch, ['setup', '--target', 'pypi']),
+      run(scratch, ['setup', '--target']),
+      run(scratch, ['publish', '--target', 'npm']),
+      run(scratch, ['publish', 'extra']),
+    ]).toEqual([usage, usage, usage, usage, usage, usage, usage, usage])
+  })
 
-  it("publish asks nothing of npm outside a terminal, and refuses where there is no package.json", () => {
-    const scratch = createScratch({ "package.json": createPackageJsonFixture() });
-    const empty = createScratch({});
+  it('publish asks nothing of npm outside a terminal, and refuses where there is no package.json', () => {
+    const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
+    const empty = createScratch({})
 
-    expect([run(scratch, ["publish"]), run(empty, ["publish"])]).toEqual([
-      { status: 0, stdout: `npm: ${COMMAND_LINE.npmOutcomes.NotInTerminal}\n`, stderr: "" },
+    expect([run(scratch, ['publish']), run(empty, ['publish'])]).toEqual([
+      { status: 0, stdout: `npm: ${COMMAND_LINE.npmOutcomes.NotInTerminal}\n`, stderr: '' },
       {
         status: 1,
-        stdout: "",
+        stdout: '',
         stderr:
-          "no package.json: run `release-it-config publish` at the root of the package to publish\n",
+          'no package.json: run `release-it-config publish` at the root of the package to publish\n',
       },
-    ]);
-  });
+    ])
+  })
 
-  it("takes --target and --after", () => {
+  it('takes --target and --after', () => {
     const scratch = createScratch({
-      "package.json": createPackageJsonFixture(),
-      ".github/workflows/lint.yml": createCiWorkflowFixture("lint"),
-      ".github/workflows/test.yml": createCiWorkflowFixture("test"),
-    });
+      'package.json': createPackageJsonFixture(),
+      '.github/workflows/lint.yml': createCiWorkflowFixture('lint'),
+      '.github/workflows/test.yml': createCiWorkflowFixture('test'),
+    })
 
-    expect(run(scratch, ["setup", "--target", "npm", "--after", "test"])).toMatchObject({
+    expect(run(scratch, ['setup', '--target', 'npm', '--after', 'test'])).toMatchObject({
       status: 0,
       stdout: expect.stringMatching(
         /^release target: npm\nthe release runs after the CI workflow "test" passes on main\n/,
       ),
-    });
-  });
-});
+    })
+  })
+})
 
-const packedManifestSchema = z.object({ dependencies: z.record(z.string(), z.string()) });
+const packedManifestSchema = z.object({ dependencies: z.record(z.string(), z.string()) })
 
 /**
  * This package as npm publishes it: built, packed by `pnpm pack` (which writes the manifest
@@ -220,55 +222,59 @@ const packedManifestSchema = z.object({ dependencies: z.record(z.string(), z.str
  * package's own installation. Returns the packed command line and the folder to remove.
  */
 const packOwnPackage = (): { cli: string; folder: string } => {
-  const folder = mkdtempSync(join(tmpdir(), "release-it-config-packed-"));
+  const folder = mkdtempSync(join(tmpdir(), 'release-it-config-packed-'))
   const steps = [
-    spawnSync(process.execPath, ["node_modules/ts7/bin/tsc", "-p", "tsconfig.build.json"], {
+    spawnSync(process.execPath, ['node_modules/ts7/bin/tsc', '-p', 'tsconfig.build.json'], {
       cwd: OWN_ROOT,
-      encoding: "utf8",
+      encoding: 'utf8',
     }),
-    spawnSync("pnpm", ["pack", "--pack-destination", folder], { cwd: OWN_ROOT, encoding: "utf8" }),
-  ];
-  for (const step of steps) if (step.status !== 0) throw new Error(step.stderr || step.stdout);
-  const tarball = readdirSync(folder).find((name) => name.endsWith(".tgz"));
-  if (tarball === undefined) throw new Error(`pnpm pack wrote no tarball into ${folder}`);
-  spawnSync("tar", ["-xzf", join(folder, tarball), "-C", folder]);
-  const packed = join(folder, "package");
+    spawnSync('pnpm', ['pack', '--pack-destination', folder], { cwd: OWN_ROOT, encoding: 'utf8' }),
+  ]
+
+  for (const step of steps) if (step.status !== 0) throw new Error(step.stderr || step.stdout)
+  const tarball = readdirSync(folder).find((name) => name.endsWith('.tgz'))
+
+  if (tarball === undefined) throw new Error(`pnpm pack wrote no tarball into ${folder}`)
+  spawnSync('tar', ['-xzf', join(folder, tarball), '-C', folder])
+  const packed = join(folder, 'package')
   const manifest = packedManifestSchema.parse(
-    JSON.parse(readFileSync(join(packed, "package.json"), "utf8")),
-  );
+    JSON.parse(readFileSync(join(packed, 'package.json'), 'utf8')),
+  )
+
   for (const name of Object.keys(manifest.dependencies)) {
-    const link = join(packed, "node_modules", name);
-    mkdirSync(dirname(link), { recursive: true });
-    symlinkSync(realpathSync(join(OWN_ROOT, "node_modules", name)), link);
+    const link = join(packed, 'node_modules', name)
+    mkdirSync(dirname(link), { recursive: true })
+    symlinkSync(realpathSync(join(OWN_ROOT, 'node_modules', name)), link)
   }
-  return { cli: join(packed, "dist", "cli.js"), folder };
-};
+
+  return { cli: join(packed, 'dist', 'cli.js'), folder }
+}
 
 describe(SLICE, () => {
-  describe("Scenario: The setup as npm publishes it", () => {
+  describe('Scenario: The setup as npm publishes it', () => {
     it("sets packageManager to the pnpm of the setup's source package.json, run from the packed package", () => {
       const scratch = createScratch({
-        "package.json": createPackageJsonFixture({ packageManager: undefined }),
-        ".github/workflows/main.yml": createCiWorkflowFixture("NPM Package CI"),
-      });
-      const { cli, folder } = packOwnPackage();
+        'package.json': createPackageJsonFixture({ packageManager: undefined }),
+        '.github/workflows/main.yml': createCiWorkflowFixture('NPM Package CI'),
+      })
+      const { cli, folder } = packOwnPackage()
 
       try {
-        const { status, stderr } = spawnSync(process.execPath, [cli, "setup"], {
+        const { status, stderr } = spawnSync(process.execPath, [cli, 'setup'], {
           cwd: scratch.root,
-          encoding: "utf8",
-        });
+          encoding: 'utf8',
+        })
 
         expect({
           status,
           stderr,
           packageManager: z
             .object({ packageManager: z.string().optional() })
-            .parse(JSON.parse(scratch.project.readText("package.json") ?? "{}")).packageManager,
-        }).toEqual({ status: 0, stderr: "", packageManager: OWN_PACKAGE.packageManager });
+            .parse(JSON.parse(scratch.project.readText('package.json') ?? '{}')).packageManager,
+        }).toEqual({ status: 0, stderr: '', packageManager: OWN_PACKAGE.packageManager })
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        rmSync(folder, { recursive: true, force: true })
       }
-    }, 120_000);
-  });
-});
+    }, 120_000)
+  })
+})

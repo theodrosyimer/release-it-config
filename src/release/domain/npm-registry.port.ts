@@ -6,19 +6,19 @@
  */
 export interface NpmRegistryPort {
   /** Whether npm holds a package by this name. */
-  isPublished(name: string): boolean;
+  isPublished: (name: string) => boolean
   /** Whether the owner is signed in to npm, signing them in when they are not. */
-  signIn(): boolean;
+  signIn: () => boolean
   /** Runs the project's `build` script; whether it succeeded. */
-  build(): boolean;
+  build: () => boolean
   /** Publishes the project as it is, `pnpm publish --access public`; whether it succeeded. */
-  publish(): boolean;
+  publish: () => boolean
   /** Publishes every package of the workspace that is not private, `pnpm -r publish --access public`. */
-  publishWorkspace(): boolean;
+  publishWorkspace: () => boolean
   /** Adds the release workflow as the package's trusted publisher; whether it succeeded. */
-  trust(name: string, repository: string, workflowFile: string): boolean;
+  trust: (name: string, repository: string, workflowFile: string) => boolean
   /** The versions npm lists for the package, none when it holds no such package. */
-  listVersions(name: string): string[];
+  listVersions: (name: string) => Array<string>
   /** Unpublishes one version of the package; whether it succeeded. */
-  unpublish(name: string, version: string): boolean;
+  unpublish: (name: string, version: string) => boolean
 }

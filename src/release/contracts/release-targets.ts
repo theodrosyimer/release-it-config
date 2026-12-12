@@ -9,32 +9,32 @@ export const RELEASE_TARGETS = {
     description:
       "The npm public registry: the release workflow publishes with `pnpm publish --access public` through OIDC trusted publishing, after release-it's GitHub release.",
     readFrom:
-      "Never read: publishing to npm is opt-in, named with `--target npm`; a project whose release workflow already publishes to npm keeps it.",
+      'Never read: publishing to npm is opt-in, named with `--target npm`; a project whose release workflow already publishes to npm keeps it.',
   },
-  "vscode-marketplace": {
+  'vscode-marketplace': {
     description:
       "The VS Code Marketplace: release-it builds the extension with the project's `package` script after the bump, attaches every `*.vsix` to the GitHub release, then publishes it with `vsce publish` and the repository secret `VSCE_PAT`.",
-    readFrom: "A package.json with `engines.vscode`.",
+    readFrom: 'A package.json with `engines.vscode`.',
   },
-  "github-release": {
-    description: "The GitHub release alone: nothing is published anywhere else.",
-    readFrom: "The default: a package.json with no `engines.vscode`.",
+  'github-release': {
+    description: 'The GitHub release alone: nothing is published anywhere else.',
+    readFrom: 'The default: a package.json with no `engines.vscode`.',
   },
   verdaccio: {
     description:
       "The owner's npm registry, Verdaccio on the Mac. Refused for now: GitHub's runners cannot reach it, and the owner's homelab runners do not exist yet.",
-    readFrom: "Never read: named with `--target verdaccio`, which is refused for now.",
+    readFrom: 'Never read: named with `--target verdaccio`, which is refused for now.',
   },
-} as const;
+} as const
 
-export type ReleaseTarget = keyof typeof RELEASE_TARGETS;
+export type ReleaseTarget = keyof typeof RELEASE_TARGETS
 
 export const RELEASE_TARGET_NAMES = [
-  "npm",
-  "vscode-marketplace",
-  "github-release",
-  "verdaccio",
-] as const satisfies readonly ReleaseTarget[];
+  'npm',
+  'vscode-marketplace',
+  'github-release',
+  'verdaccio',
+] as const satisfies ReadonlyArray<ReleaseTarget>
 
 /** npm's public registry, as `publishConfig.registry` may name it. */
-export const NPM_REGISTRY_URL = "https://registry.npmjs.org";
+export const NPM_REGISTRY_URL = 'https://registry.npmjs.org'

@@ -58,12 +58,14 @@ a first publish to npm by hand). What a project can do with it is its contract r
 ## Commands
 
 From the repository's root: `pnpm install`, `pnpm check` (types, then tests), `pnpm build` (to
-`dist/`, the published form) and `pnpm fmt`. The command sets up the folder it runs in, so run it
+`dist/`, the published form), `pnpm format:check` and `pnpm lint:check` (`pnpm format` and
+`pnpm lint` fix); the repository formats and lints with `@thyi/oxc-config`'s presets, set up by
+`oxc-config setup` (`oxfmt.config.ts`, `oxlint.config.ts`). The command sets up the folder it runs in, so run it
 in the project, never here:
 `node --conditions=@repo/source ~/dev/projects/personal/release-it-config/src/cli.ts setup`
 (`publish` likewise). This repository publishes by hand with its own
 `pnpm release:first-publish`, which builds, then runs `node dist/cli.js publish`. The
-pre-commit hook runs the format check and `pnpm check`. `templates/` is kept out of the format:
+pre-commit hook runs the format check, the lint check and `pnpm check`, as `validate.yml` does. `templates/` is kept out of the format:
 its files are the owner's, kept as they were moved.
 
 ## Always true

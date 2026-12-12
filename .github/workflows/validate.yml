@@ -1,5 +1,5 @@
 # Checks the setup command on every push and pull request: the format, the
-# types and the tests, then the build the package publishes.
+# lint, the types and the tests, then the build the package publishes.
 # Action refs are pinned to full commit SHAs (immutable), never tags
 # (mutable — a repointed tag is the tj-actions/changed-files attack).
 # Renovate (helpers:pinGitHubActionDigests via config:best-practices)
@@ -28,7 +28,9 @@ jobs:
       - name: Install
         run: pnpm ci
       - name: Check formatting (oxfmt)
-        run: pnpm fmt:check
+        run: pnpm format:check
+      - name: Lint (oxlint)
+        run: pnpm lint:check
       - name: Type check and test the setup command
         run: pnpm check
       - name: Build the setup command

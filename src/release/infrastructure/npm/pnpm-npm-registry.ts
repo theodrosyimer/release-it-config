@@ -10,104 +10,110 @@
  * positional argument, `EUSAGE` (npm 12.2.3, 2026-12-10: the owner's first publish of 0.2.0, then
  * both forms with `--dry-run`, the one-word form accepted).
  */
-import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 
-import { z } from "zod";
+import { z } from 'zod'
 
-import type { NpmRegistryPort } from "#/release/domain/npm-registry.port";
+import type { NpmRegistryPort } from '#/release/domain/npm-registry.port'
 
 /** `pnpm view <name> versions --json`: a list, or the one version as a string. */
-const versionsSchema = z.union([z.array(z.string()), z.string().transform((version) => [version])]);
+const versionsSchema = z.union([z.array(z.string()), z.string().transform((version) => [version])])
 
-const NOT_HELD_PATTERN = /ERR_PNPM_FETCH_404|Not Found - 404/;
+const NOT_HELD_PATTERN = /ERR_PNPM_FETCH_404|Not Found - 404/
 
 /** Where pnpm keeps its sign-in: macOS's preferences, else the XDG configuration folder. */
-const getPnpmAuthFiles = (): string[] => [
-  join(homedir(), "Library", "Preferences", "pnpm", "auth.ini"),
-  join(process.env["XDG_CONFIG_HOME"] ?? join(homedir(), ".config"), "pnpm", "auth.ini"),
-];
+const getPnpmAuthFiles = (): Array<string> => [
+  join(homedir(), 'Library', 'Preferences', 'pnpm', 'auth.ini'),
+  join(process.env['XDG_CONFIG_HOME'] ?? join(homedir(), '.config'), 'pnpm', 'auth.ini'),
+]
 
 /** pnpm's sign-in for npm 12, one word, as `npm trust` takes it; none when pnpm keeps none. */
-const getUserconfigArguments = (): string[] => {
-  const authFile = getPnpmAuthFiles().find((file) => existsSync(file));
-  return authFile === undefined ? [] : [`--userconfig=${authFile}`];
-};
+const getUserconfigArguments = (): Array<string> => {
+  const authFile = getPnpmAuthFiles().find((file) => existsSync(file))
+
+  return authFile === undefined ? [] : [`--userconfig=${authFile}`]
+}
 
 export class PnpmNpmRegistry implements NpmRegistryPort {
-  readonly root: string;
+  readonly root: string
 
   constructor(root: string) {
-    this.root = root;
+    this.root = root
   }
 
   isPublished(name: string): boolean {
-    const { status, stderr } = spawnSync("pnpm", ["view", name, "name"], {
+    const { status, stderr } = spawnSync('pnpm', ['view', name, 'name'], {
       cwd: this.root,
-      encoding: "utf8",
-    });
-    if (status === 0) return true;
+      encoding: 'utf8',
+    })
+
+    if (status === 0) return true
+
     // pnpm 12.11.2, for a package npm does not hold: "ERR_PNPM_FETCH_404 … Not Found - 404", exit 1.
-    if (NOT_HELD_PATTERN.test(stderr)) return false;
-    throw new Error(`pnpm view ${name} failed: ${stderr.trim()}`);
+    if (NOT_HELD_PATTERN.test(stderr)) return false
+    throw new Error(`pnpm view ${name} failed: ${stderr.trim()}`)
   }
 
   signIn(): boolean {
-    const signedIn = spawnSync("pnpm", ["whoami"], { cwd: this.root, stdio: "ignore" });
-    return signedIn.status === 0 || this.runInTerminal("pnpm", ["login"]);
+    const signedIn = spawnSync('pnpm', ['whoami'], { cwd: this.root, stdio: 'ignore' })
+
+    return signedIn.status === 0 || this.runInTerminal('pnpm', ['login'])
   }
 
   build(): boolean {
-    return this.runInTerminal("pnpm", ["build"]);
+    return this.runInTerminal('pnpm', ['build'])
   }
 
   publish(): boolean {
-    return this.runInTerminal("pnpm", ["publish", "--access", "public"]);
+    return this.runInTerminal('pnpm', ['publish', '--access', 'public'])
   }
 
   publishWorkspace(): boolean {
-    return this.runInTerminal("pnpm", ["-r", "publish", "--access", "public"]);
+    return this.runInTerminal('pnpm', ['-r', 'publish', '--access', 'public'])
   }
 
   trust(name: string, repository: string, workflowFile: string): boolean {
-    return this.runInTerminal("npx", [
-      "--yes",
-      "npm@latest",
-      "trust",
-      "github",
+    return this.runInTerminal('npx', [
+      '--yes',
+      'npm@latest',
+      'trust',
+      'github',
       name,
-      "--file",
+      '--file',
       workflowFile,
-      "--repository",
+      '--repository',
       repository,
-      "--allow-publish",
+      '--allow-publish',
       ...getUserconfigArguments(),
-    ]);
+    ])
   }
 
-  listVersions(name: string): string[] {
-    const { status, stdout, stderr } = spawnSync("pnpm", ["view", name, "versions", "--json"], {
+  listVersions(name: string): Array<string> {
+    const { status, stdout, stderr } = spawnSync('pnpm', ['view', name, 'versions', '--json'], {
       cwd: this.root,
-      encoding: "utf8",
-    });
-    if (status === 0) return versionsSchema.parse(JSON.parse(stdout));
-    if (NOT_HELD_PATTERN.test(stderr)) return [];
-    throw new Error(`pnpm view ${name} versions failed: ${stderr.trim()}`);
+      encoding: 'utf8',
+    })
+
+    if (status === 0) return versionsSchema.parse(JSON.parse(stdout))
+
+    if (NOT_HELD_PATTERN.test(stderr)) return []
+    throw new Error(`pnpm view ${name} versions failed: ${stderr.trim()}`)
   }
 
   unpublish(name: string, version: string): boolean {
-    return this.runInTerminal("npx", [
-      "--yes",
-      "npm@latest",
-      "unpublish",
+    return this.runInTerminal('npx', [
+      '--yes',
+      'npm@latest',
+      'unpublish',
       `${name}@${version}`,
       ...getUserconfigArguments(),
-    ]);
+    ])
   }
 
-  runInTerminal(command: string, words: string[]): boolean {
-    return spawnSync(command, words, { cwd: this.root, stdio: "inherit" }).status === 0;
+  runInTerminal(command: string, words: Array<string>): boolean {
+    return spawnSync(command, words, { cwd: this.root, stdio: 'inherit' }).status === 0
   }
 }

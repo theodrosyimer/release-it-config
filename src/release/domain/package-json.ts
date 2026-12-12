@@ -3,13 +3,13 @@
  * the version, the scripts and tools it has), and the scripts and development dependencies it
  * adds. Every other field is kept as it is.
  */
-import { z } from "zod";
+import { z } from 'zod'
 
-import { NPM_REGISTRY_URL, type ReleaseTarget } from "#/release/contracts/release-targets";
-import { COMMAND_LINE } from "#/release/contracts/command-line";
-import { SHARED_CONFIGURATION } from "#/release/contracts/shared-configuration";
+import { COMMAND_LINE } from '#/release/contracts/command-line'
+import { NPM_REGISTRY_URL, type ReleaseTarget } from '#/release/contracts/release-targets'
+import { SHARED_CONFIGURATION } from '#/release/contracts/shared-configuration'
 
-const dependenciesSchema = z.record(z.string(), z.string()).optional();
+const dependenciesSchema = z.record(z.string(), z.string()).optional()
 
 export const packageJsonSchema = z.looseObject({
   name: z.string().optional(),
@@ -22,23 +22,23 @@ export const packageJsonSchema = z.looseObject({
   dependencies: dependenciesSchema,
   devDependencies: dependenciesSchema,
   peerDependencies: dependenciesSchema,
-  "release-it": z.unknown().optional(),
-  "simple-git-hooks": z.unknown().optional(),
+  'release-it': z.unknown().optional(),
+  'simple-git-hooks': z.unknown().optional(),
   /** The setup's own record: `gitHooks: false` when the project opted out of the git hooks. */
-  "release-it-config": z.looseObject({ gitHooks: z.boolean().optional() }).optional(),
-});
+  'release-it-config': z.looseObject({ gitHooks: z.boolean().optional() }).optional(),
+})
 
-export type PackageJson = z.infer<typeof packageJsonSchema>;
+export type PackageJson = z.infer<typeof packageJsonSchema>
 
 /** package.json as written, every field in its own order: a Zod object puts its known keys first. */
-const rawPackageJsonSchema = z.record(z.string(), z.unknown());
+const rawPackageJsonSchema = z.record(z.string(), z.unknown())
 
 export type ProjectPackageJson = {
   /** What the setup reads. */
-  fields: PackageJson;
+  fields: PackageJson
   /** What the setup writes back, its keys in the project's order. */
-  raw: Record<string, unknown>;
-};
+  raw: Record<string, unknown>
+}
 
 /**
  * The exact versions the setup writes: release-it's, its changelog plugin's, the shared
@@ -46,72 +46,78 @@ export type ProjectPackageJson = {
  * pnpm's latest).
  */
 export type ReleaseVersions = {
-  releaseIt: string;
-  conventionalChangelog: string;
-  sharedConfiguration: string;
-  packageManager: string;
+  releaseIt: string
+  conventionalChangelog: string
+  sharedConfiguration: string
+  packageManager: string
   /** The setup's own `.nvmrc`, the latest Node, which Renovate keeps current. */
-  nodeVersion: string;
+  nodeVersion: string
   /** The @commitlint/cli the setup's own commit-msg hook runs with. */
-  commitlintCli: string;
-};
+  commitlintCli: string
+}
 
 /** What the git hooks change in package.json. */
 export type GitHooksPackageChanges = {
   /** `prepare` pointing git at the hooks folder; none leaves it as it is. */
-  prepare: string | undefined;
-  devDependencies: Record<string, string>;
+  prepare: string | undefined
+  devDependencies: Record<string, string>
   /** The development dependencies that go: husky, whose hooks moved to git's hooks folder. */
-  removedDevDependencies: string[];
+  removedDevDependencies: Array<string>
   /** The opt-out record: set when opted out, removed when opted in again, else left as it is. */
-  optedOut: boolean | undefined;
-};
+  optedOut: boolean | undefined
+}
 
-const OWN_KEY = "release-it-config";
+const OWN_KEY = 'release-it-config'
 
 /** package.json's fields without the setup's opt-out record, or with it, as the choice says. */
 const recordOptOut = (
   raw: Record<string, unknown>,
   optedOut: boolean | undefined,
 ): Record<string, unknown> => {
-  if (optedOut === undefined) return raw;
-  const { [OWN_KEY]: _record, ...rest } = raw;
-  return optedOut ? { ...rest, [OWN_KEY]: { gitHooks: false } } : rest;
-};
+  if (optedOut === undefined) return raw
+  const { [OWN_KEY]: _record, ...rest } = raw
 
-const withoutTrailingSlash = (url: string): string => url.replace(/\/+$/, "");
+  return optedOut ? { ...rest, [OWN_KEY]: { gitHooks: false } } : rest
+}
+
+const withoutTrailingSlash = (url: string): string => url.replace(/\/+$/, '')
 
 export const parsePackageJson = (text: string): ProjectPackageJson => {
-  const json: unknown = JSON.parse(text);
-  return { fields: packageJsonSchema.parse(json), raw: rawPackageJsonSchema.parse(json) };
-};
+  const json: unknown = JSON.parse(text)
+
+  return { fields: packageJsonSchema.parse(json), raw: rawPackageJsonSchema.parse(json) }
+}
 
 /**
  * The release target package.json tells: a VS Code extension's Marketplace, or the GitHub release
  * alone. npm is never read from it: publishing to npm is opt-in (AGENTS.md).
  */
 export const readTarget = (packageJson: PackageJson): ReleaseTarget =>
-  packageJson.engines?.vscode === undefined ? "github-release" : "vscode-marketplace";
+  packageJson.engines?.vscode === undefined ? 'github-release' : 'vscode-marketplace'
 
 /** The registry package.json publishes to when it names one other than npm's. */
 export const findOtherRegistry = (packageJson: PackageJson): string | undefined => {
-  const registry = packageJson.publishConfig?.registry;
-  if (registry === undefined) return undefined;
+  const registry = packageJson.publishConfig?.registry
+
+  if (registry === undefined) return undefined
+
   return withoutTrailingSlash(registry) === withoutTrailingSlash(NPM_REGISTRY_URL)
     ? undefined
-    : registry;
-};
+    : registry
+}
 
 /** A pnpm `packageManager`'s version as numbers; none when it names no pnpm. */
-const parsePnpmVersion = (packageManager: string): number[] | undefined => {
-  const match = /^pnpm@(\d+)\.(\d+)\.(\d+)/.exec(packageManager);
-  return match === null ? undefined : match.slice(1).map(Number);
-};
+const parsePnpmVersion = (packageManager: string): Array<number> | undefined => {
+  const match = /^pnpm@(\d+)\.(\d+)\.(\d+)/.exec(packageManager)
 
-const isOlder = (version: number[], than: number[]): boolean => {
-  const index = version.findIndex((part, position) => part !== than[position]);
-  return index !== -1 && (version[index] ?? 0) < (than[index] ?? 0);
-};
+  return match === null ? undefined : match.slice(1).map(Number)
+}
+
+const isOlder = (version: Array<number>, than: Array<number>): boolean => {
+  const index = version.findIndex((part, position) => part !== than[position])
+
+  return index !== -1 && (version[index] ?? 0) < (than[index] ?? 0)
+}
 
 /**
  * What the setup does with `packageManager`: the project moves to the pnpm the setup ships with
@@ -120,18 +126,21 @@ const isOlder = (version: number[], than: number[]): boolean => {
  * (`ERR_PNPM_CI_NOT_IMPLEMENTED`, pnpm 10.33.0, measured 2026-12-10).
  */
 export type PackageManagerPlan =
-  | { _tag: "Keep" }
-  | { _tag: "Move"; to: string }
-  | { _tag: "OtherManager"; packageManager: string };
+  | { _tag: 'Keep' }
+  | { _tag: 'Move'; to: string }
+  | { _tag: 'OtherManager'; packageManager: string }
 
 export const planPackageManager = (packageJson: PackageJson, own: string): PackageManagerPlan => {
-  const current = packageJson.packageManager;
-  if (current === undefined) return { _tag: "Move", to: own };
-  const currentVersion = parsePnpmVersion(current);
-  if (currentVersion === undefined) return { _tag: "OtherManager", packageManager: current };
-  const ownVersion = parsePnpmVersion(own) ?? [];
-  return isOlder(currentVersion, ownVersion) ? { _tag: "Move", to: own } : { _tag: "Keep" };
-};
+  const current = packageJson.packageManager
+
+  if (current === undefined) return { _tag: 'Move', to: own }
+  const currentVersion = parsePnpmVersion(current)
+
+  if (currentVersion === undefined) return { _tag: 'OtherManager', packageManager: current }
+  const ownVersion = parsePnpmVersion(own) ?? []
+
+  return isOlder(currentVersion, ownVersion) ? { _tag: 'Move', to: own } : { _tag: 'Keep' }
+}
 
 /**
  * Whether the project installs a tool: as a dependency, a development dependency, or a peer
@@ -141,14 +150,14 @@ export const planPackageManager = (packageJson: PackageJson, own: string): Packa
 export const hasDependency = (packageJson: PackageJson, name: string): boolean =>
   packageJson.dependencies?.[name] !== undefined ||
   packageJson.devDependencies?.[name] !== undefined ||
-  packageJson.peerDependencies?.[name] !== undefined;
+  packageJson.peerDependencies?.[name] !== undefined
 
 export const hasScript = (packageJson: PackageJson, name: string): boolean =>
-  packageJson.scripts?.[name] !== undefined;
+  packageJson.scripts?.[name] !== undefined
 
 /** Code-unit order, so the written file does not depend on the runtime's collation. */
 const sortByKey = (record: Record<string, string>): Record<string, string> =>
-  Object.fromEntries(Object.entries(record).sort(([left], [right]) => (left < right ? -1 : 1)));
+  Object.fromEntries(Object.entries(record).sort(([left], [right]) => (left < right ? -1 : 1)))
 
 /** package.json with the release scripts and release-it's development dependencies, at exact versions. */
 export const addReleaseSetup = (
@@ -163,7 +172,7 @@ export const addReleaseSetup = (
   packageManager: string | undefined,
   publishesToNpm: boolean,
 ): string => {
-  const scripts = COMMAND_LINE.packageScripts;
+  const scripts = COMMAND_LINE.packageScripts
   const updated = {
     ...recordOptOut(raw, optedOut),
     ...(packageManager !== undefined && { packageManager }),
@@ -171,8 +180,8 @@ export const addReleaseSetup = (
       ...fields.scripts,
       ...(prepare !== undefined && { prepare }),
       release: scripts.release.command,
-      "release:dry": scripts["release:dry"].command,
-      ...(publishesToNpm && { "release:first-publish": scripts["release:first-publish"].command }),
+      'release:dry': scripts['release:dry'].command,
+      ...(publishesToNpm && { 'release:first-publish': scripts['release:first-publish'].command }),
     },
     devDependencies: sortByKey({
       ...Object.fromEntries(
@@ -181,10 +190,11 @@ export const addReleaseSetup = (
         ),
       ),
       ...hookDevDependencies,
-      "@release-it/conventional-changelog": versions.conventionalChangelog,
+      '@release-it/conventional-changelog': versions.conventionalChangelog,
       [SHARED_CONFIGURATION.packageName]: versions.sharedConfiguration,
-      "release-it": versions.releaseIt,
+      'release-it': versions.releaseIt,
     }),
-  };
-  return `${JSON.stringify(updated, null, 2)}\n`;
-};
+  }
+
+  return `${JSON.stringify(updated, null, 2)}\n`
+}

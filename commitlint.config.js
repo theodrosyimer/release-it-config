@@ -6,22 +6,22 @@
  * release, the others never do. Its other rules are edec's (owner, 2026-12-10: "edec's rules,
  * all").
  */
-import { readFileSync } from "node:fs";
+import { readFileSync } from 'node:fs'
 
 const releaseConfiguration = JSON.parse(
-  readFileSync(new URL("./.release-it.json", import.meta.url), "utf8"),
-);
+  readFileSync(new URL('./.release-it.json', import.meta.url), 'utf8'),
+)
 const commitTypes = releaseConfiguration.plugins[
-  "@release-it/conventional-changelog"
-].preset.types.map((entry) => entry.type);
+  '@release-it/conventional-changelog'
+].preset.types.map((entry) => entry.type)
 
 export default {
-  extends: ["@commitlint/config-conventional"],
+  extends: ['@commitlint/config-conventional'],
   rules: {
-    "type-enum": [2, "always", commitTypes],
-    "subject-case": [2, "always", "lower-case"],
-    "header-max-length": [2, "always", 50],
-    "body-leading-blank": [2, "always"],
-    "body-max-line-length": [2, "always", 72],
+    'type-enum': [2, 'always', commitTypes],
+    'subject-case': [2, 'always', 'lower-case'],
+    'header-max-length': [2, 'always', 50],
+    'body-leading-blank': [2, 'always'],
+    'body-max-line-length': [2, 'always', 72],
   },
-};
+}

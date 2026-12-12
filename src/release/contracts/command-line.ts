@@ -5,57 +5,57 @@
  * things.
  */
 export const COMMAND_LINE = {
-  program: "release-it-config",
-  run: "pnpm dlx @thyi/release-it-config setup",
+  program: 'release-it-config',
+  run: 'pnpm dlx @thyi/release-it-config setup',
   commands: {
     setup: {
       arguments:
-        "[--target <npm|vscode-marketplace|github-release|verdaccio>] [--after <workflow>] [--git-hooks | --no-git-hooks]",
+        '[--target <npm|vscode-marketplace|github-release|verdaccio>] [--after <workflow>] [--git-hooks | --no-git-hooks]',
       description:
         "Sets the project up, once, from its root, for its release target. Publishing is opt-in: with no `--target`, a project makes the GitHub release alone, unless package.json has `engines.vscode` (the VS Code Marketplace) or its release workflow already publishes to npm (a first run with `--target npm` opted in, and a later run keeps it); `--target npm` publishes to npm, `--target github-release` stops it. In a monorepo (`pnpm-workspace.yaml`) opted in to npm, every workspace package that is not private publishes, at one version, the root's (`monorepoPublishes`): `.release-it.json` gives each the root's version after the bump, and the release workflow publishes with `pnpm -r publish --access public`; a monorepo whose packages are all private makes one GitHub release. Writes `.release-it.json` extending the shared configuration, keeping the project's own `before:init` checks; writes `.github/workflows/release.yml` from the owner's template for the target, run after the project's CI workflow (`--after` names it when several run on push and pull requests); adds the `release` and `release:dry` scripts and the exact versions of release-it, its changelog plugin and the shared configuration to package.json; keeps CHANGELOG.md out of the project's formatter; turns `pnpm install --frozen-lockfile` into `pnpm ci` in the project's other workflows; writes `.nvmrc` with the setup's own Node when the project has none (`nodeVersionWritten`); moves package.json's `packageManager` to the pnpm the setup ships with (`packageManagerMoved`) when it names an older pnpm or none, keeping a newer one; gives the project its git hooks, in git's own hooks folder, unless it opted out (`--no-git-hooks`, kept on later runs until `--git-hooks`) or another tool manages its hooks: `.githooks/pre-commit` running lint-staged when it is installed (`oxc-config setup` installs it), `.githooks/commit-msg` running commitlint, `commitlint.config.mjs` extending the shared commitlint configuration, `prepare` pointing git there (`git config core.hooksPath .githooks`), and `@commitlint/cli` at the setup's exact version; a hook or a commitlint configuration the project has is kept, and a project on husky has its hooks moved there as written, husky removed (`gitHooks`). For the npm target, run from a terminal on the run that opts in, or while npm does not hold the package: publishes a package npm does not hold yet from its latest release (its clean, tagged commit), then adds the release workflow as the package's trusted publisher, each stopping for the owner's two-factor approval (`npmOutcomes`). Refused, writing nothing, when the project cannot release with it (`exitCodes`). Prints what it wrote, then what the owner does by hand (`byHand`).",
     },
     publish: {
-      arguments: "",
+      arguments: '',
       description:
         "Publishes the package to npm by hand, from a terminal at its root, as `pnpm release:first-publish` (`packageScripts`): signs the owner in (`pnpm login` when `pnpm whoami` fails), publishes the latest release when npm does not hold the package, from that release's tagged commit with a clean tree (`pnpm build` first when the package has a build script), then adds the release workflow `release.yml` as the package's trusted publisher, then unpublishes `0.0.0-stage` when npm lists that placeholder; each step waits for the owner's two-factor approval. For a package npm holds, it adds the trusted publisher alone. In a monorepo, it does so for every workspace package that is not private: one `pnpm -r publish`, then each package's trusted publisher. Writes no file; outside a terminal it asks nothing of npm (`npmOutcomes`).",
     },
   },
   options: {
     target:
-      "The release target, one of `RELEASE_TARGET_NAMES`: the only way to opt in to publishing to npm (`npm`), and to opt out of it again (`github-release`).",
+      'The release target, one of `RELEASE_TARGET_NAMES`: the only way to opt in to publishing to npm (`npm`), and to opt out of it again (`github-release`).',
     after:
-      "The name of the CI workflow the release runs after, when several run on push and on pull requests.",
+      'The name of the CI workflow the release runs after, when several run on push and on pull requests.',
     gitHooks:
-      "`--no-git-hooks` opts the project out of the git hooks, recorded in package.json (`release-it-config.gitHooks: false`) so a later run keeps it; `--git-hooks` opts it in again. With neither, a project that did not opt out gets them.",
+      '`--no-git-hooks` opts the project out of the git hooks, recorded in package.json (`release-it-config.gitHooks: false`) so a later run keeps it; `--git-hooks` opts it in again. With neither, a project that did not opt out gets them.',
   },
   output:
-    "What the command wrote, one line each, then the steps by hand, on standard output; a refusal on standard error.",
+    'What the command wrote, one line each, then the steps by hand, on standard output; a refusal on standard error.',
   exitCodes: {
-    "0": "`setup`: the project is set up, or already was. `publish`: done, or nothing to do (`npmOutcomes`).",
-    "1": "`publish`: refused with no package.json or no package name. `setup`: refused, writing nothing: no package.json; a `packageManager` that names another manager than pnpm; a package.json whose version is not its latest tag's; release-it configuration that release-it would merge with the one the setup writes (a `release-it` key in package.json, a `.release-it.*` file other than `.release-it.json`); the npm target with a `publishConfig.registry` other than npm's, or where nothing would publish (a private package.json, no public workspace package); the Verdaccio target, which no runner reaches yet; a VS Code extension with no `package` script; no CI workflow (a workflow that runs on push and on pull requests is required to add release-it to a project); several CI workflows and no `--after`, or an `--after` that names none.",
-    "3": "`setup`: the project is set up, but a step on npm failed. `publish`: a step on npm failed (`npmOutcomes.Failed`): its output says why; run the command again once it is fixed.",
-    "2": "A usage error: no command, an unknown one, an unknown option, a target that is none of the four, or an argument the command does not take.",
+    '0': '`setup`: the project is set up, or already was. `publish`: done, or nothing to do (`npmOutcomes`).',
+    '1': "`publish`: refused with no package.json or no package name. `setup`: refused, writing nothing: no package.json; a `packageManager` that names another manager than pnpm; a package.json whose version is not its latest tag's; release-it configuration that release-it would merge with the one the setup writes (a `release-it` key in package.json, a `.release-it.*` file other than `.release-it.json`); the npm target with a `publishConfig.registry` other than npm's, or where nothing would publish (a private package.json, no public workspace package); the Verdaccio target, which no runner reaches yet; a VS Code extension with no `package` script; no CI workflow (a workflow that runs on push and on pull requests is required to add release-it to a project); several CI workflows and no `--after`, or an `--after` that names none.",
+    '3': '`setup`: the project is set up, but a step on npm failed. `publish`: a step on npm failed (`npmOutcomes.Failed`): its output says why; run the command again once it is fixed.',
+    '2': 'A usage error: no command, an unknown one, an unknown option, a target that is none of the four, or an argument the command does not take.',
   },
   byHand: {
     install:
       "Run `pnpm install`: package.json gained release-it's development dependencies, and with the git hooks the `prepare` that points git at `.githooks`.",
     commit:
-      "Commit the changes. The next `feat`, `fix`, `perf`, `revert` or breaking change on main cuts a release; the other commit types cut none.",
+      'Commit the changes. The next `feat`, `fix`, `perf`, `revert` or breaking change on main cuts a release; the other commit types cut none.',
   },
   packageScripts: {
     release: {
-      command: "release-it",
-      description: "The release, as the release workflow runs it with `--ci`.",
+      command: 'release-it',
+      description: 'The release, as the release workflow runs it with `--ci`.',
     },
-    "release:dry": {
-      command: "release-it --dry-run",
+    'release:dry': {
+      command: 'release-it --dry-run',
       description:
         "A preview of the next release, changing nothing (pnpm drops a `--dry-run` given after the script's name).",
     },
-    "release:first-publish": {
-      command: "release-it-config publish",
+    'release:first-publish': {
+      command: 'release-it-config publish',
       description:
-        "For a project that publishes to npm: the first publish by hand and the trusted publisher (`commands.publish`).",
+        'For a project that publishes to npm: the first publish by hand and the trusted publisher (`commands.publish`).',
     },
   },
   monorepoPublishes:
@@ -66,16 +66,16 @@ export const COMMAND_LINE = {
     "moved packageManager to the setup's own pnpm, the latest Renovate keeps it at: the release workflow installs with `pnpm ci`, which pnpm 10 does not run",
   gitHooks: {
     Kept: "kept the project's own git hooks, managed by",
-    Written: "wrote the git hooks: lint-staged before a commit, commitlint on its message",
-    OptedOut: "wrote no git hook: the project opted out (`--git-hooks` opts it in again)",
-    InPlace: "the git hooks were already in place",
+    Written: 'wrote the git hooks: lint-staged before a commit, commitlint on its message',
+    OptedOut: 'wrote no git hook: the project opted out (`--git-hooks` opts it in again)',
+    InPlace: 'the git hooks were already in place',
     Removed: "moved husky's hooks there and removed",
   },
   npmOutcomes: {
     NotInTerminal:
       "nothing done on npm: not run from a terminal, where npm's two-factor prompt could reach the owner; run it again from one",
     AlreadyOptedIn:
-      "nothing to do: npm holds the package, and the project published there before this run",
+      'nothing to do: npm holds the package, and the project published there before this run',
     NoGitHubRepository:
       "nothing done on npm: the project's origin is not on github.com, so no workflow can be its trusted publisher",
     NoReleaseYet:
@@ -83,16 +83,16 @@ export const COMMAND_LINE = {
     NotAtRelease:
       "npm does not hold it: run the setup again from that release's commit with a clean tree, to publish it by hand",
     Failed:
-      "a step on npm failed, its output above says why; run the command again once it is fixed",
-    Trusted: "added the release workflow `release.yml` as the trusted publisher",
+      'a step on npm failed, its output above says why; run the command again once it is fixed',
+    Trusted: 'added the release workflow `release.yml` as the trusted publisher',
     RemovedPlaceholder:
-      "unpublished `0.0.0-stage`, the placeholder npm makes when a package comes to exist, of",
+      'unpublished `0.0.0-stage`, the placeholder npm makes when a package comes to exist, of',
   },
   byHandForTarget: {
     npm: "Approve npm's two-factor prompts when the setup publishes or adds the trusted publisher; when it could not (no release yet, outside a terminal), run `pnpm release:first-publish` from a terminal at the release's tag. The release workflow publishes every later release (docs/npm-first-publish-and-trusted-publisher.md).",
-    "vscode-marketplace":
-      "Add the repository secret `VSCE_PAT`, a Visual Studio Marketplace token allowed to publish the extension.",
-    "github-release": "Nothing more: the release is the GitHub release.",
-    verdaccio: "Nothing: the setup refuses this target for now.",
+    'vscode-marketplace':
+      'Add the repository secret `VSCE_PAT`, a Visual Studio Marketplace token allowed to publish the extension.',
+    'github-release': 'Nothing more: the release is the GitHub release.',
+    verdaccio: 'Nothing: the setup refuses this target for now.',
   },
-} as const;
+} as const

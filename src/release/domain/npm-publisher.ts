@@ -7,59 +7,59 @@
  * Last, the version `0.0.0-stage` npm makes when a package comes to exist is unpublished.
  * Nothing happens outside a terminal, where that approval could not reach the owner.
  */
-import { RELEASE_WORKFLOW_PATH } from "#/release/contracts/project-layout";
-import type { NpmRegistryPort } from "#/release/domain/npm-registry.port";
-import type { RepositoryPort } from "#/release/domain/repository.port";
+import { RELEASE_WORKFLOW_PATH } from '#/release/contracts/project-layout'
+import type { NpmRegistryPort } from '#/release/domain/npm-registry.port'
+import type { RepositoryPort } from '#/release/domain/repository.port'
 
 /** The steps on npm that can fail, in their order. */
-export type NpmStep = "sign-in" | "build" | "publish" | "trust" | "remove-placeholder";
+export type NpmStep = 'sign-in' | 'build' | 'publish' | 'trust' | 'remove-placeholder'
 
 /**
  * The version npm makes when a package comes to exist: "Temporary package placeholder for staged
  * publishing", `"stub": true` (docs/npm-first-publish-and-trusted-publisher.md).
  */
-export const STAGE_PLACEHOLDER_VERSION = "0.0.0-stage";
+export const STAGE_PLACEHOLDER_VERSION = '0.0.0-stage'
 
 export type NpmOutcome =
-  | { _tag: "NotInTerminal" }
-  | { _tag: "AlreadyOptedIn" }
-  | { _tag: "NoGitHubRepository" }
-  | { _tag: "NoReleaseYet"; packages: string[] }
-  | { _tag: "NotAtRelease"; packages: string[]; tag: string }
-  | { _tag: "Failed"; step: NpmStep }
+  | { _tag: 'NotInTerminal' }
+  | { _tag: 'AlreadyOptedIn' }
+  | { _tag: 'NoGitHubRepository' }
+  | { _tag: 'NoReleaseYet'; packages: Array<string> }
+  | { _tag: 'NotAtRelease'; packages: Array<string>; tag: string }
+  | { _tag: 'Failed'; step: NpmStep }
   | {
-      _tag: "Trusted";
-      packages: string[];
-      repository: string;
+      _tag: 'Trusted'
+      packages: Array<string>
+      repository: string
       /** The version published by hand; none when npm held every package already. */
-      published: string | undefined;
+      published: string | undefined
       /** The packages whose `0.0.0-stage` was unpublished after their trusted publisher was added. */
-      removedPlaceholders: string[];
-    };
+      removedPlaceholders: Array<string>
+    }
 
 /** What is planned on npm before anything is written: a publish needs the clean release commit. */
 export type NpmPlan =
-  | Exclude<NpmOutcome, { _tag: "Failed" } | { _tag: "Trusted" }>
-  | { _tag: "Trust"; packages: string[]; repository: string }
-  | { _tag: "PublishThenTrust"; packages: string[]; repository: string; version: string };
+  | Exclude<NpmOutcome, { _tag: 'Failed' } | { _tag: 'Trusted' }>
+  | { _tag: 'Trust'; packages: Array<string>; repository: string }
+  | { _tag: 'PublishThenTrust'; packages: Array<string>; repository: string; version: string }
 
 /** What is published: one package, or every published package of a monorepo, at one version. */
 export type NpmPackages = {
-  names: string[];
-  version: string;
-  isMonorepo: boolean;
-};
+  names: Array<string>
+  version: string
+  isMonorepo: boolean
+}
 
 /** The file name npm's trusted publisher names: the release workflow's, its folder left out. */
-const RELEASE_WORKFLOW_FILE = RELEASE_WORKFLOW_PATH.replace(/^.*\//, "");
+const RELEASE_WORKFLOW_FILE = RELEASE_WORKFLOW_PATH.replace(/^.*\//, '')
 
 export class NpmPublisher {
-  readonly repository: RepositoryPort;
-  readonly npmRegistry: NpmRegistryPort;
+  readonly repository: RepositoryPort
+  readonly npmRegistry: NpmRegistryPort
 
   constructor(repository: RepositoryPort, npmRegistry: NpmRegistryPort) {
-    this.repository = repository;
-    this.npmRegistry = npmRegistry;
+    this.repository = repository
+    this.npmRegistry = npmRegistry
   }
 
   /**
@@ -67,17 +67,22 @@ export class NpmPublisher {
    * workflow, so packages npm holds need nothing more.
    */
   plan({ names, version }: NpmPackages, optedInBefore: boolean, interactive: boolean): NpmPlan {
-    if (!interactive) return { _tag: "NotInTerminal" };
-    const unpublished = names.filter((name) => !this.npmRegistry.isPublished(name));
-    if (unpublished.length === 0 && optedInBefore) return { _tag: "AlreadyOptedIn" };
-    const repository = this.repository.findGitHubRepository();
-    if (repository === undefined) return { _tag: "NoGitHubRepository" };
-    if (unpublished.length === 0) return { _tag: "Trust", packages: names, repository };
-    const tag = this.repository.findLatestTag();
-    if (tag === undefined) return { _tag: "NoReleaseYet", packages: unpublished };
-    if (!this.repository.isCleanAt(tag))
-      return { _tag: "NotAtRelease", packages: unpublished, tag };
-    return { _tag: "PublishThenTrust", packages: names, repository, version };
+    if (!interactive) return { _tag: 'NotInTerminal' }
+    const unpublished = names.filter((name) => !this.npmRegistry.isPublished(name))
+
+    if (unpublished.length === 0 && optedInBefore) return { _tag: 'AlreadyOptedIn' }
+    const repository = this.repository.findGitHubRepository()
+
+    if (repository === undefined) return { _tag: 'NoGitHubRepository' }
+
+    if (unpublished.length === 0) return { _tag: 'Trust', packages: names, repository }
+    const tag = this.repository.findLatestTag()
+
+    if (tag === undefined) return { _tag: 'NoReleaseYet', packages: unpublished }
+
+    if (!this.repository.isCleanAt(tag)) return { _tag: 'NotAtRelease', packages: unpublished, tag }
+
+    return { _tag: 'PublishThenTrust', packages: names, repository, version }
   }
 
   /** The owner signed in, then the packages npm does not hold published: the step that failed, or none. */
@@ -86,32 +91,41 @@ export class NpmPublisher {
     hasBuildScript: boolean,
     isMonorepo: boolean,
   ): NpmStep | undefined {
-    if (plan._tag !== "Trust" && plan._tag !== "PublishThenTrust") return undefined;
-    if (!this.npmRegistry.signIn()) return "sign-in";
-    if (plan._tag === "Trust") return undefined;
-    if (hasBuildScript && !this.npmRegistry.build()) return "build";
-    const published = isMonorepo ? this.npmRegistry.publishWorkspace() : this.npmRegistry.publish();
-    return published ? undefined : "publish";
+    if (plan._tag !== 'Trust' && plan._tag !== 'PublishThenTrust') return undefined
+
+    if (!this.npmRegistry.signIn()) return 'sign-in'
+
+    if (plan._tag === 'Trust') return undefined
+
+    if (hasBuildScript && !this.npmRegistry.build()) return 'build'
+    const published = isMonorepo ? this.npmRegistry.publishWorkspace() : this.npmRegistry.publish()
+
+    return published ? undefined : 'publish'
   }
 
   trust(plan: NpmPlan, firstFailure: NpmStep | undefined): NpmOutcome {
-    if (plan._tag !== "Trust" && plan._tag !== "PublishThenTrust") return plan;
-    if (firstFailure !== undefined) return { _tag: "Failed", step: firstFailure };
-    const removedPlaceholders: string[] = [];
+    if (plan._tag !== 'Trust' && plan._tag !== 'PublishThenTrust') return plan
+
+    if (firstFailure !== undefined) return { _tag: 'Failed', step: firstFailure }
+    const removedPlaceholders: Array<string> = []
+
     for (const name of plan.packages) {
       if (!this.npmRegistry.trust(name, plan.repository, RELEASE_WORKFLOW_FILE))
-        return { _tag: "Failed", step: "trust" };
-      if (!this.npmRegistry.listVersions(name).includes(STAGE_PLACEHOLDER_VERSION)) continue;
+        return { _tag: 'Failed', step: 'trust' }
+
+      if (!this.npmRegistry.listVersions(name).includes(STAGE_PLACEHOLDER_VERSION)) continue
+
       if (!this.npmRegistry.unpublish(name, STAGE_PLACEHOLDER_VERSION))
-        return { _tag: "Failed", step: "remove-placeholder" };
-      removedPlaceholders.push(name);
+        return { _tag: 'Failed', step: 'remove-placeholder' }
+      removedPlaceholders.push(name)
     }
+
     return {
-      _tag: "Trusted",
+      _tag: 'Trusted',
       packages: plan.packages,
       repository: plan.repository,
-      published: plan._tag === "PublishThenTrust" ? plan.version : undefined,
+      published: plan._tag === 'PublishThenTrust' ? plan.version : undefined,
       removedPlaceholders,
-    };
+    }
   }
 }
