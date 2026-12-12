@@ -7,6 +7,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
+import { stripRepositoryVariables } from '#/release/infrastructure/git/strip-repository-variables'
 import { NodeProject } from '#/release/infrastructure/project/node-project'
 import type { ReleaseWorkflowTemplates } from '#/release/slices/set-up-project/release-workflow'
 
@@ -23,7 +24,11 @@ export type ScratchProject = {
 }
 
 const git = (root: string, words: Array<string>): void => {
-  execFileSync('git', words, { cwd: root, stdio: 'ignore' })
+  execFileSync('git', words, {
+    cwd: root,
+    stdio: 'ignore',
+    env: stripRepositoryVariables(process.env),
+  })
 }
 
 export const createScratchProjectFixture = (files: Record<string, string>): ScratchProject => {

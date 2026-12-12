@@ -2,6 +2,7 @@
 import { spawnSync } from 'node:child_process'
 
 import type { RepositoryPort } from '#/release/domain/repository.port'
+import { stripRepositoryVariables } from '#/release/infrastructure/git/strip-repository-variables'
 
 const GITHUB_REMOTE_PATTERN = /github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?\/?$/
 
@@ -14,7 +15,11 @@ export class GitCliRepository implements RepositoryPort {
 
   /** What git prints, trimmed; none when it fails. */
   read(words: Array<string>): string | undefined {
-    const { status, stdout } = spawnSync('git', words, { cwd: this.root, encoding: 'utf8' })
+    const { status, stdout } = spawnSync('git', words, {
+      cwd: this.root,
+      encoding: 'utf8',
+      env: stripRepositoryVariables(process.env),
+    })
 
     return status === 0 ? stdout.trim() : undefined
   }

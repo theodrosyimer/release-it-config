@@ -483,6 +483,26 @@ describe(SLICE, () => {
     })
   })
 
+  describe("Scenario: A new npm package at its release, set up from another repository's git hook", () => {
+    it('reads the project’s own repository, never the one GIT_DIR and GIT_INDEX_FILE name', () => {
+      const scratch = createReleasedPackage({ scripts: { build: 'tsc' } })
+      const other = createScratch({ 'README.md': 'another repository\n' })
+      other.tag('v0.0.1')
+      const npmRegistry = new NpmRegistryFake()
+      process.env.GIT_DIR = join(other.root, '.git')
+      process.env.GIT_INDEX_FILE = join(other.root, '.git', 'index')
+
+      try {
+        const answer = setUp(scratch, { target: 'npm', interactive: true }, npmRegistry)
+
+        expect(answer).toMatchObject({ npm: { _tag: 'Trusted', published: '1.2.0' } })
+      } finally {
+        delete process.env.GIT_DIR
+        delete process.env.GIT_INDEX_FILE
+      }
+    })
+  })
+
   describe('Scenario: An npm package npm already holds', () => {
     it('adds the trusted publisher alone', () => {
       const scratch = createReleasedPackage()

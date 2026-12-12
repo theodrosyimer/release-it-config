@@ -29,7 +29,7 @@
             "actor-and-permission": "The npm target outside a terminal: npm's two-factor approval is the owner's alone; An npm package with no GitHub repository; The owner does not sign in to npm",
             "duplicate-command": "A project already set up",
             "concurrent-commands": "n/a — the setup runs once, by one person, in one folder",
-            "rule-combination": "A release configuration with the project's own check, A project that uses oxfmt, A package that asks for Oxc as a peer, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A project with a prepare script and no git hooks, A project on husky, A project with its own hooks in git's hooks folder, A project with its own commitlint configuration, A project with another hook manager, A project whose git points at its own hooks, The owner opts out of git hooks, The commit messages the hooks accept, A CI workflow that installs with --frozen-lockfile",
+            "rule-combination": "A release configuration with the project's own check, A project that uses oxfmt, A package that asks for Oxc as a peer, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A project with a prepare script and no git hooks, A project on husky, A project with its own hooks in git's hooks folder, A project with its own commitlint configuration, A project with another hook manager, A project whose git points at its own hooks, The owner opts out of git hooks, The commit messages the hooks accept, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook",
             "invalid-input": "An --after that names no workflow; an unknown target or option is a usage error of the command line",
             "format-at-the-boundary": "n/a in Gherkin — a package.json or a workflow its schema refuses is refused at the boundary"
           },
@@ -127,6 +127,16 @@
               "when": "The owner runs release-it-config setup --target npm from a terminal at the project's root",
               "then": {
                 "entity": "nothing published: the answer names the tag to run the setup again from, with a clean tree"
+              }
+            },
+            {
+              "scenario": "A new npm package at its release, set up from another repository's git hook",
+              "given": [
+                "The package @acme/tool, which npm does not hold, at its tag v1.2.0 with a clean tree, its origin acme/tool on GitHub; GIT_DIR and GIT_INDEX_FILE name another repository, as they do in a git hook another repository runs"
+              ],
+              "when": "The owner runs release-it-config setup --target npm from a terminal at the project's root",
+              "then": {
+                "entity": "the project's own repository read, never the one the environment names: the release published by hand, then release.yml added as the trusted publisher"
               }
             },
             {
