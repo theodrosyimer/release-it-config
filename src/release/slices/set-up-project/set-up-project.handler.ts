@@ -275,6 +275,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
           packageChanges,
           movedTo,
           releaseTarget === 'npm',
+          this.repository.findGitHubRepository(),
         ),
       ],
       ...(nodeVersion === undefined ? [] : [[NODE_VERSION_PATH, `${nodeVersion}\n`] as const]),

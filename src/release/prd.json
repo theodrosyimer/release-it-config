@@ -29,7 +29,7 @@
             "actor-and-permission": "The npm target outside a terminal: npm's two-factor approval is the owner's alone; An npm package with no GitHub repository; The owner does not sign in to npm",
             "duplicate-command": "A project already set up",
             "concurrent-commands": "n/a — the setup runs once, by one person, in one folder",
-            "rule-combination": "A release configuration with the project's own check, A project that uses oxfmt, A package that asks for Oxc as a peer, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A project with a prepare script and no git hooks, A project on husky, A project with its own hooks in git's hooks folder, A project with its own commitlint configuration, A project with another hook manager, A project whose git points at its own hooks, The owner opts out of git hooks, The commit messages the hooks accept, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook, A project set up for the GitHub release, set up again for npm, An npm package with no files field, An npm package with its own files field, A project that formats with oxfmt and depends on prettier",
+            "rule-combination": "A release configuration with the project's own check, A project that uses oxfmt, A package that asks for Oxc as a peer, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A project with a prepare script and no git hooks, A project on husky, A project with its own hooks in git's hooks folder, A project with its own commitlint configuration, A project with another hook manager, A project whose git points at its own hooks, The owner opts out of git hooks, The commit messages the hooks accept, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook, A project set up for the GitHub release, set up again for npm, An npm package with no files field, An npm package with its own files field, A project that formats with oxfmt and depends on prettier, An npm package with no repository field, An npm package with its own repository field",
             "invalid-input": "An --after that names no workflow; an unknown target or option is a usage error of the command line",
             "format-at-the-boundary": "n/a in Gherkin — a package.json or a workflow its schema refuses is refused at the boundary"
           },
@@ -139,6 +139,26 @@
               "when": "The owner runs release-it-config setup --target npm at the project's root",
               "then": {
                 "entity": "no files written: nothing tells which files the package needs, so npm's own rules decide"
+              }
+            },
+            {
+              "scenario": "An npm package with no repository field",
+              "given": [
+                "The package @acme/tool, its origin acme/tool on GitHub, with no repository, homepage or bugs field"
+              ],
+              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "then": {
+                "entity": "package.json gains repository { type: git, url: git+https://github.com/acme/tool.git }, homepage https://github.com/acme/tool#readme and bugs { url: https://github.com/acme/tool/issues }: npm's trusted publishing checks repository.url against the repository the release workflow runs in"
+              }
+            },
+            {
+              "scenario": "An npm package with its own repository field",
+              "given": [
+                "The package @acme/tool, its origin acme/tool on GitHub, with its own repository, homepage and bugs"
+              ],
+              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "then": {
+                "entity": "the three fields kept as the project wrote them"
               }
             },
             {

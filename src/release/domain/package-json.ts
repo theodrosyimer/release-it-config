@@ -187,6 +187,26 @@ const getPublishedFiles = (packageJson: PackageJson): Array<string> => {
   return [...new Set(tops)].sort()
 }
 
+/**
+ * `repository`, `homepage` and `bugs` for the GitHub repository given (`owner/name`), in the forms
+ * `npm init` writes, each only where package.json has none: npm's trusted publishing checks
+ * `repository.url` against the repository the release workflow runs in.
+ */
+const getRepositoryFields = (
+  raw: Record<string, unknown>,
+  gitHubRepository: string,
+): Record<string, unknown> => {
+  const web = `https://github.com/${gitHubRepository}`
+
+  return {
+    ...(raw['repository'] === undefined && {
+      repository: { type: 'git', url: `git+${web}.git` },
+    }),
+    ...(raw['homepage'] === undefined && { homepage: `${web}#readme` }),
+    ...(raw['bugs'] === undefined && { bugs: { url: `${web}/issues` } }),
+  }
+}
+
 /** Code-unit order, so the written file does not depend on the runtime's collation. */
 const sortByKey = (record: Record<string, string>): Record<string, string> =>
   Object.fromEntries(Object.entries(record).sort(([left], [right]) => (left < right ? -1 : 1)))
@@ -203,6 +223,7 @@ export const addReleaseSetup = (
   }: GitHooksPackageChanges,
   packageManager: string | undefined,
   publishesToNpm: boolean,
+  gitHubRepository: string | undefined,
 ): string => {
   const scripts = COMMAND_LINE.packageScripts
   const firstPublish = scripts['release:first-publish'].command
@@ -218,6 +239,9 @@ export const addReleaseSetup = (
   const updated = {
     ...recordOptOut(raw, optedOut),
     ...(publishedFiles.length > 0 && { files: publishedFiles }),
+    ...(publishesToNpm &&
+      gitHubRepository !== undefined &&
+      getRepositoryFields(raw, gitHubRepository)),
     ...(packageManager !== undefined && { packageManager }),
     scripts: {
       ...projectScripts,

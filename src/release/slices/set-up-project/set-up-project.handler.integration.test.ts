@@ -503,6 +503,55 @@ describe(SLICE, () => {
     })
   })
 
+  describe('Scenario: An npm package with no repository field', () => {
+    it('names the GitHub repository its origin is, as npm trusted publishing checks it', () => {
+      const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
+      scratch.setOrigin('git@github.com:acme/tool.git')
+
+      setUp(scratch, { target: 'npm' })
+
+      expect(readJson(scratch, 'package.json')).toMatchObject({
+        repository: { type: 'git', url: 'git+https://github.com/acme/tool.git' },
+        homepage: 'https://github.com/acme/tool#readme',
+        bugs: { url: 'https://github.com/acme/tool/issues' },
+      })
+    })
+
+    it('writes none for the GitHub release, which publishes nothing', () => {
+      const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
+      scratch.setOrigin('git@github.com:acme/tool.git')
+
+      setUp(scratch)
+
+      expect(readJson(scratch, 'package.json')).not.toHaveProperty('repository')
+    })
+
+    it('writes none when the origin is not on GitHub', () => {
+      const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
+      scratch.setOrigin('git@gitlab.com:acme/tool.git')
+
+      setUp(scratch, { target: 'npm' })
+
+      expect(readJson(scratch, 'package.json')).not.toHaveProperty('repository')
+    })
+  })
+
+  describe('Scenario: An npm package with its own repository field', () => {
+    it('keeps repository, homepage and bugs as the project wrote them', () => {
+      const own = {
+        repository: 'github:acme/elsewhere',
+        homepage: 'https://acme.dev/tool',
+        bugs: 'https://acme.dev/tool/issues',
+      }
+      const scratch = createScratch({ 'package.json': createPackageJsonFixture(own) })
+      scratch.setOrigin('git@github.com:acme/tool.git')
+
+      setUp(scratch, { target: 'npm' })
+
+      expect(readJson(scratch, 'package.json')).toMatchObject(own)
+    })
+  })
+
   describe('Scenario: An npm package with no entry point', () => {
     it('writes no files field, leaving npm its own rules', () => {
       const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
