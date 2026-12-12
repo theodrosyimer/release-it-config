@@ -417,9 +417,37 @@ describe(SLICE, () => {
       expect(setUp(scratch, { target: 'github-release' })).toMatchObject({
         _tag: 'SetUp',
         target: 'github-release',
-        written: ['.github/workflows/release.yml'],
+        written: ['.github/workflows/release.yml', 'package.json'],
+        npm: { _tag: 'Stopped' },
       })
       expect(readWorkflow(scratch).stepNames).not.toContain('Publish')
+      expect(readJson(scratch, 'package.json')).toMatchObject({
+        scripts: { release: 'release-it', 'release:dry': 'release-it --dry-run' },
+      })
+      expect(readJson(scratch, 'package.json')).not.toHaveProperty([
+        'scripts',
+        'release:first-publish',
+      ])
+    })
+  })
+
+  describe('Scenario: A project set up for the GitHub release, set up again for npm', () => {
+    it('adds the npm steps, the first-publish script, and handles npm as for a new package', () => {
+      const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
+      setUp(scratch)
+
+      expect(setUp(scratch, { target: 'npm' })).toMatchObject({
+        _tag: 'SetUp',
+        target: 'npm',
+        written: ['.github/workflows/release.yml', 'package.json'],
+        npm: { _tag: 'NotInTerminal' },
+      })
+      const { job, stepNames } = readWorkflow(scratch)
+      expect(job.permissions).toEqual({ contents: 'write', 'id-token': 'write' })
+      expect(stepNames).toEqual(expect.arrayContaining(NPM_STEPS))
+      expect(readJson(scratch, 'package.json')).toMatchObject({
+        scripts: { 'release:first-publish': 'release-it-config publish' },
+      })
     })
   })
 

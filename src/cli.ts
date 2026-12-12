@@ -12,7 +12,6 @@ import { z } from 'zod'
 
 import { COMMAND_LINE } from '#/release/contracts/command-line'
 import { RELEASE_TARGET_NAMES, type ReleaseTarget } from '#/release/contracts/release-targets'
-import type { NpmOutcome } from '#/release/domain/npm-publisher'
 import type { ReleaseVersions } from '#/release/domain/package-json'
 import { GitCliRepository } from '#/release/infrastructure/git/git-cli-repository'
 import { PnpmNpmRegistry } from '#/release/infrastructure/npm/pnpm-npm-registry'
@@ -22,6 +21,7 @@ import { PublishToNpmHandler } from '#/release/slices/publish-to-npm/publish-to-
 import type { ReleaseWorkflowTemplates } from '#/release/slices/set-up-project/release-workflow'
 import {
   type GitHooksOutcome,
+  type SetUpNpmOutcome,
   SetUpProjectHandler,
 } from '#/release/slices/set-up-project/set-up-project.handler'
 
@@ -143,8 +143,10 @@ const describeGitHooks = (hooks: GitHooksOutcome): string => {
 }
 
 /** What was done on npm, one line, from the command line's words. */
-const describeNpm = (npm: NpmOutcome): string => {
+const describeNpm = (npm: SetUpNpmOutcome): string => {
   const words = COMMAND_LINE.npmOutcomes
+
+  if (npm._tag === 'Stopped') return words.Stopped
 
   if (npm._tag === 'NotInTerminal') return words.NotInTerminal
 

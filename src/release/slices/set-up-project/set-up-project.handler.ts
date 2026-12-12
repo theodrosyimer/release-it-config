@@ -97,6 +97,12 @@ export type SetUpProjectInput = {
   gitHooks?: boolean | undefined
 }
 
+/**
+ * What the setup did on npm: an outcome of the npm target, or `Stopped` when a run for another
+ * target removed the publishing a run with `--target npm` set up.
+ */
+export type SetUpNpmOutcome = NpmOutcome | { _tag: 'Stopped' }
+
 /** The project's git hooks: another tool's, kept; the ones the setup wrote; or none, opted out. */
 export type GitHooksOutcome =
   | { _tag: 'Kept'; place: string }
@@ -120,10 +126,10 @@ export type SetUpProjectAnswer =
       /** In a monorepo opted in to npm, the workspace packages it publishes, at one version; else none. */
       monorepoPackages: Array<string>
       /**
-       * What it did on npm, none for a target other than npm: done on the run that opts in, or
-       * while npm does not hold the package, never again after.
+       * What it did on npm: done on the run that opts in, or while npm does not hold the package,
+       * never again after; `Stopped` when this run stopped publishing there; else none.
        */
-      npm: NpmOutcome | undefined
+      npm: SetUpNpmOutcome | undefined
     }
   | { _tag: 'Refused'; error: SetUpProjectError }
 
@@ -312,7 +318,12 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
       packageManager: movedTo,
       nodeVersion,
       monorepoPackages,
-      npm: npmPlan === undefined ? undefined : this.npmPublisher.trust(npmPlan, firstFailure),
+      npm:
+        npmPlan !== undefined
+          ? this.npmPublisher.trust(npmPlan, firstFailure)
+          : isPublishingToNpm(workflows)
+            ? { _tag: 'Stopped' }
+            : undefined,
     }
   }
 

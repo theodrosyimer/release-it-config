@@ -173,15 +173,23 @@ export const addReleaseSetup = (
   publishesToNpm: boolean,
 ): string => {
   const scripts = COMMAND_LINE.packageScripts
+  const firstPublish = scripts['release:first-publish'].command
+  // Stopping npm removes the setup's own first-publish script, never one the project wrote.
+  const projectScripts = Object.fromEntries(
+    Object.entries(fields.scripts ?? {}).filter(
+      ([name, command]) =>
+        publishesToNpm || name !== 'release:first-publish' || command !== firstPublish,
+    ),
+  )
   const updated = {
     ...recordOptOut(raw, optedOut),
     ...(packageManager !== undefined && { packageManager }),
     scripts: {
-      ...fields.scripts,
+      ...projectScripts,
       ...(prepare !== undefined && { prepare }),
       release: scripts.release.command,
       'release:dry': scripts['release:dry'].command,
-      ...(publishesToNpm && { 'release:first-publish': scripts['release:first-publish'].command }),
+      ...(publishesToNpm && { 'release:first-publish': firstPublish }),
     },
     devDependencies: sortByKey({
       ...Object.fromEntries(
