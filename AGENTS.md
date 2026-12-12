@@ -10,19 +10,19 @@ owner's projects: a shared `.release-it.json`, and the command line a project us
 a first publish to npm by hand). What a project can do with it is its contract reference,
 [docs/contract-reference.md](docs/contract-reference.md).
 
-| What                                                                                          | Where                                                                                                |
-| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| The work not done yet, and its order                                                          | `plan.md`, local only                                                                                |
-| What the last session left                                                                    | `handoff.md`, local only                                                                             |
-| What a project can do with the setup, generated from the recorded contract                    | [docs/contract-reference.md](docs/contract-reference.md)                                             |
-| The command line's blueprint: its two slices and their scenarios                              | [src/release/prd.json](src/release/prd.json)                                                         |
-| The command line's words: its commands, options, output, exit codes                           | [src/release/contracts/command-line.ts](src/release/contracts/command-line.ts)                       |
-| The shared configuration                                                                      | [.release-it.json](.release-it.json), and the VS Code layer `targets/vscode-marketplace/`            |
-| The owner's release workflows, moved from templates                                           | [templates/npm-registry/](templates/npm-registry/): `pnpm11+/release.yml`, `pnpm11+-oxc/release.yml` |
-| The older project templates' release setup (release-it 15, an npm token)                      | [templates/npm-token-release-it-15/](templates/npm-token-release-it-15/)                             |
-| Which settings are shared, which differ by kind of project, and why                           | [docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md)                           |
-| A new npm package's first publish, and when to run `pnpm release:first-publish`, step by step | [docs/npm-first-publish-and-trusted-publisher.md](docs/npm-first-publish-and-trusted-publisher.md)   |
-| How the contract is recorded and shown                                                        | claude-code's `rules/package-contract-and-its-reference.md`, through `@thyi/contract`                |
+| What                                                                                          | Where                                                                                                                        |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| The work not done yet, and its order                                                          | `plan.md`, local only                                                                                                        |
+| What the last session left                                                                    | `handoff.md`, local only                                                                                                     |
+| What a project can do with the setup, generated from the recorded contract                    | [docs/contract-reference.md](docs/contract-reference.md)                                                                     |
+| The command line's blueprint: its two slices and their scenarios                              | [src/release/prd.json](src/release/prd.json)                                                                                 |
+| The command line's words: its commands, options, output, exit codes                           | [src/release/contracts/command-line.ts](src/release/contracts/command-line.ts)                                               |
+| The shared configuration                                                                      | [.release-it.json](.release-it.json), and the VS Code layer `targets/vscode-marketplace/`                                    |
+| The owner's release and CI workflows, moved from templates                                    | [templates/npm-registry/](templates/npm-registry/): `pnpm11+/release.yml`, `pnpm11+-oxc/release.yml`, `pnpm11+-oxc/main.yml` |
+| The older project templates' release setup (release-it 15, an npm token)                      | [templates/npm-token-release-it-15/](templates/npm-token-release-it-15/)                                                     |
+| Which settings are shared, which differ by kind of project, and why                           | [docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md)                                                   |
+| A new npm package's first publish, and when to run `pnpm release:first-publish`, step by step | [docs/npm-first-publish-and-trusted-publisher.md](docs/npm-first-publish-and-trusted-publisher.md)                           |
+| How the contract is recorded and shown                                                        | claude-code's `rules/package-contract-and-its-reference.md`, through `@thyi/contract`                                        |
 
 ## How the command line is built
 
