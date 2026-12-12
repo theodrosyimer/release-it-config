@@ -29,7 +29,7 @@
             "actor-and-permission": "The npm target outside a terminal: npm's two-factor approval is the owner's alone; An npm package with no GitHub repository; The owner does not sign in to npm",
             "duplicate-command": "A project already set up",
             "concurrent-commands": "n/a — the setup runs once, by one person, in one folder",
-            "rule-combination": "A release configuration with the project's own check, A project that uses oxfmt, A package that asks for Oxc as a peer, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A project with a prepare script and no git hooks, A project on husky, A project with its own hooks in git's hooks folder, A project with its own commitlint configuration, A project with another hook manager, A project whose git points at its own hooks, The owner opts out of git hooks, The commit messages the hooks accept, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook, A project set up for the GitHub release, set up again for npm, An npm package with no files field, An npm package with its own files field",
+            "rule-combination": "A release configuration with the project's own check, A project that uses oxfmt, A package that asks for Oxc as a peer, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A project with a prepare script and no git hooks, A project on husky, A project with its own hooks in git's hooks folder, A project with its own commitlint configuration, A project with another hook manager, A project whose git points at its own hooks, The owner opts out of git hooks, The commit messages the hooks accept, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook, A project set up for the GitHub release, set up again for npm, An npm package with no files field, An npm package with its own files field, A project that formats with oxfmt and depends on prettier",
             "invalid-input": "An --after that names no workflow; an unknown target or option is a usage error of the command line",
             "format-at-the-boundary": "n/a in Gherkin — a package.json or a workflow its schema refuses is refused at the boundary"
           },
@@ -510,6 +510,16 @@
               "when": "The owner runs release-it-config setup at the project's root",
               "then": {
                 "entity": ".prettierignore written, holding CHANGELOG.md"
+              }
+            },
+            {
+              "scenario": "A project that formats with oxfmt and depends on prettier",
+              "given": [
+                "An npm package with an oxfmt.config.ts and prettier among its dependencies, as a library it uses, and no .prettierignore"
+              ],
+              "when": "The owner runs release-it-config setup at the project's root",
+              "then": {
+                "entity": "no .prettierignore written: oxfmt formats the project, and its configuration keeps CHANGELOG.md out"
               }
             },
             {

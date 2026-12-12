@@ -1230,6 +1230,29 @@ describe(SLICE, () => {
     })
   })
 
+  describe('Scenario: A project that formats with oxfmt and depends on prettier', () => {
+    it('writes no .prettierignore: oxfmt formats it and keeps CHANGELOG.md out', () => {
+      const scratch = createScratch({
+        'package.json': createPackageJsonFixture({ dependencies: { prettier: '3.8.1' } }),
+        'oxfmt.config.ts': [
+          "import { oxfmtConfig } from '@thyi/oxc-config/oxfmt'",
+          "import { defineConfig } from 'oxfmt'",
+          '',
+          'export default defineConfig({',
+          '  ...oxfmtConfig,',
+          "  ignorePatterns: ['dist'],",
+          '})',
+          '',
+        ].join('\n'),
+      })
+
+      const answer = setUp(scratch)
+
+      expect(answer).toMatchObject({ written: expect.arrayContaining(['oxfmt.config.ts']) })
+      expect(scratch.project.readText('.prettierignore')).toBeUndefined()
+    })
+  })
+
   describe('Scenario: A project with an oxfmt configuration', () => {
     it('keeps its ignorePatterns and adds CHANGELOG.md', () => {
       const scratch = createScratch({

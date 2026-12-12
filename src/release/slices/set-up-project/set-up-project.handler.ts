@@ -491,8 +491,15 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
         addToOxfmtConfigurationModule(oxfmtConfigurationModule),
       ])
     const prettierIgnore = this.project.readText(PRETTIER_IGNORE_PATH)
+    // prettier among the dependencies of a project oxfmt formats is a library it uses, never its
+    // formatter: oxfmt's configuration already keeps CHANGELOG.md out.
+    const formatsWithOxfmt =
+      oxfmtConfiguration !== undefined || oxfmtConfigurationModule !== undefined
 
-    if (prettierIgnore !== undefined || hasDependency(packageJson, 'prettier'))
+    if (
+      prettierIgnore !== undefined ||
+      (hasDependency(packageJson, 'prettier') && !formatsWithOxfmt)
+    )
       ignores.push([PRETTIER_IGNORE_PATH, addToPrettierIgnore(prettierIgnore)])
 
     return ignores
