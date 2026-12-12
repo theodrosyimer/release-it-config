@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.3.0](https://github.com/theodrosyimer/release-it-config/compare/1.2.1...1.3.0) (2026-12-12)
+
+### ✨ Features
+
+* list an npm package's files from its entries ([1de081f](https://github.com/theodrosyimer/release-it-config/commit/1de081f3f5e1459cfd0b8e317cf5d561017fc7fe))
+
+### 🐛 Bug Fixes
+
+* drop the first-publish script with npm ([14a6070](https://github.com/theodrosyimer/release-it-config/commit/14a607024bf64a09738dc7a0baff3f2892733510))
+
+### 📚 Documentation
+
+* record that the setup owns a library's CI ([31344f1](https://github.com/theodrosyimer/release-it-config/commit/31344f1033c2cf0ae394c33b00e1204169c33d3a))
+
 ## [1.2.1](https://github.com/theodrosyimer/release-it-config/compare/1.2.0...1.2.1) (2026-12-12)
 
 ### 🐛 Bug Fixes
