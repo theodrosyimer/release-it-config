@@ -44,11 +44,7 @@ export type NpmPlan =
   | { _tag: 'PublishThenTrust'; packages: Array<string>; repository: string; version: string }
 
 /** What is published: one package, or every published package of a monorepo, at one version. */
-export type NpmPackages = {
-  names: Array<string>
-  version: string
-  isMonorepo: boolean
-}
+export type NpmPackages = { names: Array<string>; version: string; isMonorepo: boolean }
 
 /** The file name npm's trusted publisher names: the release workflow's, its folder left out. */
 const RELEASE_WORKFLOW_FILE = RELEASE_WORKFLOW_PATH.replace(/^.*\//, '')

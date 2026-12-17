@@ -170,9 +170,7 @@ const getRepositoryFields = (
   const web = `https://github.com/${gitHubRepository}`
 
   return {
-    ...(raw['repository'] === undefined && {
-      repository: { type: 'git', url: `git+${web}.git` },
-    }),
+    ...(raw['repository'] === undefined && { repository: { type: 'git', url: `git+${web}.git` } }),
     ...(raw['homepage'] === undefined && { homepage: `${web}#readme` }),
     ...(raw['bugs'] === undefined && { bugs: { url: `${web}/issues` } }),
   }

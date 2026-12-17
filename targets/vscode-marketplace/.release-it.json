@@ -1,8 +1,6 @@
 {
   "extends": "../../",
-  "github": {
-    "assets": ["*.vsix"]
-  },
+  "github": { "assets": ["*.vsix"] },
   "hooks": {
     "after:bump": ["pnpm package"],
     "after:git:release": ["pnpm exec vsce publish -p \"$VSCE_PAT\""]

@@ -7,30 +7,12 @@
       "status": "active",
       "appliesTo": {},
       "rules": [
-        {
-          "id": "acceptance-scenario-test",
-          "kind": "scenario-test"
-        },
-        {
-          "id": "expected-result-assertion",
-          "kind": "result-assertion"
-        }
+        { "id": "acceptance-scenario-test", "kind": "scenario-test" },
+        { "id": "expected-result-assertion", "kind": "result-assertion" }
       ]
     },
-    {
-      "id": "domain-decision",
-      "revision": 1,
-      "status": "draft",
-      "appliesTo": {},
-      "rules": []
-    },
-    {
-      "id": "event-sourced",
-      "revision": 1,
-      "status": "draft",
-      "appliesTo": {},
-      "rules": []
-    },
+    { "id": "domain-decision", "revision": 1, "status": "draft", "appliesTo": {}, "rules": [] },
+    { "id": "event-sourced", "revision": 1, "status": "draft", "appliesTo": {}, "rules": [] },
     {
       "id": "event-sourced-aggregate",
       "revision": 1,
@@ -52,13 +34,7 @@
       "appliesTo": {},
       "rules": []
     },
-    {
-      "id": "projection",
-      "revision": 1,
-      "status": "draft",
-      "appliesTo": {},
-      "rules": []
-    },
+    { "id": "projection", "revision": 1, "status": "draft", "appliesTo": {}, "rules": [] },
     {
       "id": "application-use-case",
       "revision": 1,
@@ -73,13 +49,7 @@
       "appliesTo": {},
       "rules": []
     },
-    {
-      "id": "react-expo-screen",
-      "revision": 1,
-      "status": "draft",
-      "appliesTo": {},
-      "rules": []
-    },
+    { "id": "react-expo-screen", "revision": 1, "status": "draft", "appliesTo": {}, "rules": [] },
     {
       "id": "persistence-migration",
       "revision": 1,
@@ -87,20 +57,8 @@
       "appliesTo": {},
       "rules": []
     },
-    {
-      "id": "performance",
-      "revision": 1,
-      "status": "draft",
-      "appliesTo": {},
-      "rules": []
-    },
-    {
-      "id": "security",
-      "revision": 1,
-      "status": "draft",
-      "appliesTo": {},
-      "rules": []
-    },
+    { "id": "performance", "revision": 1, "status": "draft", "appliesTo": {}, "rules": [] },
+    { "id": "security", "revision": 1, "status": "draft", "appliesTo": {}, "rules": [] },
     {
       "id": "accessibility",
       "revision": 1,
@@ -135,10 +93,7 @@
       "id": "seo",
       "revision": 1,
       "status": "draft",
-      "appliesTo": {
-        "surfaces": ["public-web"],
-        "applicationComponents": ["presentation"]
-      },
+      "appliesTo": { "surfaces": ["public-web"], "applicationComponents": ["presentation"] },
       "rules": []
     }
   ]

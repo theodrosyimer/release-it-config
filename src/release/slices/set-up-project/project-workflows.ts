@@ -9,10 +9,7 @@ import { z } from 'zod'
 import { RELEASE_WORKFLOW_PATH, WORKFLOWS_FOLDER_PATH } from '#/release/contracts/project-layout'
 import type { ProjectPort } from '#/release/domain/project.port'
 
-const workflowSchema = z.looseObject({
-  name: z.string().optional(),
-  on: z.unknown(),
-})
+const workflowSchema = z.looseObject({ name: z.string().optional(), on: z.unknown() })
 
 export type ProjectWorkflow = {
   path: string

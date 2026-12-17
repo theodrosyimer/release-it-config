@@ -75,11 +75,7 @@ const targetSchema = z.enum(RELEASE_TARGET_NAMES)
 
 /** The words given, or none when they are no command's. */
 type Words =
-  | {
-      command: 'setup'
-      target: ReleaseTarget | undefined
-      after: string | undefined
-    }
+  | { command: 'setup'; target: ReleaseTarget | undefined; after: string | undefined }
   | { command: 'publish' }
 
 const parseWords = (): Words | undefined => {
@@ -87,10 +83,7 @@ const parseWords = (): Words | undefined => {
     try {
       return parseArgs({
         allowPositionals: true,
-        options: {
-          target: { type: 'string' },
-          after: { type: 'string' },
-        },
+        options: { target: { type: 'string' }, after: { type: 'string' } },
       })
     } catch {
       return undefined
@@ -112,11 +105,7 @@ const parseWords = (): Words | undefined => {
 
   if (parsed.values.after?.length === 0) return undefined
 
-  return {
-    command: 'setup',
-    target: target.data,
-    after: parsed.values.after,
-  }
+  return { command: 'setup', target: target.data, after: parsed.values.after }
 }
 
 /** What was done on npm, one line, from the command line's words. */

@@ -96,11 +96,7 @@ const setUp = (
     new GitCliRepository(scratch.root),
     npmRegistry,
     new PnpmWorkspace(scratch.root),
-  ).execute({
-    templates: createReleaseWorkflowTemplatesFixture(),
-    versions: VERSIONS,
-    ...input,
-  })
+  ).execute({ templates: createReleaseWorkflowTemplatesFixture(), versions: VERSIONS, ...input })
 
 /** An npm package in a git repository whose origin is acme/tool on GitHub, tagged at its release. */
 const createReleasedPackage = (fields: Record<string, unknown> = {}): ScratchProject => {
@@ -262,9 +258,7 @@ describe(SLICE, () => {
 
   describe('Scenario: A private project', () => {
     it('releases to GitHub alone: contents: write, no npm step', () => {
-      const scratch = createScratch({
-        'package.json': createPackageJsonFixture({ private: true }),
-      })
+      const scratch = createScratch({ 'package.json': createPackageJsonFixture({ private: true }) })
 
       const answer = setUp(scratch)
 
@@ -872,11 +866,7 @@ describe(SLICE, () => {
       const answer = setUp(scratch, { target: 'npm', interactive: true }, npmRegistry)
 
       expect(answer).toMatchObject({
-        npm: {
-          _tag: 'Trusted',
-          packages: ['@acme/core', '@acme/hours'],
-          published: '1.2.0',
-        },
+        npm: { _tag: 'Trusted', packages: ['@acme/core', '@acme/hours'], published: '1.2.0' },
       })
       expect(npmRegistry.calls).toEqual([
         'isPublished @acme/core',
@@ -1060,12 +1050,7 @@ describe(SLICE, () => {
       ].join('\n')
 
     /** The options of @thyi/oxc-config 4.4.5's oxfmt preset that decide how this file prints. */
-    const PRESET_OPTIONS = {
-      printWidth: 100,
-      semi: false,
-      singleQuote: true,
-      trailingComma: 'all',
-    }
+    const PRESET_OPTIONS = { printWidth: 100, semi: false, singleQuote: true, trailingComma: 'all' }
 
     const setUpWith = (ignorePatterns: string): { text: string; check: number | null } => {
       const scratch = createScratch({
@@ -1079,10 +1064,7 @@ describe(SLICE, () => {
       const check = spawnSync(
         OXFMT,
         ['--check', '--config', 'preset.json', 'oxfmt.config.ts', '.github/workflows/release.yml'],
-        {
-          cwd: scratch.root,
-          encoding: 'utf8',
-        },
+        { cwd: scratch.root, encoding: 'utf8' },
       )
 
       return { text: scratch.project.readText('oxfmt.config.ts') ?? '', check: check.status }

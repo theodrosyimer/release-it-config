@@ -82,18 +82,9 @@
     }
   ],
   "complexities": [
-    {
-      "id": "crud",
-      "requiresCrossContextDependencies": false
-    },
-    {
-      "id": "cqrs",
-      "requiresCrossContextDependencies": false
-    },
-    {
-      "id": "cross-context",
-      "requiresCrossContextDependencies": true
-    }
+    { "id": "crud", "requiresCrossContextDependencies": false },
+    { "id": "cqrs", "requiresCrossContextDependencies": false },
+    { "id": "cross-context", "requiresCrossContextDependencies": true }
   ],
   "prdConventions": {
     "requiredProfiles": ["baseline"],
