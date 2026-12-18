@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.1](https://github.com/theodrosyimer/release-it-config/compare/2.0.0...2.0.1) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* print written files with the project's oxfmt ([e71f836](https://github.com/theodrosyimer/release-it-config/commit/e71f836ed45eb8ea6916d4ae5233c97408f39cd3))
+
+### 📚 Documentation
+
+* the setup gives tools their pipeline too ([a847fcb](https://github.com/theodrosyimer/release-it-config/commit/a847fcba12bd73ec3c0d7ae6a8589af0358b49d8))
+* validate through the prd skill's entry point ([1e58ac1](https://github.com/theodrosyimer/release-it-config/commit/1e58ac18f3cb30930592bb4e16ffdfaa603925e7))
+
 ## [2.0.0](https://github.com/theodrosyimer/release-it-config/compare/1.4.0...2.0.0) (2026-12-12)
 
 ### ⚠ BREAKING CHANGES
