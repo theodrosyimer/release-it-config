@@ -3,7 +3,7 @@
  * with real git: its Given written as files, its When run through the handler.
  */
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, symlinkSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import { COMMIT_TYPES } from '@thyi/oxc-config/commitlint'
@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { z } from 'zod'
 
+import { OxfmtFormatter } from '#/release/infrastructure/formatter/oxfmt-formatter'
 import { GitCliRepository } from '#/release/infrastructure/git/git-cli-repository'
 import { NpmRegistryFake } from '#/release/infrastructure/npm/npm-registry.fake'
 import { PnpmWorkspace } from '#/release/infrastructure/pnpm/pnpm-workspace'
@@ -96,6 +97,7 @@ const setUp = (
     new GitCliRepository(scratch.root),
     npmRegistry,
     new PnpmWorkspace(scratch.root),
+    new OxfmtFormatter(scratch.root),
   ).execute({ templates: createReleaseWorkflowTemplatesFixture(), versions: VERSIONS, ...input })
 
 /** An npm package in a git repository whose origin is acme/tool on GitHub, tagged at its release. */
@@ -1145,6 +1147,50 @@ describe(SLICE, () => {
         encoding: 'utf8',
       })
       expect({ status: check.status, stdout: check.stdout }).toMatchObject({ status: 0 })
+    })
+  })
+
+  describe('Scenario: A project formatted by its own oxfmt', () => {
+    it("writes every file as the project's oxfmt prints it, and nothing on a second run", () => {
+      const scratch = createScratch(
+        {
+          'package.json': createPackageJsonFixture({ main: 'dist/index.js' }),
+          'oxfmt.config.ts': [
+            "import { oxfmtConfig } from '@thyi/oxc-config/oxfmt'",
+            "import { defineConfig } from 'oxfmt'",
+            '',
+            'export default defineConfig({',
+            '  ...oxfmtConfig,',
+            '})',
+            '',
+          ].join('\n'),
+        },
+        false,
+      )
+      scratch.setOrigin('git@github.com:acme/tool.git')
+      // oxfmt and the preset installed, as `oxc-config setup` installs them: this repository's own.
+      mkdirSync(join(scratch.root, 'node_modules/.bin'), { recursive: true })
+      mkdirSync(join(scratch.root, 'node_modules/@thyi'), { recursive: true })
+      symlinkSync(
+        join(OWN_ROOT, 'node_modules/.bin/oxfmt'),
+        join(scratch.root, 'node_modules/.bin/oxfmt'),
+      )
+      symlinkSync(join(OWN_ROOT, 'node_modules/oxfmt'), join(scratch.root, 'node_modules/oxfmt'))
+      symlinkSync(
+        join(OWN_ROOT, 'node_modules/@thyi/oxc-config'),
+        join(scratch.root, 'node_modules/@thyi/oxc-config'),
+      )
+
+      setUp(scratch, { target: 'npm' })
+
+      const check = spawnSync(OXFMT, ['--check', '.release-it.json', 'package.json'], {
+        cwd: scratch.root,
+        encoding: 'utf8',
+      })
+      expect({ status: check.status, stdout: check.stdout }).toMatchObject({ status: 0 })
+      // oxfmt has no parser for .nvmrc: the setup's own text stays.
+      expect(scratch.project.readText('.nvmrc')).toBe(`${VERSIONS.nodeVersion}\n`)
+      expect(setUp(scratch, { target: 'npm' })).toMatchObject({ written: [] })
     })
   })
 

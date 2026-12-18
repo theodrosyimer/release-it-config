@@ -17,6 +17,7 @@ import {
   RELEASE_WORKFLOW_PATH,
 } from '#/release/contracts/project-layout'
 import type { ReleaseTarget } from '#/release/contracts/release-targets'
+import type { FormatterPort } from '#/release/domain/formatter.port'
 import { type NpmOutcome, NpmPublisher } from '#/release/domain/npm-publisher'
 import type { NpmRegistryPort } from '#/release/domain/npm-registry.port'
 import {
@@ -133,6 +134,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
   readonly project: ProjectPort
   readonly repository: RepositoryPort
   readonly workspace: WorkspacePort
+  readonly formatter: FormatterPort
   readonly npmPublisher: NpmPublisher
 
   constructor(
@@ -140,10 +142,12 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     repository: RepositoryPort,
     npmRegistry: NpmRegistryPort,
     workspace: WorkspacePort,
+    formatter: FormatterPort,
   ) {
     this.project = project
     this.repository = repository
     this.workspace = workspace
+    this.formatter = formatter
     this.npmPublisher = new NpmPublisher(repository, npmRegistry)
   }
 
@@ -262,7 +266,9 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
         ? undefined
         : this.npmPublisher.signInAndPublish(npmPlan, hasScript(packageJson, 'build'), isMonorepo)
 
-    const written = [...files].flatMap(([path, text]) => {
+    const written = [...files].flatMap(([path, printed]) => {
+      const text = this.formatter.format(path, printed)
+
       if (this.project.readText(path) === text) return []
       this.project.writeText(path, text)
 

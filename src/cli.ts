@@ -13,6 +13,7 @@ import { z } from 'zod'
 import { COMMAND_LINE } from '#/release/contracts/command-line'
 import { RELEASE_TARGET_NAMES, type ReleaseTarget } from '#/release/contracts/release-targets'
 import type { ReleaseVersions } from '#/release/domain/package-json'
+import { OxfmtFormatter } from '#/release/infrastructure/formatter/oxfmt-formatter'
 import { GitCliRepository } from '#/release/infrastructure/git/git-cli-repository'
 import { PnpmNpmRegistry } from '#/release/infrastructure/npm/pnpm-npm-registry'
 import { PnpmWorkspace } from '#/release/infrastructure/pnpm/pnpm-workspace'
@@ -169,6 +170,7 @@ const run = (): Outcome => {
     new GitCliRepository(root),
     new PnpmNpmRegistry(root),
     new PnpmWorkspace(root),
+    new OxfmtFormatter(root),
   ).execute({
     target: words.target,
     after: words.after,
