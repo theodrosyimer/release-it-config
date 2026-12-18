@@ -28,7 +28,7 @@ a first publish to npm by hand). What a project can do with it is its contract r
 
 - **Its blueprint is `src/release/prd.json`**, in the prd skill's format, built as
   `renovate-config`'s and `@thyi/contract`'s are: a behavior change starts there, then its scenario
-  test; validate with `sh ~/.claude/skills/dev__prd/scripts/validate.sh src/release/prd.json`.
+  test; validate with `node ~/.claude/skills/dev__prd/bin/prd.ts validate src/release/prd.json`.
 - **Each scenario runs as a test**, named
   `describe('<slice id>') > describe('Scenario: <scenario>')`, its Given written as files in a
   scratch project (`scratch-project.fixture.ts`) with real git, its When run through the handler
