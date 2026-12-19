@@ -107,6 +107,10 @@ its files are the owner's, kept as they were moved.
   required to add release-it to a project"): the release runs only after the project's CI
   workflow passes on `main`. Until `plan.md`'s step 4 is built, the setup refuses a project with
   none, saying so; with it, the setup writes one from `templates/npm-registry/pnpm11+-oxc/main.yml`.
+- **A project's test scripts are `@thyi/test-config`'s** (owner, 2026-12-19): the CI workflow
+  this setup writes runs the script names test-config's contract lists for a library, read from
+  that exported list. This setup never runs test-config's setup: a missing script is a refusal
+  naming the fix, `pnpm dlx @thyi/test-config setup`.
 - **The owner's projects use trunk-based development, with no pull requests** (owner,
   2026-12-10: "i dont use pr for my projects", "i use trunk-based development"): the release
   workflow pushes its release commit and tag to `main` with its own token, which no branch
