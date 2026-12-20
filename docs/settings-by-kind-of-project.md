@@ -181,6 +181,7 @@ holds, which it refuses.
 | GitHub release                             | every project                            | release-it's `github` plugin, with the workflow's `GITHUB_TOKEN`                          |
 | npm's public registry                      | oxc-config, eslint-config, webcapt       | the release workflow's `pnpm publish`, through OIDC trusted publishing                    |
 | VS Code Marketplace                        | claude-code-schemas, one-dark-pro-custom | `vsce publish -p "$VSCE_PAT"`, a hook of release-it                                       |
+| GitHub Packages, the owner's private tools | `@theodrosyimer/contract`, the pilot     | the release workflow's `pnpm publish` with its own `GITHUB_TOKEN` (`packages: write`)     |
 | The owner's registry, Verdaccio on the Mac | none yet (`verdaccio-setup`'s step 1)    | not GitHub's runners: they cannot reach the Mac (`verdaccio-setup/plan.md`, "The design") |
 
 npm's trusted publishing ties a package to one workflow file: the publisher configured on
@@ -194,7 +195,9 @@ part of what the setup promises.
 trusted publishing trades for a publish, and provenance signs with. A GitHub release needs
 `contents: write` only (it creates the tag, the commit and the release with `GITHUB_TOKEN`); the
 VS Code Marketplace publishes with `VSCE_PAT`, and claude-code-schemas' and one-dark-pro-custom's
-workflows grant `contents: write` alone; Verdaccio takes a publisher's token. renovate-setup
+workflows grant `contents: write` alone; GitHub Packages takes the workflow's `GITHUB_TOKEN`
+with `packages: write`, for a package scoped to the repository's owner; Verdaccio takes a
+publisher's token. renovate-setup
 granted `contents: write` alone while it published nothing, and `id-token: write` came with its
 first npm publish (`af6446f`, `git log -S'id-token: write'`).
 

@@ -6,6 +6,7 @@ with it:
 ```sh
 pnpm dlx @thyi/release-it-config setup                 # the GitHub release alone, or the VS Code Marketplace
 pnpm dlx @thyi/release-it-config setup --target npm    # opts the project in to publishing to npm
+pnpm dlx @thyi/release-it-config setup --target github-packages  # publishes a private tool to GitHub Packages
 ```
 
 A project that publishes to npm publishes its first release by hand, from a terminal at the
@@ -19,7 +20,8 @@ to run it, step by step:
 Run at a project's root, the setup writes `.release-it.json` extending the shared configuration, the
 release workflow from the owner's template, and release-it's scripts and development
 dependencies. A release is cut only when a commit gives a consumer something new (`feat`, `fix`,
-`perf`, `revert`, or a breaking change). Publishing to npm happens only for a project that opts in.
+`perf`, `revert`, or a breaking change). Publishing happens only for a project that opts in, named with `--target` on every run: a run
+with none refuses a project that publishes.
 In a monorepo (`pnpm-workspace.yaml`) opted in to npm, every workspace package that is not private
 publishes, at one version, the root's; a monorepo whose packages are all private makes one GitHub
 release. A CI workflow is required: the release runs only after it passes on `main`.
