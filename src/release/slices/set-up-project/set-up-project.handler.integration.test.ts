@@ -292,11 +292,19 @@ describe(SLICE, () => {
   })
 
   describe('Scenario: A project set up for npm before', () => {
-    it('keeps publishing to npm when run again with no --target', () => {
+    it('refuses, writing nothing, and names --target npm and --target github-release WHEN run again with no --target', () => {
       const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
       setUp(scratch, { target: 'npm' })
+      const before = readJson(scratch, 'package.json')
 
-      expect(setUp(scratch)).toMatchObject({ _tag: 'SetUp', target: 'npm', written: [] })
+      expect(setUp(scratch)).toMatchObject({
+        _tag: 'Refused',
+        error: {
+          _tag: 'TargetMissingError',
+          message: expect.stringMatching(/--target npm.*--target github-release/u),
+        },
+      })
+      expect(readJson(scratch, 'package.json')).toStrictEqual(before)
     })
   })
 
@@ -547,13 +555,13 @@ describe(SLICE, () => {
   })
 
   describe('Scenario: An npm package already published from its release workflow', () => {
-    it('does nothing on npm when run again', () => {
+    it('does nothing on npm when run again with --target npm', () => {
       const scratch = createReleasedPackage()
       setUp(scratch, { target: 'npm' })
       const npmRegistry = new NpmRegistryFake()
       npmRegistry.isPublishedToReturn = true
 
-      const answer = setUp(scratch, { interactive: true }, npmRegistry)
+      const answer = setUp(scratch, { target: 'npm', interactive: true }, npmRegistry)
 
       expect(answer).toMatchObject({ npm: { _tag: 'AlreadyOptedIn' } })
       expect(npmRegistry.calls).toEqual(['isPublished @acme/tool'])
@@ -826,11 +834,11 @@ describe(SLICE, () => {
   })
 
   describe('Scenario: A monorepo set up for npm before', () => {
-    it('keeps publishing its packages when run again with no --target', () => {
+    it('keeps publishing its packages when run again with --target npm', () => {
       const scratch = createScratch(createMonorepoFilesFixture())
       setUp(scratch, { target: 'npm' })
 
-      expect(setUp(scratch)).toMatchObject({
+      expect(setUp(scratch, { target: 'npm' })).toMatchObject({
         target: 'npm',
         monorepoPackages: ['@acme/core', '@acme/hours'],
         written: [],

@@ -199,7 +199,7 @@
             {
               "scenario": "An npm package already published from its release workflow",
               "given": ["A project the setup already set up with --target npm, which npm holds"],
-              "when": "The owner runs release-it-config setup from a terminal at the project's root",
+              "when": "The owner runs release-it-config setup --target npm from a terminal at the project's root",
               "then": { "entity": "nothing done on npm" }
             },
             {
@@ -320,7 +320,7 @@
               "given": [
                 "A pnpm monorepo: a private root at 1.2.0, the public packages @acme/core and @acme/hours, the private app @acme/web, set up with --target npm"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config setup --target npm at the project's root",
               "then": { "entity": "the target stays npm, the same two packages, nothing written" }
             },
             {

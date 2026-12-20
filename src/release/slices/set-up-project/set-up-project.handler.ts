@@ -65,6 +65,7 @@ import {
   OtherReleaseConfigurationError,
   type SetUpProjectError,
   SeveralCiWorkflowsError,
+  TargetMissingError,
   UnknownCiWorkflowError,
   VerdaccioTargetError,
   VersionBehindTagError,
@@ -294,15 +295,19 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
   }
 
   /**
-   * The target `--target` names; else npm when the project's release workflow already publishes
-   * there (the opt-in a first run made); else what package.json tells, which is never npm.
+   * The target `--target` names; else what package.json tells, which never publishes: a project
+   * whose release workflow publishes today is refused until --target names what to do.
    */
   resolveTarget(
     packageJson: PackageJson,
     named: ReleaseTarget | undefined,
     workflows: Array<ProjectWorkflow>,
   ): ReleaseTarget | Refusal {
-    const target = named ?? (isPublishingToNpm(workflows) ? 'npm' : readTarget(packageJson))
+    // Publishing is named on every run: one with no --target never stops it unseen (owner,
+    // 2026-12-21)
+    if (named === undefined && isPublishingToNpm(workflows))
+      return refuse(new TargetMissingError('npm'))
+    const target = named ?? readTarget(packageJson)
 
     if (target === 'verdaccio') return refuse(new VerdaccioTargetError())
 

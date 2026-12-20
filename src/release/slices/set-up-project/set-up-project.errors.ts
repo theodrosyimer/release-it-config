@@ -24,6 +24,15 @@ export class OtherRegistryError {
   }
 }
 
+export class TargetMissingError {
+  readonly _tag = 'TargetMissingError'
+  readonly message: string
+
+  constructor(publishing: string) {
+    this.message = `the project publishes to ${publishing} today, and a run with no --target makes the GitHub release alone, which would stop it: run the setup again with --target ${publishing} to keep publishing, or --target github-release to stop`
+  }
+}
+
 export class NoPackageNameError {
   readonly _tag = 'NoPackageNameError'
   readonly message =
@@ -95,6 +104,7 @@ export type SetUpProjectError =
   | NoPackageJsonError
   | OtherReleaseConfigurationError
   | OtherRegistryError
+  | TargetMissingError
   | NoPackageNameError
   | OtherPackageManagerError
   | VerdaccioTargetError
