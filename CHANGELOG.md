@@ -1,5 +1,27 @@
 # Changelog
 
+## [3.0.0](https://github.com/theodrosyimer/release-it-config/compare/2.0.1...3.0.0) (2026-12-20)
+
+### ⚠ BREAKING CHANGES
+
+* a re-run of a project that publishes to npm needs
+  --target npm, where it kept publishing without it.
+
+### ✨ Features
+
+* a monorepo publishes to GitHub Packages ([f7df61c](https://github.com/theodrosyimer/release-it-config/commit/f7df61ca6fe90e3a1de4c5f03bab2d24086787ec))
+* guard the GitHub Packages target ([5111d9a](https://github.com/theodrosyimer/release-it-config/commit/5111d9aa0000a9c46f922768aad6a63d82dbd93a))
+* publish to GitHub Packages ([3c91172](https://github.com/theodrosyimer/release-it-config/commit/3c91172ea165623fead1393b9f98142f2a06e64c))
+* publishing is named on every run ([f9dc817](https://github.com/theodrosyimer/release-it-config/commit/f9dc8178fa8898d67cc4b965fe26e3718860ec6e))
+
+### 📚 Documentation
+
+* publishing is named on every run ([ff91048](https://github.com/theodrosyimer/release-it-config/commit/ff9104827c346c5ea0985a04d7122e506ecc65e9))
+* **release:** specify the GitHub Packages target ([5ad5605](https://github.com/theodrosyimer/release-it-config/commit/5ad5605c866d72ce593638dd62e1718c0dd0efbe))
+* the GitHub Packages target is done ([a9d90fa](https://github.com/theodrosyimer/release-it-config/commit/a9d90fa4c9ffa02fb8c9f3f3b8bfb40de3825c2d))
+* the test scripts are test-config's ([a7c50e9](https://github.com/theodrosyimer/release-it-config/commit/a7c50e99951acf3a7950131656d4673a2c2c3dd4))
+* validate with prd spec validate ([7ed0b6b](https://github.com/theodrosyimer/release-it-config/commit/7ed0b6b9505c089721dfb15d192452b3dc389835))
+
 ## [2.0.1](https://github.com/theodrosyimer/release-it-config/compare/2.0.0...2.0.1) (2026-12-18)
 
 ### 🐛 Bug Fixes
