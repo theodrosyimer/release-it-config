@@ -81,11 +81,17 @@ its files are the owner's, kept as they were moved.
   template").
 - **This repository is public and publishes `@thyi/release-it-config` to npm** (owner,
   2026-12-10): every project's CI installs it from there.
-- **Publishing to npm is opt-in, per project** (owner, 2026-12-10: "we must make opt-in the fact
-  to publish to npm for each project that use the cli so there is no surprise"): only
-  `--target npm` makes a project publish there, a later run keeps it, and
-  `--target github-release` stops it; the contract reference says so (owner: "and document in
-  the contract documentation").
+- **Publishing is opt-in, per project, named on every run** (owner, 2026-12-10: "we must make
+  opt-in the fact to publish to npm for each project that use the cli so there is no surprise";
+  2026-12-21, replacing "a later run keeps it"): only `--target npm` or `--target github-packages`
+  makes a project publish; with no `--target` the setup makes the GitHub release alone, and a
+  project that publishes today is refused, writing nothing, until `--target` names what to do:
+  its publishing target to keep it, `--target github-release` to stop it; the contract reference
+  says so (owner: "and document in the contract documentation").
+- **GitHub Packages publishes the owner's private tools** (owner, 2026-12-20): `--target
+  github-packages` publishes to `npm.pkg.github.com` with the release workflow's own
+  `GITHUB_TOKEN` (`packages: write`), a package scoped to its repository's owner
+  (`@theodrosyimer/...`), with no first publish by hand.
 - **Every project that publishes to npm can publish by hand with `pnpm release:first-publish`**
   (owner, 2026-12-10: "make the script setup add the release script in package.json so that i
   can publish manually ... so that every project has it"): the setup writes it, running
