@@ -16,7 +16,10 @@ import {
   RELEASE_CONFIGURATION_PATH,
   RELEASE_WORKFLOW_PATH,
 } from '#/release/contracts/project-layout'
-import type { ReleaseTarget } from '#/release/contracts/release-targets'
+import {
+  GITHUB_PACKAGES_REGISTRY_URL,
+  type ReleaseTarget,
+} from '#/release/contracts/release-targets'
 import type { FormatterPort } from '#/release/domain/formatter.port'
 import { type NpmOutcome, NpmPublisher } from '#/release/domain/npm-publisher'
 import type { NpmRegistryPort } from '#/release/domain/npm-registry.port'
@@ -57,12 +60,14 @@ import {
 import {
   MissingPackageScriptError,
   NoCiWorkflowError,
+  NoGithubRepositoryError,
   NoPackageJsonError,
   NoPackageNameError,
   NothingToPublishError,
   OtherPackageManagerError,
   OtherRegistryError,
   OtherReleaseConfigurationError,
+  PackageScopeError,
   type SetUpProjectError,
   SeveralCiWorkflowsError,
   TargetMissingError,
@@ -122,12 +127,24 @@ const isRefusal = <Value extends string>(value: Value | Refusal): value is Refus
  * Whether the project's release workflow publishes to npm, `pnpm publish` or, in a monorepo,
  * `pnpm -r publish`: the opt-in a first run with `--target npm` made.
  */
-const isPublishingToNpm = (workflows: Array<ProjectWorkflow>): boolean =>
-  workflows.some(
+// Where the project's release workflow publishes today: GitHub Packages when it names its
+// registry, npm otherwise; nowhere when it runs no publish
+const findPublishingTarget = (
+  workflows: Array<ProjectWorkflow>,
+): 'npm' | 'github-packages' | undefined => {
+  const release = workflows.find(
     (workflow) =>
       workflow.path === RELEASE_WORKFLOW_PATH &&
       /^\s*run:\s*pnpm (?:-r )?publish\b/m.test(workflow.text),
   )
+
+  if (release === undefined) return undefined
+
+  return release.text.includes(GITHUB_PACKAGES_REGISTRY_URL) ? 'github-packages' : 'npm'
+}
+
+const isPublishingToNpm = (workflows: Array<ProjectWorkflow>): boolean =>
+  findPublishingTarget(workflows) === 'npm'
 
 const RELEASE_VERSION_PATTERN = /^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/
 
@@ -307,9 +324,23 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
   ): ReleaseTarget | Refusal {
     // Publishing is named on every run: one with no --target never stops it unseen (owner,
     // 2026-12-21)
-    if (named === undefined && isPublishingToNpm(workflows))
-      return refuse(new TargetMissingError('npm'))
+    const publishing = findPublishingTarget(workflows)
+
+    if (named === undefined && publishing !== undefined)
+      return refuse(new TargetMissingError(publishing))
     const target = named ?? readTarget(packageJson)
+
+    if (target === 'github-packages') {
+      const repository = this.repository.findGitHubRepository()
+
+      if (repository === undefined) return refuse(new NoGithubRepositoryError())
+      const owner = repository.substring(0, repository.indexOf('/'))
+      const name = packageJson.name ?? ''
+      const unscoped = name.substring(name.indexOf('/') + 1)
+
+      if (!name.startsWith(`@${owner}/`))
+        return refuse(new PackageScopeError(name, `@${owner}/${unscoped}`))
+    }
 
     if (target === 'verdaccio') return refuse(new VerdaccioTargetError())
 

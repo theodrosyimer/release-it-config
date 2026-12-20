@@ -33,6 +33,21 @@ export class TargetMissingError {
   }
 }
 
+export class PackageScopeError {
+  readonly _tag = 'PackageScopeError'
+  readonly message: string
+
+  constructor(name: string, scopedName: string) {
+    this.message = `GitHub Packages names a package after the account that owns its repository, and ${name} is not scoped to it: rename it ${scopedName}, then run the setup again`
+  }
+}
+
+export class NoGithubRepositoryError {
+  readonly _tag = 'NoGithubRepositoryError'
+  readonly message =
+    "GitHub Packages publishes from a GitHub repository, and the project's origin is none: set origin to its repository on github.com, then run the setup again"
+}
+
 export class NoPackageNameError {
   readonly _tag = 'NoPackageNameError'
   readonly message =
@@ -105,6 +120,8 @@ export type SetUpProjectError =
   | OtherReleaseConfigurationError
   | OtherRegistryError
   | TargetMissingError
+  | PackageScopeError
+  | NoGithubRepositoryError
   | NoPackageNameError
   | OtherPackageManagerError
   | VerdaccioTargetError

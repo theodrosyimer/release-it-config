@@ -1418,4 +1418,72 @@ describe(SLICE, () => {
       })
     })
   })
+
+  describe("Scenario: A package not scoped to its repository's owner", () => {
+    it("refuses, writing nothing, naming the name scoped to the repository's owner", () => {
+      const scratch = createReleasedPackage({ name: '@thyi/tool' })
+      scratch.project.writeText('.github/workflows/main.yml', NPM_CI)
+
+      expect(setUp(scratch, { target: 'github-packages' })).toMatchObject({
+        _tag: 'Refused',
+        error: { _tag: 'PackageScopeError', message: expect.stringContaining('@acme/tool') },
+      })
+      expect(scratch.project.readText('.release-it.json')).toBeUndefined()
+    })
+  })
+
+  describe('Scenario: A GitHub Packages package with no GitHub repository', () => {
+    it('refuses, writing nothing, when origin is not on GitHub', () => {
+      const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
+      scratch.tag('v1.2.0')
+      scratch.project.writeText('.github/workflows/main.yml', NPM_CI)
+
+      expect(setUp(scratch, { target: 'github-packages' })).toMatchObject({
+        _tag: 'Refused',
+        error: { _tag: 'NoGithubRepositoryError' },
+      })
+      expect(scratch.project.readText('.release-it.json')).toBeUndefined()
+    })
+  })
+
+  describe('Scenario: A project that publishes, set up again with no --target', () => {
+    it('refuses, writing nothing, naming --target github-packages and --target github-release', () => {
+      const scratch = createReleasedPackage()
+      scratch.project.writeText('.github/workflows/main.yml', NPM_CI)
+      setUp(scratch, { target: 'github-packages' })
+
+      expect(setUp(scratch)).toMatchObject({
+        _tag: 'Refused',
+        error: {
+          _tag: 'TargetMissingError',
+          message: expect.stringMatching(/--target github-packages.*--target github-release/u),
+        },
+      })
+    })
+  })
+
+  describe('Scenario: A project set up for GitHub Packages, set up again for the GitHub release', () => {
+    it("removes the publish step and publishConfig's registry, and leaves .release-it.json", () => {
+      const scratch = createReleasedPackage()
+      scratch.project.writeText('.github/workflows/main.yml', NPM_CI)
+      setUp(scratch, { target: 'github-packages' })
+      const configuration = scratch.project.readText('.release-it.json')
+
+      const answer = setUp(scratch, { target: 'github-release' })
+
+      expect({
+        answer: { _tag: answer._tag, npm: 'npm' in answer ? answer.npm : undefined },
+        publish: readWorkflow(scratch).stepNames.includes('Publish'),
+        publishConfig: z
+          .looseObject({ publishConfig: z.unknown().optional() })
+          .parse(readJson(scratch, 'package.json')).publishConfig,
+        configuration: scratch.project.readText('.release-it.json') === configuration,
+      }).toStrictEqual({
+        answer: { _tag: 'SetUp', npm: undefined },
+        publish: false,
+        publishConfig: undefined,
+        configuration: true,
+      })
+    })
+  })
 })

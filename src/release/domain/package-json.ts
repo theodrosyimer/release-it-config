@@ -189,6 +189,22 @@ const readPublishConfig = (raw: Record<string, unknown>): Record<string, unknown
     .catch({})
     .parse(raw['publishConfig'] ?? {})
 
+// publishConfig as the target needs it: GitHub Packages' registry named for that target, and
+// removed, with publishConfig when nothing else is left, when a run stops publishing there
+const getPublishConfig = (
+  raw: Record<string, unknown>,
+  publishing: 'npm' | 'github-packages' | undefined,
+): Record<string, unknown> => {
+  const { registry, ...rest } = readPublishConfig(raw)
+
+  if (publishing === 'github-packages')
+    return { publishConfig: { ...rest, registry: GITHUB_PACKAGES_REGISTRY_URL } }
+
+  if (registry !== GITHUB_PACKAGES_REGISTRY_URL) return {}
+
+  return Object.keys(rest).length > 0 ? { publishConfig: rest } : { publishConfig: undefined }
+}
+
 export const addReleaseSetup = (
   { fields, raw }: ProjectPackageJson,
   versions: ReleaseVersions,
@@ -214,9 +230,7 @@ export const addReleaseSetup = (
     ...(publishedFiles.length > 0 && { files: publishedFiles }),
     ...(publishes && gitHubRepository !== undefined && getRepositoryFields(raw, gitHubRepository)),
     // GitHub Packages is named in publishConfig: pnpm publish reads the registry there
-    ...(publishing === 'github-packages' && {
-      publishConfig: { ...readPublishConfig(raw), registry: GITHUB_PACKAGES_REGISTRY_URL },
-    }),
+    ...getPublishConfig(raw, publishing),
     ...(packageManager !== undefined && { packageManager }),
     scripts: {
       ...projectScripts,
