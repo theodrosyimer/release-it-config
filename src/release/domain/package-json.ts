@@ -248,3 +248,12 @@ export const addReleaseSetup = (
 
   return `${JSON.stringify(updated, null, 2)}\n`
 }
+
+/**
+ * A workspace package's package.json naming GitHub Packages' registry, its other fields kept: the
+ * monorepo publishes it there with `pnpm -r publish`.
+ *
+ * @param packageJson - The workspace package's package.json, as written.
+ */
+export const nameGithubPackagesRegistry = ({ raw }: ProjectPackageJson): string =>
+  `${JSON.stringify({ ...raw, ...getPublishConfig(raw, 'github-packages') }, null, 2)}\n`

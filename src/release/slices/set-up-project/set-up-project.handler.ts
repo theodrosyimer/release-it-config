@@ -30,6 +30,7 @@ import {
   findOtherRegistry,
   hasDependency,
   hasScript,
+  nameGithubPackagesRegistry,
   parsePackageJson,
   planPackageManager,
   readTarget,
@@ -211,8 +212,10 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     if (isRefusal(ciWorkflowName)) return ciWorkflowName
 
     // A monorepo publishes its workspace packages at one version, the root's (owner, 2026-12-10).
-    const monorepoPackages =
-      releaseTarget === 'npm' ? getPublishedPackageNames(this.workspace.listPackages()) : []
+    const publishes = releaseTarget === 'npm' || releaseTarget === 'github-packages'
+    const monorepoPackages = publishes
+      ? getPublishedPackageNames(this.workspace.listPackages())
+      : []
     const isMonorepo = monorepoPackages.length > 0
     const packageName = packageJson.name
 
@@ -267,6 +270,19 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
         ),
       ],
       ...(nodeVersion === undefined ? [] : [[NODE_VERSION_PATH, `${nodeVersion}\n`] as const]),
+      ...(releaseTarget === 'github-packages' && isMonorepo
+        ? this.workspace
+            .listPackages()
+            .filter(({ path, isPrivate }) => path !== '.' && !isPrivate)
+            .flatMap(({ path }): Array<[string, string]> => {
+              const manifestPath = `${path}/${PACKAGE_JSON_PATH}`
+              const text = this.project.readText(manifestPath)
+
+              return text === undefined
+                ? []
+                : [[manifestPath, nameGithubPackagesRegistry(parsePackageJson(text))]]
+            })
+        : []),
       ...this.getFormatterIgnores(packageJson),
       ...workflows
         .filter((workflow) => workflow.path !== RELEASE_WORKFLOW_PATH)
@@ -335,11 +351,17 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
 
       if (repository === undefined) return refuse(new NoGithubRepositoryError())
       const owner = repository.substring(0, repository.indexOf('/'))
-      const name = packageJson.name ?? ''
-      const unscoped = name.substring(name.indexOf('/') + 1)
+      const published = getPublishedPackageNames(this.workspace.listPackages())
+      const names = published.length > 0 ? published : [packageJson.name ?? '']
+      const unscoped = names.find((name) => !name.startsWith(`@${owner}/`))
 
-      if (!name.startsWith(`@${owner}/`))
-        return refuse(new PackageScopeError(name, `@${owner}/${unscoped}`))
+      if (unscoped !== undefined)
+        return refuse(
+          new PackageScopeError(
+            unscoped,
+            `@${owner}/${unscoped.substring(unscoped.indexOf('/') + 1)}`,
+          ),
+        )
     }
 
     if (target === 'verdaccio') return refuse(new VerdaccioTargetError())

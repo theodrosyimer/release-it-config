@@ -1486,4 +1486,38 @@ describe(SLICE, () => {
       })
     })
   })
+
+  describe('Scenario: A monorepo opted in to GitHub Packages', () => {
+    it("publishes every public workspace package to GitHub Packages at the root's one version", () => {
+      const scratch = createScratch(createMonorepoFilesFixture())
+      scratch.setOrigin('git@github.com:acme/tools.git')
+
+      const answer = setUp(scratch, { target: 'github-packages' })
+      const registryOf = (path: string) =>
+        z
+          .looseObject({ publishConfig: z.looseObject({ registry: z.string() }).optional() })
+          .parse(readJson(scratch, path)).publishConfig?.registry
+
+      expect({
+        answer: {
+          _tag: answer._tag,
+          monorepoPackages: 'monorepoPackages' in answer ? answer.monorepoPackages : undefined,
+        },
+        afterBump: z
+          .looseObject({ hooks: z.looseObject({ 'after:bump': z.unknown() }) })
+          .parse(readJson(scratch, '.release-it.json')).hooks['after:bump'],
+        publish: readWorkflow(scratch).job.steps.find((step) => step.name === 'Publish')?.run,
+        registries: [
+          'packages/core/package.json',
+          'packages/hours/package.json',
+          'apps/web/package.json',
+        ].map(registryOf),
+      }).toStrictEqual({
+        answer: { _tag: 'SetUp', monorepoPackages: ['@acme/core', '@acme/hours'] },
+        afterBump: ['pnpm -r exec npm pkg set version=${version}'],
+        publish: 'pnpm -r publish',
+        registries: ['https://npm.pkg.github.com', 'https://npm.pkg.github.com', undefined],
+      })
+    })
+  })
 })
