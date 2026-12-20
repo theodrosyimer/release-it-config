@@ -15,7 +15,7 @@
           "sliceType": "state-change",
           "complexity": "crud",
           "priority": "P0",
-          "status": "done",
+          "status": "planned",
           "actor": "owner",
           "endpoint": "n/a — a command of the CLI",
           "definitionOfDone": ["baseline"],
@@ -86,7 +86,7 @@
               "scenario": "A project set up for npm before",
               "given": ["A project the setup already set up with --target npm"],
               "when": "The owner runs release-it-config setup at the project's root",
-              "then": { "entity": "the target stays npm, and nothing is written" }
+              "then": { "error": "TargetMissingError" }
             },
             {
               "scenario": "A project set up for npm before, set up again for the GitHub release",
@@ -551,6 +551,54 @@
               "when": "Their commit types are compared",
               "then": {
                 "entity": "the same types in the same order: a type commitlint allows is one the release knows, and the reverse"
+              }
+            },
+            {
+              "scenario": "The owner sets up a GitHub Packages package",
+              "given": [
+                "A package @theodrosyimer/contract at version 0.2.0 with the tag v0.2.0, a build script, the CI workflow NPM Package CI, and its origin github.com/theodrosyimer/contract"
+              ],
+              "when": "The owner runs release-it-config setup --target github-packages at the project's root",
+              "then": {
+                "entity": "release.yml is the owner's template run after NPM Package CI, with packages: write and no id-token, publishing to https://npm.pkg.github.com with GITHUB_TOKEN; package.json gains publishConfig.registry https://npm.pkg.github.com, release and release:dry, and no release:first-publish; the answer names every file written"
+              }
+            },
+            {
+              "scenario": "A package not scoped to its repository's owner",
+              "given": [
+                "A package @thyi/contract whose origin is github.com/theodrosyimer/contract"
+              ],
+              "when": "The owner runs release-it-config setup --target github-packages at the project's root",
+              "then": { "error": "PackageScopeError" }
+            },
+            {
+              "scenario": "A GitHub Packages package with no GitHub repository",
+              "given": ["The package @theodrosyimer/contract with no origin"],
+              "when": "The owner runs release-it-config setup --target github-packages at the project's root",
+              "then": { "error": "NoGithubRepositoryError" }
+            },
+            {
+              "scenario": "A project that publishes, set up again with no --target",
+              "given": ["A project the setup already set up with --target github-packages"],
+              "when": "The owner runs release-it-config setup at the project's root",
+              "then": { "error": "TargetMissingError" }
+            },
+            {
+              "scenario": "A project set up for GitHub Packages, set up again for the GitHub release",
+              "given": ["A project the setup already set up with --target github-packages"],
+              "when": "The owner runs release-it-config setup --target github-release at the project's root",
+              "then": {
+                "entity": "release.yml rewritten with no publish step; package.json loses publishConfig.registry; .release-it.json unchanged"
+              }
+            },
+            {
+              "scenario": "A monorepo opted in to GitHub Packages",
+              "given": [
+                "A pnpm monorepo whose origin is github.com/theodrosyimer/tools: a private root at 1.2.0, the public packages @theodrosyimer/core and @theodrosyimer/hours, the private app @theodrosyimer/web"
+              ],
+              "when": "The owner runs release-it-config setup --target github-packages at the project's root",
+              "then": {
+                "entity": ".release-it.json's after:bump gives every workspace package the root's version; release.yml publishes with pnpm -r publish to https://npm.pkg.github.com; each public package's publishConfig.registry names it; the answer names @theodrosyimer/core and @theodrosyimer/hours"
               }
             }
           ]
