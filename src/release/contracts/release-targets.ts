@@ -16,6 +16,11 @@ export const RELEASE_TARGETS = {
       "The VS Code Marketplace: release-it builds the extension with the project's `package` script after the bump, attaches every `*.vsix` to the GitHub release, then publishes it with `vsce publish` and the repository secret `VSCE_PAT`.",
     readFrom: 'A package.json with `engines.vscode`.',
   },
+  'github-packages': {
+    description:
+      "GitHub Packages' npm registry, for the owner's private tools: the release workflow publishes with `pnpm publish` and its own `GITHUB_TOKEN` (`packages: write`), after release-it's GitHub release; the package is scoped to its repository's owner, and its first version needs no publish by hand.",
+    readFrom: 'Never read: publishing is named with `--target github-packages` on every run.',
+  },
   'github-release': {
     description: 'The GitHub release alone: nothing is published anywhere else.',
     readFrom: 'The default: a package.json with no `engines.vscode`.',
@@ -32,9 +37,13 @@ export type ReleaseTarget = keyof typeof RELEASE_TARGETS
 export const RELEASE_TARGET_NAMES = [
   'npm',
   'vscode-marketplace',
+  'github-packages',
   'github-release',
   'verdaccio',
 ] as const satisfies ReadonlyArray<ReleaseTarget>
 
 /** npm's public registry, as `publishConfig.registry` may name it. */
 export const NPM_REGISTRY_URL = 'https://registry.npmjs.org'
+
+/** GitHub Packages' npm registry, which `--target github-packages` publishes to. */
+export const GITHUB_PACKAGES_REGISTRY_URL = 'https://npm.pkg.github.com'

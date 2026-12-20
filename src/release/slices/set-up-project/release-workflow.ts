@@ -16,7 +16,10 @@ import {
   visit,
 } from 'yaml'
 
-import type { ReleaseTarget } from '#/release/contracts/release-targets'
+import {
+  GITHUB_PACKAGES_REGISTRY_URL,
+  type ReleaseTarget,
+} from '#/release/contracts/release-targets'
 import { usePins } from '#/release/slices/set-up-project/project-workflows'
 
 /** The owner's two release workflows (templates/npm-registry/): the second re-runs Oxc's checks first. */
@@ -118,6 +121,30 @@ const publishWorkspace = (document: Document, job: YAMLMap): void => {
   findStep(job, STEP.verifyProvenance).set('run', document.createNode(MONOREPO_PROVENANCE))
 }
 
+const GITHUB_PACKAGES_PERMISSIONS_COMMENT =
+  ' ✅ Only the permissions the release uses: its commit, its tag, its GitHub release, and the package GitHub Packages holds'
+
+// GitHub Packages: its registry, the workflow's own token, and none of npm's trusted publishing
+const publishToGithubPackages = (document: Document, job: YAMLMap, isMonorepo: boolean): void => {
+  const permissionsPair = job.items.find(
+    (pair) => isScalar(pair.key) && pair.key.value === 'permissions',
+  )
+
+  if (permissionsPair !== undefined && isScalar(permissionsPair.key))
+    permissionsPair.key.commentBefore = GITHUB_PACKAGES_PERMISSIONS_COMMENT
+  const permissions = getMap(job.get('permissions'), 'permissions')
+  permissions.delete('id-token')
+  permissions.set('packages', document.createNode('write'))
+  getMap(findStep(job, STEP.installNode).get('with'), `${STEP.installNode}'s with`).set(
+    'registry-url',
+    document.createNode(GITHUB_PACKAGES_REGISTRY_URL),
+  )
+  removeSteps(job, [STEP.upgradeNpm, STEP.verifyNpm, STEP.verifyProvenance])
+  const publish = findStep(job, STEP.publish)
+  publish.set('run', document.createNode(isMonorepo ? 'pnpm -r publish' : 'pnpm publish'))
+  publish.set('env', document.createNode({ NODE_AUTH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }))
+}
+
 const giveVsceToken = (document: Document, job: YAMLMap): void => {
   const environment = getMap(findStep(job, STEP.release).get('env'), `${STEP.release}'s env`)
   environment.set('VSCE_PAT', document.createNode('${{ secrets.VSCE_PAT }}'))
@@ -159,7 +186,8 @@ export const createReleaseWorkflow = ({
 
   if (!hasBuildScript) removeSteps(job, [STEP.build])
 
-  if (target !== 'npm') removeNpm(job)
+  if (target === 'github-packages') publishToGithubPackages(document, job, isMonorepo)
+  else if (target !== 'npm') removeNpm(job)
 
   if (target === 'npm' && isMonorepo) publishWorkspace(document, job)
 

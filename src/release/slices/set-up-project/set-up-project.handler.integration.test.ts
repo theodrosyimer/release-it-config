@@ -1373,4 +1373,49 @@ describe(SLICE, () => {
       })
     })
   })
+
+  describe('Scenario: The owner sets up a GitHub Packages package', () => {
+    it("writes a release workflow publishing to GitHub Packages with the workflow's own token, the registry in publishConfig, and no first publish by hand", () => {
+      const scratch = createReleasedPackage({ scripts: { build: 'tsc' } })
+      scratch.project.writeText('.github/workflows/main.yml', NPM_CI)
+
+      const answer = setUp(scratch, { target: 'github-packages' })
+      const { job, stepNames } = readWorkflow(scratch)
+      const installNode = job.steps.find((step) => step.name === 'Install Node.js')
+      const publish = job.steps.find((step) => step.name === 'Publish')
+      const packageJson = z
+        .looseObject({
+          publishConfig: z.unknown().optional(),
+          scripts: z.record(z.string(), z.string()),
+          repository: z.unknown().optional(),
+        })
+        .parse(readJson(scratch, 'package.json'))
+
+      expect({
+        answer: { _tag: answer._tag, target: 'target' in answer ? answer.target : undefined },
+        permissions: job.permissions,
+        registry: installNode?.with?.['registry-url'],
+        publish: { run: publish?.run, token: publish?.env?.['NODE_AUTH_TOKEN'] },
+        trustedPublishing: stepNames.filter((name) =>
+          [
+            'Upgrade to Latest NPM CLI',
+            'Verify NPM CLI for Trusted Publishing',
+            'Verify Provenance',
+          ].includes(String(name)),
+        ),
+        publishConfig: packageJson.publishConfig,
+        firstPublish: packageJson.scripts['release:first-publish'],
+        repository: packageJson.repository !== undefined,
+      }).toStrictEqual({
+        answer: { _tag: 'SetUp', target: 'github-packages' },
+        permissions: { contents: 'write', packages: 'write' },
+        registry: 'https://npm.pkg.github.com',
+        publish: { run: 'pnpm publish', token: '${{ secrets.GITHUB_TOKEN }}' },
+        trustedPublishing: [],
+        publishConfig: { registry: 'https://npm.pkg.github.com' },
+        firstPublish: undefined,
+        repository: true,
+      })
+    })
+  })
 })

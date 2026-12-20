@@ -58,6 +58,7 @@
     "byHandForTarget": {
       "npm": "Approve npm's two-factor prompts when the setup publishes or adds the trusted publisher; when it could not (no release yet, outside a terminal), run `pnpm release:first-publish` from a terminal at the release's tag. The release workflow publishes every later release (docs/npm-first-publish-and-trusted-publisher.md).",
       "vscode-marketplace": "Add the repository secret `VSCE_PAT`, a Visual Studio Marketplace token allowed to publish the extension.",
+      "github-packages": "Nothing more to publish: the release workflow publishes every release, the first included, with its own token. A repository that installs the package grants its workflow read access to it in the package's settings (Manage Actions access).",
       "github-release": "Nothing more: the release is the GitHub release.",
       "verdaccio": "Nothing: the setup refuses this target for now."
     }
@@ -70,6 +71,10 @@
     "vscode-marketplace": {
       "description": "The VS Code Marketplace: release-it builds the extension with the project's `package` script after the bump, attaches every `*.vsix` to the GitHub release, then publishes it with `vsce publish` and the repository secret `VSCE_PAT`.",
       "readFrom": "A package.json with `engines.vscode`."
+    },
+    "github-packages": {
+      "description": "GitHub Packages' npm registry, for the owner's private tools: the release workflow publishes with `pnpm publish` and its own `GITHUB_TOKEN` (`packages: write`), after release-it's GitHub release; the package is scoped to its repository's owner, and its first version needs no publish by hand.",
+      "readFrom": "Never read: publishing is named with `--target github-packages` on every run."
     },
     "github-release": {
       "description": "The GitHub release alone: nothing is published anywhere else.",
@@ -85,6 +90,7 @@
     "description": "Every project's `.release-it.json` extends the shared configuration from the installed package, so a new version of the package changes every project's release through one Renovate pull request.",
     "extendsPaths": {
       "npm": "./node_modules/@thyi/release-it-config",
+      "github-packages": "./node_modules/@thyi/release-it-config",
       "github-release": "./node_modules/@thyi/release-it-config",
       "verdaccio": "./node_modules/@thyi/release-it-config",
       "vscode-marketplace": "./node_modules/@thyi/release-it-config/targets/vscode-marketplace/"

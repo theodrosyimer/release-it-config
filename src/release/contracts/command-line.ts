@@ -84,6 +84,8 @@ export const COMMAND_LINE = {
     npm: "Approve npm's two-factor prompts when the setup publishes or adds the trusted publisher; when it could not (no release yet, outside a terminal), run `pnpm release:first-publish` from a terminal at the release's tag. The release workflow publishes every later release (docs/npm-first-publish-and-trusted-publisher.md).",
     'vscode-marketplace':
       'Add the repository secret `VSCE_PAT`, a Visual Studio Marketplace token allowed to publish the extension.',
+    'github-packages':
+      "Nothing more to publish: the release workflow publishes every release, the first included, with its own token. A repository that installs the package grants its workflow read access to it in the package's settings (Manage Actions access).",
     'github-release': 'Nothing more: the release is the GitHub release.',
     verdaccio: 'Nothing: the setup refuses this target for now.',
   },

@@ -1,11 +1,12 @@
+import { z } from 'zod'
+
+import { COMMAND_LINE } from '#/release/contracts/command-line'
 /**
  * The project's package.json at the boundary: what the setup reads from it (the release target,
  * the version, the scripts and tools it has), and the scripts and development dependencies it
  * adds. Every other field is kept as it is.
  */
-import { z } from 'zod'
-
-import { COMMAND_LINE } from '#/release/contracts/command-line'
+import { GITHUB_PACKAGES_REGISTRY_URL } from '#/release/contracts/release-targets'
 import { NPM_REGISTRY_URL, type ReleaseTarget } from '#/release/contracts/release-targets'
 import { SHARED_CONFIGURATION } from '#/release/contracts/shared-configuration'
 
@@ -181,13 +182,23 @@ const sortByKey = (record: Record<string, string>): Record<string, string> =>
   Object.fromEntries(Object.entries(record).sort(([left], [right]) => (left < right ? -1 : 1)))
 
 /** package.json with the release scripts and release-it's development dependencies, at exact versions. */
+// package.json's publishConfig as written, none when it has none
+const readPublishConfig = (raw: Record<string, unknown>): Record<string, unknown> =>
+  z
+    .record(z.string(), z.unknown())
+    .catch({})
+    .parse(raw['publishConfig'] ?? {})
+
 export const addReleaseSetup = (
   { fields, raw }: ProjectPackageJson,
   versions: ReleaseVersions,
   packageManager: string | undefined,
-  publishesToNpm: boolean,
+  // Where the package publishes: npm, GitHub Packages, or nowhere
+  publishing: 'npm' | 'github-packages' | undefined,
   gitHubRepository: string | undefined,
 ): string => {
+  const publishesToNpm = publishing === 'npm'
+  const publishes = publishing !== undefined
   const scripts = COMMAND_LINE.packageScripts
   const firstPublish = scripts['release:first-publish'].command
   // Stopping npm removes the setup's own first-publish script, never one the project wrote.
@@ -197,14 +208,15 @@ export const addReleaseSetup = (
         publishesToNpm || name !== 'release:first-publish' || command !== firstPublish,
     ),
   )
-  const publishedFiles =
-    publishesToNpm && raw['files'] === undefined ? getPublishedFiles(fields) : []
+  const publishedFiles = publishes && raw['files'] === undefined ? getPublishedFiles(fields) : []
   const updated = {
     ...raw,
     ...(publishedFiles.length > 0 && { files: publishedFiles }),
-    ...(publishesToNpm &&
-      gitHubRepository !== undefined &&
-      getRepositoryFields(raw, gitHubRepository)),
+    ...(publishes && gitHubRepository !== undefined && getRepositoryFields(raw, gitHubRepository)),
+    // GitHub Packages is named in publishConfig: pnpm publish reads the registry there
+    ...(publishing === 'github-packages' && {
+      publishConfig: { ...readPublishConfig(raw), registry: GITHUB_PACKAGES_REGISTRY_URL },
+    }),
     ...(packageManager !== undefined && { packageManager }),
     scripts: {
       ...projectScripts,

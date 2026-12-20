@@ -243,7 +243,9 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
           projectPackageJson,
           versions,
           movedTo,
-          releaseTarget === 'npm',
+          releaseTarget === 'npm' || releaseTarget === 'github-packages'
+            ? releaseTarget
+            : undefined,
           this.repository.findGitHubRepository(),
         ),
       ],

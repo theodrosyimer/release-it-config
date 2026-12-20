@@ -11,6 +11,7 @@ export const SHARED_CONFIGURATION = {
     "Every project's `.release-it.json` extends the shared configuration from the installed package, so a new version of the package changes every project's release through one Renovate pull request.",
   extendsPaths: {
     npm: './node_modules/@thyi/release-it-config',
+    'github-packages': './node_modules/@thyi/release-it-config',
     'github-release': './node_modules/@thyi/release-it-config',
     verdaccio: './node_modules/@thyi/release-it-config',
     'vscode-marketplace': './node_modules/@thyi/release-it-config/targets/vscode-marketplace/',
