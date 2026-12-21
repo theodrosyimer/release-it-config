@@ -177,8 +177,8 @@ importers:
         specifier: 12.0.2
         version: 12.0.2(conventional-commits-filter@6.0.1)(conventional-commits-parser@7.1.5)(release-it@21.1.3(@types/node@26.6.12))
       '@thyi/oxc-config':
-        specifier: 4.6.3
-        version: 4.6.3(@typescript-eslint/utils@8.75.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0))(oxfmt@0.82.0)(oxlint-tsgolint@7.0.2009)(oxlint@1.97.0(oxlint-tsgolint@7.0.2009))(tailwindcss@4.3.5)(turbo@2.11.14)(typescript@6.0.3)
+        specifier: 4.9.0
+        version: 4.9.0(@typescript-eslint/utils@8.75.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0))(oxfmt@0.82.0)(oxlint-tsgolint@7.0.2009)(oxlint@1.97.0(oxlint-tsgolint@7.0.2009))(tailwindcss@4.3.5)(turbo@2.11.14)(typescript@6.0.3)
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12
@@ -1019,8 +1019,8 @@ packages:
       typescript:
         optional: true
 
-  '@thyi/oxc-config@4.6.3':
-    resolution: {integrity: sha512-r96DSt1Fg01AvZ7QlbXhgZrRBN286aMt/7Msksirg9YWCtJ7nT3kOD1q0Xnr+9CKOwP3tEEAvXoJHzkGLmSHIg==}
+  '@thyi/oxc-config@4.9.0':
+    resolution: {integrity: sha512-0ftdKzK91+aNedY7Yfj3XVfDYxN4xV8EiPq4lVlPbMw1Y/jUwzZVPrQTvmAilPvfA14SWR0EoHqDCP+zOoNcKQ==}
     engines: {node: '>=24.14.1'}
     hasBin: true
     peerDependencies:
@@ -3312,7 +3312,7 @@ snapshots:
       - '@typescript/native'
       - supports-color
 
-  '@thyi/oxc-config@4.6.3(@typescript-eslint/utils@8.75.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0))(oxfmt@0.82.0)(oxlint-tsgolint@7.0.2009)(oxlint@1.97.0(oxlint-tsgolint@7.0.2009))(tailwindcss@4.3.5)(turbo@2.11.14)(typescript@6.0.3)':
+  '@thyi/oxc-config@4.9.0(@typescript-eslint/utils@8.75.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0))(oxfmt@0.82.0)(oxlint-tsgolint@7.0.2009)(oxlint@1.97.0(oxlint-tsgolint@7.0.2009))(tailwindcss@4.3.5)(turbo@2.11.14)(typescript@6.0.3)':
     dependencies:
       '@commitlint/config-conventional': 21.3.0
       '@oxlint/plugins': 1.97.0
