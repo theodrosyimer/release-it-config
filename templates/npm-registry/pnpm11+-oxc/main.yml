@@ -1,3 +1,19 @@
+# The owner's CI for a library or a command line released with release-it-config: the baseline
+# every one of them runs (owner, 2026-12-21). It follows the rules of the owner's CD pipeline that
+# hold for any project (deploy-platform's infra/pipeline/AGENTS.md and the CD security stage map):
+#   1. A run on main is never cancelled, so every commit on main gets its own result.
+#   2. `permissions: {}` for the workflow, each job granted only what it uses.
+#   3. Two results, from jobs that start together: the static checks and the unit tests first,
+#      the integration and end-to-end tests second. Each test runs once.
+#   4. Tests are named by kind: each step runs the script @thyi/test-config writes for that kind,
+#      and the format and lint checks are @thyi/oxc-config's scripts.
+#   5. The fitness functions, zizmor and gitleaks run in CI.
+#   6. The code is compiled once, here: the end-to-end tests run on that compiled output, and the
+#      release workflow publishes the same files, downloaded from this run.
+#   7. Each job stops at the CI budget (@thyi/test-config's BUDGETS.ci, 600 seconds), and the
+#      last job fails a run that went past it, since jobs that run one after another each stay
+#      under a job's limit while the run goes over.
+# The release workflow runs after this one passes on main.
 name: NPM Package CI
 
 on:
@@ -6,14 +22,20 @@ on:
   pull_request:
     branches: ["**"]
 
+permissions: {}
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # On main, each run is its own group, so a newer push never cancels it; other refs cancel
+  # their stale runs.
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  ci:
-    name: Package CI
+  # FIRST RESULT, with unit-tests: the checks that read the code without running it.
+  static:
+    name: Static checks
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     permissions:
       contents: read
@@ -22,7 +44,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
       - name: Install pnpm
         uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
@@ -36,32 +58,234 @@ jobs:
       - name: Install dependencies
         run: pnpm ci
 
-      # STEP 1: Format check (Fail Fast — cheapest signal first)
+      # Cheapest signal first
       - name: Check formatting
-        run: pnpm oxfmt --check
+        run: pnpm format:check
 
-      # STEP 2: Build Package
-      # Before lint on purpose FOR MONOREPOS: type-aware linting resolves
-      # workspace dependencies through their built .d.ts.
-      # Standalone package: lint does not depend on your own dist/ (types
-      # resolve from source + node_modules), so move this step back after
-      # lint to restore lint-first fail-fast — unless the package
-      # self-references its own `exports` (e.g. `my-pkg/sub` in tests)
-      # mapped to dist/, which puts you back in the build-first case.
-      # No build script at all (plain-JS package like this one): remove.
-      - name: Build package
-        run: pnpm run build
+      # oxlint's type-aware rules, which read the types from the source and node_modules
+      - name: Lint
+        run: pnpm lint:check
 
-      # STEP 3: Lint + typecheck in one pass (replaces `tsc --noEmit`)
-      - name: Lint package code
-        run: pnpm oxlint --type-aware --type-check --max-warnings=0
+      # TypeScript 7's tsc, the package's own type check
+      - name: Type check
+        run: pnpm ts:check
 
-      # STEP 4: Fast unit tests (always run)
+      - name: Fitness functions
+        run: pnpm test:architecture
+
+  # FIRST RESULT, with static: no database, no network, no process started.
+  unit-tests:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+
+      - name: Install Node.js
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version-file: ".nvmrc"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm ci
+
       - name: Unit tests
-        run: pnpm run test
-        if: github.ref != 'refs/heads/main' && github.base_ref != 'main'
+        run: pnpm test:unit
 
-      # STEP 5: Full test suite (main branch only)
-      - name: Full test suite (Unit + Integration + E2E)
-        run: pnpm run test:all
-        if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
+      # A package that depends on React
+      - name: Component tests
+        run: pnpm test:component
+
+  # The workflow files and the git history, read by tools that need no dependency installed and
+  # hold no secret.
+  security:
+    name: Security checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0 # gitleaks scans every commit
+          persist-credentials: false
+
+      # Its findings printed in the log and failing the step: GitHub's Advanced Security, which
+      # the action uses by default, is paid for a private repository
+      - name: Check the workflows (zizmor)
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          version: 1.33.1
+
+      # The program from its GitHub release, checked against the release's published SHA-256:
+      # gitleaks-action needs a licence key for an organization's repository
+      - name: Install gitleaks
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --output "$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+          echo "${GITLEAKS_SHA256}  ${archive}" | sha256sum --check --strict
+          tar --extract --gzip --file "$archive" gitleaks
+
+      - name: Scan the history for secrets (gitleaks)
+        run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --exit-code 1 .'
+
+  # The code, compiled once: the end-to-end tests run on it, and the release workflow publishes
+  # it, downloaded from this run.
+  compile:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+
+      - name: Install Node.js
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version-file: ".nvmrc"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm ci
+
+      - name: Build package
+        run: pnpm build
+
+      # Its digest is recorded with it, and every download checks the files against it
+      - name: Upload compiled output
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: compiled-output
+          path: dist
+          if-no-files-found: error
+          retention-days: 1
+
+  # SECOND RESULT: on main and on pull requests into main, the tests that start a real service or
+  # run the compiled code.
+  integration-tests:
+    name: Integration and end-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: compile
+    if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+
+      - name: Install Node.js
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version-file: ".nvmrc"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm ci
+
+      - name: Integration tests
+        run: pnpm test:integration
+
+      - name: Download compiled output
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: compiled-output
+          path: dist
+
+      - name: End-to-end tests
+        run: pnpm test:e2e
+
+  # On main and on pull requests into main, a package that mutates: every production line
+  # answers to a test (the full mutation test, at break 100).
+  mutation-tests:
+    name: Mutation tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+
+      - name: Install Node.js
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version-file: ".nvmrc"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm ci
+
+      - name: Mutation tests
+        run: pnpm test:mutation
+
+  # Last: fails a run that went past the CI budget, whatever the other jobs concluded.
+  budget:
+    name: Time budget
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [static, unit-tests, security, compile, integration-tests, mutation-tests]
+    if: always()
+
+    permissions:
+      actions: read # the run's start
+
+    steps:
+      - name: Check the run's duration
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          BUDGET_SECONDS: 600
+        run: |
+          started="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/attempts/${RUN_ATTEMPT}" --jq .run_started_at)"
+          elapsed=$(( $(date +%s) - $(date --date "$started" +%s) ))
+          echo "The run took ${elapsed} seconds, against a budget of ${BUDGET_SECONDS}."
+          if [ "$elapsed" -gt "$BUDGET_SECONDS" ]; then
+            echo "::error::The run took ${elapsed} seconds, past its budget of ${BUDGET_SECONDS}: make the slowest job faster, or raise the project's CI budget."
+            exit 1
+          fi
