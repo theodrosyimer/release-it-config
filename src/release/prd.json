@@ -29,7 +29,7 @@
             "actor-and-permission": "The npm target outside a terminal: npm's two-factor approval is the owner's alone; An npm package with no GitHub repository; The owner does not sign in to npm",
             "duplicate-command": "A project already set up",
             "concurrent-commands": "n/a — the setup runs once, by one person, in one folder",
-            "rule-combination": "A release configuration with the project's own check, A project that uses oxfmt, A package that asks for Oxc as a peer, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook, A project set up for the GitHub release, set up again for npm, An npm package with no files field, An npm package with its own files field, A project that formats with oxfmt and depends on prettier, An npm package with no repository field, An npm package with its own repository field, A project whose git hooks the setup wrote before, The release's commit types, A project formatted by its own oxfmt",
+            "rule-combination": "A release configuration with the project's own check, A release after the project's own CI workflow, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook, A project set up for the GitHub release, set up again for npm, An npm package with no files field, An npm package with its own files field, A project that formats with oxfmt and depends on prettier, An npm package with no repository field, An npm package with its own repository field, A project whose git hooks the setup wrote before, The release's commit types, A project formatted by its own oxfmt",
             "invalid-input": "An --after that names no workflow; an unknown target or option is a usage error of the command line",
             "format-at-the-boundary": "n/a in Gherkin — a package.json or a workflow its schema refuses is refused at the boundary"
           },
@@ -47,7 +47,7 @@
               ],
               "when": "The owner runs release-it-config setup --target npm at the project's root",
               "then": {
-                "entity": ".release-it.json extends ./node_modules/@thyi/release-it-config with the guard hook first; release.yml is the owner's template run after NPM Package CI, with id-token: write and its Publish step, its strings in single quotes as the owner's oxfmt prints YAML; package.json gains release, release:dry and release:first-publish and the exact devDependencies @release-it/conventional-changelog 12.0.2, @thyi/release-it-config 0.1.0 and release-it 21.1.3; the steps by hand name the trusted publisher"
+                "entity": ".release-it.json extends ./node_modules/@thyi/release-it-config with the guard hook first; release.yml is the owner's template run after NPM Package CI: permissions: {} for the workflow, a job that runs only for a successful CI run of a push to this repository's main and releases only the commit that run tested, with id-token: write, its Build Package step and its Publish step, its strings in single quotes as the owner's oxfmt prints YAML; package.json gains release, release:dry and release:first-publish and the exact devDependencies @release-it/conventional-changelog 12.0.2, @thyi/release-it-config 0.1.0 and release-it 21.1.3; the steps by hand name the trusted publisher"
               }
             },
             {
@@ -354,28 +354,22 @@
               "then": { "entity": "release.yml holds the Publish step and id-token: write" }
             },
             {
-              "scenario": "A project that uses oxfmt",
-              "given": ["An npm package with oxfmt among its devDependencies and no oxlint"],
-              "when": "The owner runs release-it-config setup at the project's root",
-              "then": {
-                "entity": "release.yml is the Oxc template with its oxfmt check and without its oxlint step"
-              }
-            },
-            {
-              "scenario": "A package that asks for Oxc as a peer",
+              "scenario": "A release after the project's own CI workflow",
               "given": [
-                "An npm package with oxfmt and oxlint among its peerDependencies, as @thyi/oxc-config has, and neither among its dependencies or devDependencies"
+                "An npm package with a build script and oxfmt and oxlint among its devDependencies, its CI workflow its own"
               ],
               "when": "The owner runs release-it-config setup at the project's root",
               "then": {
-                "entity": "release.yml is the Oxc template with its oxfmt check and its oxlint step"
+                "entity": "release.yml builds the package in a Build Package step, since its CI uploads no compiled output to download, asks no actions: read, and runs no format, lint or other check of the project: the CI run it follows checked the commit it releases"
               }
             },
             {
               "scenario": "A project with no build script",
               "given": ["An npm package whose package.json has no build script"],
               "when": "The owner runs release-it-config setup at the project's root",
-              "then": { "entity": "release.yml holds no Build Package step" }
+              "then": {
+                "entity": "release.yml holds no Build Package step and downloads no compiled output, and asks no actions: read"
+              }
             },
             {
               "scenario": "The project pins newer action digests",
@@ -560,7 +554,7 @@
               ],
               "when": "The owner runs release-it-config setup --target github-packages at the project's root",
               "then": {
-                "entity": "release.yml is the owner's template run after NPM Package CI, with packages: write and no id-token, publishing to https://npm.pkg.github.com with GITHUB_TOKEN; package.json gains publishConfig.registry https://npm.pkg.github.com, release and release:dry, and no release:first-publish; the answer names every file written"
+                "entity": "release.yml is the owner's template run after NPM Package CI, with packages: write and no id-token, publishing to https://npm.pkg.github.com with GITHUB_TOKEN, its publish marked as zizmor's ignored use-trusted-publishing, since GitHub Packages has no trusted publishing; package.json gains publishConfig.registry https://npm.pkg.github.com, release and release:dry, and no release:first-publish; the answer names every file written"
               }
             },
             {

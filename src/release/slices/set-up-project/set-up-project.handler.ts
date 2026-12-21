@@ -54,10 +54,7 @@ import {
   createReleaseConfiguration,
   getProjectChecks,
 } from '#/release/slices/set-up-project/release-configuration'
-import {
-  type ReleaseWorkflowTemplates,
-  createReleaseWorkflow,
-} from '#/release/slices/set-up-project/release-workflow'
+import { createReleaseWorkflow } from '#/release/slices/set-up-project/release-workflow'
 import {
   MissingPackageScriptError,
   NoCiWorkflowError,
@@ -82,7 +79,8 @@ export type SetUpProjectInput = {
   target?: ReleaseTarget | undefined
   /** The CI workflow `--after` names; none finds it. */
   after?: string | undefined
-  templates: ReleaseWorkflowTemplates
+  /** The owner's release workflow, as the package ships it. */
+  template: string
   versions: ReleaseVersions
   /** Whether the owner runs it from a terminal, where npm's two-factor prompt can reach them. */
   interactive?: boolean | undefined
@@ -173,7 +171,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
   execute({
     target,
     after,
-    templates,
+    template,
     versions,
     interactive = false,
   }: SetUpProjectInput): SetUpProjectAnswer {
@@ -245,16 +243,12 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
       [
         RELEASE_WORKFLOW_PATH,
         createReleaseWorkflow({
-          templates,
+          template,
           target: releaseTarget,
           ciWorkflowName,
           actionPins: getActionPins(workflows),
           hasBuildScript: hasScript(packageJson, 'build'),
           isMonorepo,
-          tools: {
-            oxfmt: hasDependency(packageJson, 'oxfmt'),
-            oxlint: hasDependency(packageJson, 'oxlint'),
-          },
         }),
       ],
       [

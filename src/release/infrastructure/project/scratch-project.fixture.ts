@@ -9,7 +9,6 @@ import { join, resolve } from 'node:path'
 
 import { stripRepositoryVariables } from '#/release/infrastructure/git/strip-repository-variables'
 import { NodeProject } from '#/release/infrastructure/project/node-project'
-import type { ReleaseWorkflowTemplates } from '#/release/slices/set-up-project/release-workflow'
 
 export type ScratchProject = {
   root: string
@@ -88,14 +87,6 @@ export const createCiWorkflowFixture = (
 
 const REPOSITORY_ROOT = resolve(import.meta.dirname, '../../../..')
 
-/** The owner's release workflow templates, as the package ships them. */
-export const createReleaseWorkflowTemplatesFixture = (): ReleaseWorkflowTemplates => ({
-  standard: readFileSync(
-    join(REPOSITORY_ROOT, 'templates/npm-registry/pnpm11+/release.yml'),
-    'utf8',
-  ),
-  oxc: readFileSync(
-    join(REPOSITORY_ROOT, 'templates/npm-registry/pnpm11+-oxc/release.yml'),
-    'utf8',
-  ),
-})
+/** The owner's release workflow template, as the package ships it. */
+export const createReleaseWorkflowTemplateFixture = (): string =>
+  readFileSync(join(REPOSITORY_ROOT, 'templates/npm-registry/pnpm11+/release.yml'), 'utf8')

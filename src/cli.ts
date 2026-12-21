@@ -19,7 +19,6 @@ import { PnpmNpmRegistry } from '#/release/infrastructure/npm/pnpm-npm-registry'
 import { PnpmWorkspace } from '#/release/infrastructure/pnpm/pnpm-workspace'
 import { NodeProject } from '#/release/infrastructure/project/node-project'
 import { PublishToNpmHandler } from '#/release/slices/publish-to-npm/publish-to-npm.handler'
-import type { ReleaseWorkflowTemplates } from '#/release/slices/set-up-project/release-workflow'
 import {
   type SetUpNpmOutcome,
   SetUpProjectHandler,
@@ -67,10 +66,7 @@ const readOwnVersions = (): ReleaseVersions => {
   }
 }
 
-const readOwnTemplates = (): ReleaseWorkflowTemplates => ({
-  standard: readOwnFile('templates/npm-registry/pnpm11+/release.yml'),
-  oxc: readOwnFile('templates/npm-registry/pnpm11+-oxc/release.yml'),
-})
+const readOwnTemplate = (): string => readOwnFile('templates/npm-registry/pnpm11+/release.yml')
 
 const targetSchema = z.enum(RELEASE_TARGET_NAMES)
 
@@ -174,7 +170,7 @@ const run = (): Outcome => {
   ).execute({
     target: words.target,
     after: words.after,
-    templates: readOwnTemplates(),
+    template: readOwnTemplate(),
     versions: readOwnVersions(),
     interactive: isInTerminal(),
   })

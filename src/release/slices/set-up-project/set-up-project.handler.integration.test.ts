@@ -20,7 +20,7 @@ import {
   createCiWorkflowFixture,
   createMonorepoFilesFixture,
   createPackageJsonFixture,
-  createReleaseWorkflowTemplatesFixture,
+  createReleaseWorkflowTemplateFixture,
   createScratchProjectFixture,
 } from '#/release/infrastructure/project/scratch-project.fixture'
 import {
@@ -98,7 +98,7 @@ const setUp = (
     npmRegistry,
     new PnpmWorkspace(scratch.root),
     new OxfmtFormatter(scratch.root),
-  ).execute({ templates: createReleaseWorkflowTemplatesFixture(), versions: VERSIONS, ...input })
+  ).execute({ template: createReleaseWorkflowTemplateFixture(), versions: VERSIONS, ...input })
 
 /** An npm package in a git repository whose origin is acme/tool on GitHub, tagged at its release. */
 const createReleasedPackage = (fields: Record<string, unknown> = {}): ScratchProject => {
@@ -121,12 +121,7 @@ const readWorkflow = (scratch: ScratchProject) => {
 const readJson = (scratch: ScratchProject, path: string): unknown =>
   JSON.parse(scratch.project.readText(path) ?? 'null')
 
-const NPM_STEPS = [
-  'Upgrade to Latest NPM CLI',
-  'Verify NPM CLI for Trusted Publishing',
-  'Publish',
-  'Verify Provenance',
-]
+const NPM_STEPS = ['Verify NPM CLI for Trusted Publishing', 'Publish', 'Verify Provenance']
 
 describe(SLICE, () => {
   describe('Scenario: The owner sets up an npm package', () => {
@@ -159,9 +154,17 @@ describe(SLICE, () => {
       expect(on).toEqual({
         workflow_run: { workflows: ['NPM Package CI'], types: ['completed'], branches: ['main'] },
       })
-      expect(job.if).toBe("github.event.workflow_run.conclusion == 'success'")
+      expect(job.if).toBe(
+        "github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository",
+      )
       expect(job.permissions).toEqual({ contents: 'write', 'id-token': 'write' })
-      expect(stepNames).toEqual(expect.arrayContaining(['Build Package', ...NPM_STEPS]))
+      expect(stepNames).toEqual(
+        expect.arrayContaining([
+          'Release only the commit CI tested',
+          'Build Package',
+          ...NPM_STEPS,
+        ]),
+      )
       expect(readJson(scratch, 'package.json')).toEqual({
         name: '@acme/tool',
         version: '1.2.0',
@@ -183,7 +186,7 @@ describe(SLICE, () => {
       ).toEqual(['name', 'version', 'packageManager', 'scripts', 'devDependencies'])
     })
 
-    it("writes the owner's template unchanged but for the CI workflow's name and its strings' single quotes", () => {
+    it("writes the owner's template unchanged but for the CI workflow's name, its strings' single quotes, and a build in place of the compiled output its CI does not upload", () => {
       const scratch = createScratch({
         'package.json': createPackageJsonFixture({ scripts: { build: 'tsc' } }),
         '.github/workflows/validate.yml': createCiWorkflowFixture('validate'),
@@ -191,12 +194,22 @@ describe(SLICE, () => {
 
       setUp(scratch, { target: 'npm' })
 
+      const template = createReleaseWorkflowTemplateFixture()
+      const download = template.substring(
+        template.indexOf('      # The files the CI run compiled'),
+        template.indexOf('      - name: Verify dependency integrity'),
+      )
       expect(scratch.project.readText('.github/workflows/release.yml')).toBe(
-        createReleaseWorkflowTemplatesFixture()
-          .standard.replace('["NPM Package CI"]', "['validate']")
+        template
+          .replace('["NPM Package CI"]', "['validate']")
           .replace(
             'registry-url: "https://registry.npmjs.org"',
             "registry-url: 'https://registry.npmjs.org'",
+          )
+          .replace('      actions: read # The compiled output, downloaded from the CI run\n', '')
+          .replace(
+            download,
+            "      - name: Build Package\n        if: steps.tested.outputs.current == 'true'\n        run: pnpm build\n\n",
           ),
       )
     })
@@ -904,43 +917,43 @@ describe(SLICE, () => {
     })
   })
 
-  describe('Scenario: A project that uses oxfmt', () => {
-    it('writes the Oxc template with its oxfmt check and without its oxlint step', () => {
-      const scratch = createScratch({
-        'package.json': createPackageJsonFixture({ devDependencies: { oxfmt: '0.64.0' } }),
-      })
-
-      setUp(scratch)
-
-      const { stepNames } = readWorkflow(scratch)
-      expect(stepNames).toContain('Check formatting (oxfmt)')
-      expect(stepNames).not.toContain('Lint and typecheck (oxlint, replaces `tsc --noEmit`)')
-    })
-  })
-
-  describe('Scenario: A package that asks for Oxc as a peer', () => {
-    it('writes the Oxc template with its oxfmt check and its oxlint step', () => {
+  describe("Scenario: A release after the project's own CI workflow", () => {
+    it('builds the package, asks no actions: read, and runs no check of the project', () => {
       const scratch = createScratch({
         'package.json': createPackageJsonFixture({
-          peerDependencies: { oxfmt: '^0.64.0', oxlint: '^1.79.0' },
+          scripts: { build: 'tsc' },
+          devDependencies: { oxfmt: '0.64.0', oxlint: '1.79.0' },
         }),
       })
 
       setUp(scratch)
 
-      const { stepNames } = readWorkflow(scratch)
-      expect(stepNames).toContain('Check formatting (oxfmt)')
-      expect(stepNames).toContain('Lint and typecheck (oxlint, replaces `tsc --noEmit`)')
+      const { job, stepNames } = readWorkflow(scratch)
+      expect(job.permissions).toEqual({ contents: 'write' })
+      expect(stepNames).toEqual([
+        'Checkout',
+        'Release only the commit CI tested',
+        'Set Git User',
+        'Install pnpm',
+        'Install Node.js',
+        'Install dependencies',
+        'Build Package',
+        'Verify dependency integrity',
+        'Release and Publish',
+      ])
     })
   })
 
   describe('Scenario: A project with no build script', () => {
-    it('writes no Build Package step', () => {
+    it('writes no Build Package step, downloads no compiled output, and asks no actions: read', () => {
       const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
 
       setUp(scratch)
 
-      expect(readWorkflow(scratch).stepNames).not.toContain('Build Package')
+      const { job, stepNames } = readWorkflow(scratch)
+      expect(stepNames).not.toContain('Build Package')
+      expect(stepNames).not.toContain('Download compiled output')
+      expect(job.permissions).toEqual({ contents: 'write' })
     })
   })
 
@@ -1416,6 +1429,9 @@ describe(SLICE, () => {
         firstPublish: undefined,
         repository: true,
       })
+      expect(scratch.project.readText('.github/workflows/release.yml')).toContain(
+        '        # zizmor: ignore[use-trusted-publishing]\n        run: pnpm publish\n',
+      )
     })
   })
 

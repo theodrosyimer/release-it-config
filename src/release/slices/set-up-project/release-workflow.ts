@@ -1,9 +1,9 @@
 /**
  * The project's release workflow: the owner's template, never one written anew (AGENTS.md). The
  * setup changes only what the project makes it change: the CI workflow it runs after, the action
- * digests the project already pins, the steps of a
- * tool the project does not have, and, for a target other than npm, every npm step and the
- * `id-token: write` permission only npm's trusted publishing uses.
+ * digests the project already pins, a build in place of the compiled output a CI workflow of the
+ * project's own does not upload (none without a build script), and, for a target other than npm,
+ * every npm step and the `id-token: write` permission only npm's trusted publishing uses.
  */
 import {
   type Document,
@@ -22,11 +22,9 @@ import {
 } from '#/release/contracts/release-targets'
 import { usePins } from '#/release/slices/set-up-project/project-workflows'
 
-/** The owner's two release workflows (templates/npm-registry/): the second re-runs Oxc's checks first. */
-export type ReleaseWorkflowTemplates = { standard: string; oxc: string }
-
 export type ReleaseWorkflowOptions = {
-  templates: ReleaseWorkflowTemplates
+  /** The owner's release workflow, templates/npm-registry/pnpm11+/release.yml. */
+  template: string
   target: ReleaseTarget
   /** The CI workflow the release runs after. */
   ciWorkflowName: string
@@ -34,7 +32,6 @@ export type ReleaseWorkflowOptions = {
   hasBuildScript: boolean
   /** A monorepo publishes every workspace package that is not private, at one version. */
   isMonorepo: boolean
-  tools: { oxfmt: boolean; oxlint: boolean }
 }
 
 /** The publish of a monorepo: every workspace package that is not private, the root left out. */
@@ -47,11 +44,8 @@ const JOB = 'release-and-publish'
 
 const STEP = {
   installNode: 'Install Node.js',
-  upgradeNpm: 'Upgrade to Latest NPM CLI',
   verifyNpm: 'Verify NPM CLI for Trusted Publishing',
-  build: 'Build Package',
-  oxfmt: 'Check formatting (oxfmt)',
-  oxlint: 'Lint and typecheck (oxlint, replaces `tsc --noEmit`)',
+  download: 'Download compiled output',
   release: 'Release and Publish',
   publish: 'Publish',
   verifyProvenance: 'Verify Provenance',
@@ -113,7 +107,31 @@ const removeNpm = (job: YAMLMap): void => {
   getMap(findStep(job, STEP.installNode).get('with'), `${STEP.installNode}'s with`).delete(
     'registry-url',
   )
-  removeSteps(job, [STEP.upgradeNpm, STEP.verifyNpm, STEP.publish, STEP.verifyProvenance])
+  removeSteps(job, [STEP.verifyNpm, STEP.publish, STEP.verifyProvenance])
+}
+
+/** The step that builds the package, in the place of the compiled output's download. */
+const BUILD_STEP = {
+  name: 'Build Package',
+  if: "steps.tested.outputs.current == 'true'",
+  run: 'pnpm build',
+}
+
+/**
+ * No compiled output to download: the project's own CI workflow uploads none, so the release
+ * builds the package (when it has a build script), and needs no `actions: read`.
+ */
+const buildInPlace = (document: Document, job: YAMLMap, hasBuildScript: boolean): void => {
+  getMap(job.get('permissions'), 'permissions').delete('actions')
+  const steps = getSteps(job)
+  const download = steps.items.findIndex(
+    (step) => isMap(step) && step.get('name') === STEP.download,
+  )
+
+  if (download === -1) throw new Error(`the release workflow template has no step ${STEP.download}`)
+  const build = document.createNode(BUILD_STEP)
+  build.spaceBefore = true
+  steps.items.splice(download, 1, ...(hasBuildScript ? [build] : []))
 }
 
 const publishWorkspace = (document: Document, job: YAMLMap): void => {
@@ -139,10 +157,16 @@ const publishToGithubPackages = (document: Document, job: YAMLMap, isMonorepo: b
     'registry-url',
     document.createNode(GITHUB_PACKAGES_REGISTRY_URL),
   )
-  removeSteps(job, [STEP.upgradeNpm, STEP.verifyNpm, STEP.verifyProvenance])
+  removeSteps(job, [STEP.verifyNpm, STEP.verifyProvenance])
   const publish = findStep(job, STEP.publish)
   publish.set('run', document.createNode(isMonorepo ? 'pnpm -r publish' : 'pnpm publish'))
   publish.set('env', document.createNode({ NODE_AUTH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }))
+  // GitHub Packages has no trusted publishing: the workflow's own token is its only way in, so
+  // zizmor's advice to use trusted publishing has nothing to apply to here
+  const run = publish.items.find((pair) => isScalar(pair.key) && pair.key.value === 'run')
+
+  if (run !== undefined && isScalar(run.key))
+    run.key.commentBefore = ' zizmor: ignore[use-trusted-publishing]'
 }
 
 const giveVsceToken = (document: Document, job: YAMLMap): void => {
@@ -166,25 +190,18 @@ const useSingleQuotes = (document: Document): void => {
 }
 
 export const createReleaseWorkflow = ({
-  templates,
+  template,
   target,
   ciWorkflowName,
   actionPins,
   hasBuildScript,
   isMonorepo,
-  tools,
 }: ReleaseWorkflowOptions): string => {
-  const usesOxc = tools.oxfmt || tools.oxlint
-  const document = parseDocument(usePins(usesOxc ? templates.oxc : templates.standard, actionPins))
+  const document = parseDocument(usePins(template, actionPins))
   const job = getJob(document)
 
   chainAfter(document, ciWorkflowName)
-
-  if (usesOxc && !tools.oxfmt) removeSteps(job, [STEP.oxfmt])
-
-  if (usesOxc && !tools.oxlint) removeSteps(job, [STEP.oxlint])
-
-  if (!hasBuildScript) removeSteps(job, [STEP.build])
+  buildInPlace(document, job, hasBuildScript)
 
   if (target === 'github-packages') publishToGithubPackages(document, job, isMonorepo)
   else if (target !== 'npm') removeNpm(job)
