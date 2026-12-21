@@ -1,6 +1,6 @@
-# The owner's CI for a library or a command line released with release-it-config: the baseline
-# every one of them runs (owner, 2026-12-21). It follows the rules of the owner's CD pipeline that
-# hold for any project (deploy-platform's infra/pipeline/AGENTS.md and the CD security stage map):
+# CI for every library and command line I release with release-it-config, the same in each. It
+# follows the rules of my CD pipeline that hold for any project (deploy-platform's
+# infra/pipeline/AGENTS.md and the CD security stage map):
 #   1. A run on main is never cancelled, so every commit on main gets its own result.
 #   2. `permissions: {}` for the workflow, each job granted only what it uses.
 #   3. Two results, from jobs that start together: the static checks and the unit tests first,
