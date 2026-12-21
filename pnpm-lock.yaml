@@ -179,6 +179,9 @@ importers:
       '@thyi/oxc-config':
         specifier: 4.9.0
         version: 4.9.0(@typescript-eslint/utils@8.75.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0))(oxfmt@0.82.0)(oxlint-tsgolint@7.0.2009)(oxlint@1.97.0(oxlint-tsgolint@7.0.2009))(tailwindcss@4.3.5)(turbo@2.11.14)(typescript@6.0.3)
+      '@thyi/test-config':
+        specifier: 0.2.0
+        version: 0.2.0(@fast-check/poisoning@0.3.2)(fast-check@4.11.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)))
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12
@@ -342,6 +345,9 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+
+  '@fast-check/poisoning@0.3.2':
+    resolution: {integrity: sha512-rrJdznBzA/eoRFbcFRlj9YvR4QOFDpRpJHLhrMJK6BAT6msgrHeqWPHEIq82dS/g0UyE7Suf+rqCfDl+7vAGZw==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -1019,6 +1025,10 @@ packages:
       typescript:
         optional: true
 
+  '@thyi/affected-files@0.3.0':
+    resolution: {integrity: sha512-Sg9ygmFx04KyEK2gQnzBxiZxFNo8iYpe1gsxEFvM/c38D601BtadctuceKmY+f+9TX8XOguAZKftCXMtMICMDA==}
+    engines: {node: '>=24.14.1'}
+
   '@thyi/oxc-config@4.9.0':
     resolution: {integrity: sha512-0ftdKzK91+aNedY7Yfj3XVfDYxN4xV8EiPq4lVlPbMw1Y/jUwzZVPrQTvmAilPvfA14SWR0EoHqDCP+zOoNcKQ==}
     engines: {node: '>=24.14.1'}
@@ -1037,6 +1047,22 @@ packages:
       tailwindcss:
         optional: true
       typescript:
+        optional: true
+
+  '@thyi/test-config@0.2.0':
+    resolution: {integrity: sha512-PYk296voIGKvvCzZSTPbhL1Gz1UxYNgjp0j637HVGTPRIGrfLzfoSPvLEHU5RxDxcMrC7TCtSaXGUtA1RH7vRw==}
+    engines: {node: '>=24.14.1'}
+    hasBin: true
+    peerDependencies:
+      '@fast-check/poisoning': ^0.3.1
+      '@vitest/browser-playwright': ^5.1.2
+      fast-check: ^4.9.0
+      vitest: ^5.1.2
+      vitest-native: ^0.16.1
+    peerDependenciesMeta:
+      '@vitest/browser-playwright':
+        optional: true
+      vitest-native:
         optional: true
 
   '@turbo/darwin-64@2.11.14':
@@ -1773,6 +1799,10 @@ packages:
   exsolve@1.2.0:
     resolution: {integrity: sha512-h1pQPR9XoeSMdntRNCjyTznaume4UpfXrULBnlkZ2CUM/G5eSa+pBByGldO5uR8dxbPC+OuJXsPPNf+JZ81ADg==}
 
+  fast-check@4.11.1:
+    resolution: {integrity: sha512-Kj5b8mS4aSm19XLX0jMewF+uixh57G8Uw2kE5vhjXETUuJzAQ6r3j3c3intUplKjbw4q8nq9UkBHeSHw4gw5tA==}
+    engines: {node: '>=12.17.0'}
+
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
 
@@ -2300,6 +2330,9 @@ packages:
   punycode@2.3.1:
     resolution: {integrity: sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==}
     engines: {node: '>=6'}
+
+  pure-rand@8.4.2:
+    resolution: {integrity: sha512-vvuOGgcuPJAirlHvuQw1TrOiw7ptaIXXmIbNuiNOY6lNGJJH49PQ1Kj4nd783nPdQhQdicgOjVI2yI/9BD6/Ng==}
 
   qified@0.10.1:
     resolution: {integrity: sha512-+Owyggi9IxT1ePKGafcI87ubSmxol6smwJ+RAHDQlx9+9cPwFWDiKFFCPuWhr9ignlGpZ9vDQLw67N4dcTVFEA==}
@@ -2838,6 +2871,8 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
+  '@fast-check/poisoning@0.3.2': {}
+
   '@humanfs/core@0.19.2':
     dependencies:
       '@humanfs/types': 0.15.0
@@ -3312,6 +3347,10 @@ snapshots:
       - '@typescript/native'
       - supports-color
 
+  '@thyi/affected-files@0.3.0':
+    dependencies:
+      typescript: 6.0.3
+
   '@thyi/oxc-config@4.9.0(@typescript-eslint/utils@8.75.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0))(oxfmt@0.82.0)(oxlint-tsgolint@7.0.2009)(oxlint@1.97.0(oxlint-tsgolint@7.0.2009))(tailwindcss@4.3.5)(turbo@2.11.14)(typescript@6.0.3)':
     dependencies:
       '@commitlint/config-conventional': 21.3.0
@@ -3342,6 +3381,15 @@ snapshots:
       - eslint-plugin-import
       - supports-color
       - turbo
+
+  '@thyi/test-config@0.2.0(@fast-check/poisoning@0.3.2)(fast-check@4.11.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)))':
+    dependencies:
+      '@fast-check/poisoning': 0.3.2
+      '@thyi/affected-files': 0.3.0
+      fast-check: 4.11.1
+      vitest: 5.1.2(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
+      yaml: 2.9.1
+      zod: 4.6.7
 
   '@turbo/darwin-64@2.11.14':
     optional: true
@@ -3966,6 +4014,10 @@ snapshots:
 
   exsolve@1.2.0: {}
 
+  fast-check@4.11.1:
+    dependencies:
+      pure-rand: 8.4.2
+
   fast-deep-equal@3.1.3: {}
 
   fast-json-stable-stringify@2.1.0: {}
@@ -4462,6 +4514,8 @@ snapshots:
   proxy-from-env@2.1.0: {}
 
   punycode@2.3.1: {}
+
+  pure-rand@8.4.2: {}
 
   qified@0.10.1:
     dependencies:

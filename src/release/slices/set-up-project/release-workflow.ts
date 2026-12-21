@@ -30,6 +30,8 @@ export type ReleaseWorkflowOptions = {
   ciWorkflowName: string
   actionPins: ReadonlyMap<string, string>
   hasBuildScript: boolean
+  /** The CI workflow the setup wrote uploads the compiled output, which the release downloads. */
+  downloadsCompiledOutput: boolean
   /** A monorepo publishes every workspace package that is not private, at one version. */
   isMonorepo: boolean
 }
@@ -180,7 +182,7 @@ const giveVsceToken = (document: Document, job: YAMLMap): void => {
  * quotes are double. A string holding a single quote, a backslash or a line break keeps its double
  * quotes, which oxfmt keeps too.
  */
-const useSingleQuotes = (document: Document): void => {
+export const useSingleQuotes = (document: Document): void => {
   visit(document, {
     Scalar: (_key, node) => {
       if (node.type !== Scalar.QUOTE_DOUBLE || /['\\\n]/.test(String(node.value))) return
@@ -195,13 +197,15 @@ export const createReleaseWorkflow = ({
   ciWorkflowName,
   actionPins,
   hasBuildScript,
+  downloadsCompiledOutput,
   isMonorepo,
 }: ReleaseWorkflowOptions): string => {
   const document = parseDocument(usePins(template, actionPins))
   const job = getJob(document)
 
   chainAfter(document, ciWorkflowName)
-  buildInPlace(document, job, hasBuildScript)
+
+  if (!downloadsCompiledOutput) buildInPlace(document, job, hasBuildScript)
 
   if (target === 'github-packages') publishToGithubPackages(document, job, isMonorepo)
   else if (target !== 'npm') removeNpm(job)

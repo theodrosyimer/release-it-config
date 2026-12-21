@@ -18,6 +18,7 @@ import { GitCliRepository } from '#/release/infrastructure/git/git-cli-repositor
 import { PnpmNpmRegistry } from '#/release/infrastructure/npm/pnpm-npm-registry'
 import { PnpmWorkspace } from '#/release/infrastructure/pnpm/pnpm-workspace'
 import { NodeProject } from '#/release/infrastructure/project/node-project'
+import { readTestConfigContract } from '#/release/infrastructure/test-config/read-test-config-contract'
 import { PublishToNpmHandler } from '#/release/slices/publish-to-npm/publish-to-npm.handler'
 import {
   type SetUpNpmOutcome,
@@ -67,6 +68,8 @@ const readOwnVersions = (): ReleaseVersions => {
 }
 
 const readOwnTemplate = (): string => readOwnFile('templates/npm-registry/pnpm11+/release.yml')
+
+const readOwnCiTemplate = (): string => readOwnFile('templates/npm-registry/pnpm11+-oxc/main.yml')
 
 const targetSchema = z.enum(RELEASE_TARGET_NAMES)
 
@@ -156,7 +159,7 @@ const runPublish = (root: string): Outcome => {
   }
 }
 
-const run = (): Outcome => {
+const run = async (): Promise<Outcome> => {
   const words = parseWords()
 
   if (words === undefined) return USAGE_ERROR
@@ -174,6 +177,8 @@ const run = (): Outcome => {
     target: words.target,
     after: words.after,
     template: readOwnTemplate(),
+    ciTemplate: readOwnCiTemplate(),
+    testConfig: await readTestConfigContract(root),
     versions: readOwnVersions(),
     interactive: isInTerminal(),
   })
@@ -222,6 +227,6 @@ const run = (): Outcome => {
 }
 
 // The exit code is set, never forced with process.exit, so the output is written whole first.
-const { code, lines, stream } = run()
+const { code, lines, stream } = await run()
 process[stream].write(lines.map((line) => `${line}\n`).join(''))
 process.exitCode = code

@@ -111,12 +111,18 @@ its files are the owner's baseline, changed only by the owner's word.
   release-it.
 - **A CI workflow is required to add release-it to a project** (owner, 2026-12-10: "a CI is
   required to add release-it to a project"): the release runs only after the project's CI
-  workflow passes on `main`. Until `plan.md`'s step 4 is built, the setup refuses a project with
-  none, saying so; with it, the setup writes one from `templates/npm-registry/pnpm11+-oxc/main.yml`.
+  workflow passes on `main`. A single package with none gets one written from
+  `templates/npm-registry/pnpm11+-oxc/main.yml`, its first line marking it as the setup's, so a
+  later run writes it again; a CI workflow without that line is the project's own and kept; a
+  monorepo with none is refused.
 - **A project's test scripts are `@thyi/test-config`'s** (owner, 2026-12-19): the CI workflow
   this setup writes runs the script names test-config's contract lists for a library, read from
-  that exported list. This setup never runs test-config's setup: a missing script is a refusal
-  naming the fix, `pnpm dlx @thyi/test-config setup`.
+  that exported list in the copy the project installs (owner, 2026-12-21), never a dependency of
+  this package: its entry loads Vitest, 77 MB a `pnpm dlx` would download to read a list. This
+  setup never runs test-config's setup: a project that installs none, or lacks a script, is a
+  refusal naming the fix, test-config's `SETUP_COMMAND` (`pnpm dlx @thyi/test-config project
+  setup`) or oxc-config's setup. `@thyi/test-config` is a development dependency here, for the
+  tests alone.
 - **The owner's projects use trunk-based development, with no pull requests** (owner,
   2026-12-10: "i dont use pr for my projects", "i use trunk-based development"): the release
   workflow pushes its release commit and tag to `main` with its own token, which no branch

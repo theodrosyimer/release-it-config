@@ -24,7 +24,10 @@ dependencies. A release is cut only when a commit gives a consumer something new
 with none refuses a project that publishes.
 In a monorepo (`pnpm-workspace.yaml`) opted in to npm, every workspace package that is not private
 publishes, at one version, the root's; a monorepo whose packages are all private makes one GitHub
-release. A CI workflow is required: the release runs only after it passes on `main`.
+release. The release runs only after the project's CI workflow passes on `main`: a single
+package with none gets mine, `.github/workflows/main.yml`, whose steps run the scripts its own
+`@thyi/test-config` and `@thyi/oxc-config` wrote (run `pnpm dlx @thyi/test-config project setup`
+first); a monorepo needs its own.
 
 - What a project can do with it: [docs/contract-reference.md](docs/contract-reference.md)
 - Why each setting is as it is: [docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md)

@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync, symlinkSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import { COMMIT_TYPES } from '@thyi/oxc-config/commitlint'
+import { BUDGETS, CALLED_SCRIPTS, SETUP_COMMAND, TEST_SCRIPTS } from '@thyi/test-config'
 import { afterEach, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { z } from 'zod'
@@ -18,15 +19,22 @@ import { PnpmWorkspace } from '#/release/infrastructure/pnpm/pnpm-workspace'
 import {
   type ScratchProject,
   createCiWorkflowFixture,
+  createCiWorkflowTemplateFixture,
   createMonorepoFilesFixture,
   createPackageJsonFixture,
   createReleaseWorkflowTemplateFixture,
   createScratchProjectFixture,
 } from '#/release/infrastructure/project/scratch-project.fixture'
+import { CI_WORKFLOW_MARKER } from '#/release/slices/set-up-project/ci-workflow'
+import {
+  MissingTestScriptsError,
+  TestConfigMissingError,
+} from '#/release/slices/set-up-project/set-up-project.errors'
 import {
   SetUpProjectHandler,
   type SetUpProjectInput,
 } from '#/release/slices/set-up-project/set-up-project.handler'
+import { testConfigContractSchema } from '#/release/slices/set-up-project/test-config-contract'
 
 const SLICE = 'release-it-config/release/set-up-project'
 
@@ -50,7 +58,7 @@ const stepSchema = z.looseObject({
   name: z.string().optional(),
   uses: z.string().optional(),
   run: z.string().optional(),
-  env: z.record(z.string(), z.string()).optional(),
+  env: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
   with: z.record(z.string(), z.unknown()).optional(),
 })
 
@@ -87,6 +95,14 @@ const createScratch = (files: Record<string, string>, nvmrc = true): ScratchProj
   return scratch
 }
 
+/** The contract of the test-config this repository installs, as a project's own copy gives it. */
+const TEST_CONFIG = testConfigContractSchema.parse({
+  TEST_SCRIPTS,
+  CALLED_SCRIPTS,
+  BUDGETS,
+  SETUP_COMMAND,
+})
+
 const setUp = (
   scratch: ScratchProject,
   input: Partial<SetUpProjectInput> = {},
@@ -98,7 +114,51 @@ const setUp = (
     npmRegistry,
     new PnpmWorkspace(scratch.root),
     new OxfmtFormatter(scratch.root),
-  ).execute({ template: createReleaseWorkflowTemplateFixture(), versions: VERSIONS, ...input })
+  ).execute({
+    template: createReleaseWorkflowTemplateFixture(),
+    ciTemplate: createCiWorkflowTemplateFixture(),
+    testConfig: TEST_CONFIG,
+    versions: VERSIONS,
+    ...input,
+  })
+
+/** A single package's scripts, as test-config's and oxc-config's setups write them, and a build. */
+const TESTED_SCRIPTS = {
+  'format:check': 'oxfmt --check',
+  'lint:check': 'oxlint --type-aware --type-check --max-warnings=0',
+  build: 'tsc',
+  'ts:check': 'tsc --noEmit',
+  'test:unit': 'vitest run --config vitest.config.unit.ts',
+  'test:architecture': 'fitness check',
+  'test:integration': 'vitest run --config vitest.config.integration.ts',
+  'test:e2e': 'vitest run --config vitest.config.e2e.ts',
+}
+
+const ciJobSchema = z.looseObject({
+  'timeout-minutes': z.number(),
+  needs: z.union([z.string(), z.array(z.string())]).optional(),
+  steps: z.array(stepSchema),
+})
+
+const readCiWorkflow = (scratch: ScratchProject) =>
+  z
+    .looseObject({ jobs: z.record(z.string(), ciJobSchema) })
+    .parse(parse(scratch.project.readText('.github/workflows/main.yml') ?? ''))
+
+/** The commands a job's steps run. */
+const getRuns = (job: z.infer<typeof ciJobSchema> | undefined): Array<string> =>
+  (job?.steps ?? []).flatMap((step) => (step.run === undefined ? [] : [step.run]))
+
+/** A single package with the scripts given and no workflow, as test-config's setup leaves one. */
+const createTestedPackage = (scripts: Record<string, string> = TESTED_SCRIPTS): ScratchProject => {
+  const scratch = createScratchProjectFixture({
+    '.nvmrc': 'v26.14.0\n',
+    'package.json': createPackageJsonFixture({ scripts }),
+  })
+  scratches.push(scratch)
+
+  return scratch
+}
 
 /** An npm package in a git repository whose origin is acme/tool on GitHub, tagged at its release. */
 const createReleasedPackage = (fields: Record<string, unknown> = {}): ScratchProject => {
@@ -215,11 +275,215 @@ describe(SLICE, () => {
     })
   })
 
-  describe('Scenario: A project with no CI workflow', () => {
-    it('refuses, saying a CI workflow is required to add release-it', () => {
+  describe('Scenario: A single package with no CI workflow', () => {
+    it("writes main.yml from my CI template, its steps test-config's scripts, its budget test-config's, and a release that downloads the compiled output", () => {
       const scratch = createScratchProjectFixture({
-        'package.json': createPackageJsonFixture({ scripts: { build: 'tsc' } }),
+        '.nvmrc': 'v26.14.0\n',
+        'package.json': createPackageJsonFixture({ scripts: TESTED_SCRIPTS }),
       })
+      scratches.push(scratch)
+
+      const answer = setUp(scratch)
+
+      expect(answer).toMatchObject({
+        _tag: 'SetUp',
+        chainedAfter: 'NPM Package CI',
+        written: expect.arrayContaining(['.github/workflows/main.yml']),
+      })
+      const text = scratch.project.readText('.github/workflows/main.yml') ?? ''
+      expect(text.substring(0, text.indexOf('\n'))).toBe(CI_WORKFLOW_MARKER)
+      const { jobs } = readCiWorkflow(scratch)
+      expect(Object.keys(jobs)).toEqual([
+        'static',
+        'unit-tests',
+        'security',
+        'compile',
+        'integration-tests',
+        'budget',
+      ])
+      expect({
+        static: getRuns(jobs['static']),
+        unitTests: getRuns(jobs['unit-tests']),
+        compile: getRuns(jobs['compile']),
+        integrationTests: getRuns(jobs['integration-tests']),
+        timeouts: Object.values(jobs).map((job) => job['timeout-minutes']),
+        budget: jobs['budget']?.steps[0]?.env?.['BUDGET_SECONDS'],
+        budgetNeeds: jobs['budget']?.needs,
+      }).toStrictEqual({
+        static: [
+          'pnpm ci',
+          'pnpm format:check',
+          'pnpm lint:check',
+          'pnpm ts:check',
+          'pnpm test:architecture',
+        ],
+        unitTests: ['pnpm ci', 'pnpm test:unit'],
+        compile: ['pnpm ci', 'pnpm build'],
+        integrationTests: ['pnpm ci', 'pnpm test:integration', 'pnpm test:e2e'],
+        timeouts: Array.from({ length: 6 }, () => BUDGETS.ci.seconds / 60),
+        budget: BUDGETS.ci.seconds,
+        budgetNeeds: ['static', 'unit-tests', 'security', 'compile', 'integration-tests'],
+      })
+      const { job, stepNames } = readWorkflow(scratch)
+      expect(job.permissions).toEqual({ contents: 'write', actions: 'read' })
+      expect(stepNames).toContain('Download compiled output')
+      expect(stepNames).not.toContain('Build Package')
+    })
+  })
+
+  describe('Scenario: A package that depends on React', () => {
+    it("runs test:component in main.yml's unit-tests", () => {
+      const scratch = createTestedPackage({
+        ...TESTED_SCRIPTS,
+        'test:component': 'vitest run --config c.ts',
+      })
+
+      setUp(scratch)
+
+      expect(getRuns(readCiWorkflow(scratch).jobs['unit-tests'])).toEqual([
+        'pnpm ci',
+        'pnpm test:unit',
+        'pnpm test:component',
+      ])
+    })
+  })
+
+  describe('Scenario: A package that mutates', () => {
+    it('runs test:mutation in mutation-tests, on main and on pull requests into main', () => {
+      const scratch = createTestedPackage({ ...TESTED_SCRIPTS, 'test:mutation': 'stryker run' })
+
+      setUp(scratch)
+
+      const { jobs } = readCiWorkflow(scratch)
+      expect({
+        runs: getRuns(jobs['mutation-tests']),
+        if: jobs['mutation-tests']?.['if'],
+        budgetNeeds: jobs['budget']?.needs,
+      }).toStrictEqual({
+        runs: ['pnpm ci', 'pnpm test:mutation'],
+        if: "github.ref == 'refs/heads/main' || github.base_ref == 'main'",
+        budgetNeeds: [
+          'static',
+          'unit-tests',
+          'security',
+          'compile',
+          'integration-tests',
+          'mutation-tests',
+        ],
+      })
+    })
+  })
+
+  describe('Scenario: A single package with no build script', () => {
+    it('writes no compile job, no download in integration-tests, and a release that neither builds nor downloads', () => {
+      const { build: _build, ...scripts } = TESTED_SCRIPTS
+      const scratch = createTestedPackage(scripts)
+
+      setUp(scratch)
+
+      const { jobs } = readCiWorkflow(scratch)
+      const { job, stepNames } = readWorkflow(scratch)
+      expect({
+        jobs: Object.keys(jobs),
+        integrationTests: jobs['integration-tests']?.steps.map((step) => step.name),
+        integrationNeeds: jobs['integration-tests']?.needs,
+        budgetNeeds: jobs['budget']?.needs,
+        releasePermissions: job.permissions,
+        releaseCompiles: stepNames.filter((name) =>
+          ['Build Package', 'Download compiled output'].includes(String(name)),
+        ),
+      }).toStrictEqual({
+        jobs: ['static', 'unit-tests', 'security', 'integration-tests', 'budget'],
+        integrationTests: [
+          'Checkout code',
+          'Install pnpm',
+          'Install Node.js',
+          'Install dependencies',
+          'Integration tests',
+          'End-to-end tests',
+        ],
+        integrationNeeds: undefined,
+        budgetNeeds: ['static', 'unit-tests', 'security', 'integration-tests'],
+        releasePermissions: { contents: 'write' },
+        releaseCompiles: [],
+      })
+    })
+  })
+
+  describe('Scenario: A test script missing', () => {
+    it("refuses, naming test:unit and test-config's setup command, and writes nothing", () => {
+      const { 'test:unit': _unit, ...scripts } = TESTED_SCRIPTS
+      const scratch = createTestedPackage(scripts)
+
+      expect(setUp(scratch)).toStrictEqual({
+        _tag: 'Refused',
+        error: new MissingTestScriptsError([{ name: 'test:unit', setUpBy: SETUP_COMMAND }]),
+      })
+      expect(scratch.project.readText('.github/workflows/main.yml')).toBeUndefined()
+      expect(scratch.project.readText('.release-it.json')).toBeUndefined()
+    })
+  })
+
+  describe('Scenario: A check of oxc-config missing', () => {
+    it("refuses, naming format:check and oxc-config's setup command", () => {
+      const { 'format:check': _format, ...scripts } = TESTED_SCRIPTS
+      const scratch = createTestedPackage(scripts)
+
+      expect(setUp(scratch)).toStrictEqual({
+        _tag: 'Refused',
+        error: new MissingTestScriptsError([
+          { name: 'format:check', setUpBy: 'pnpm dlx @thyi/oxc-config setup' },
+        ]),
+      })
+    })
+  })
+
+  describe('Scenario: A project whose CI workflow the setup wrote', () => {
+    it('writes main.yml again from my template, then nothing on a run after', () => {
+      const scratch = createTestedPackage()
+      setUp(scratch)
+      const packageJson = z
+        .looseObject({ scripts: z.record(z.string(), z.string()) })
+        .parse(readJson(scratch, 'package.json'))
+      scratch.project.writeText(
+        'package.json',
+        `${JSON.stringify({ ...packageJson, scripts: { ...packageJson.scripts, 'test:mutation': 'stryker run' } }, null, 2)}\n`,
+      )
+
+      const again = setUp(scratch)
+      const last = setUp(scratch)
+
+      expect({
+        again: again._tag === 'SetUp' ? again.written : again,
+        mutation: getRuns(readCiWorkflow(scratch).jobs['mutation-tests']),
+        last: last._tag === 'SetUp' ? last.written : last,
+      }).toStrictEqual({
+        again: ['.github/workflows/main.yml'],
+        mutation: ['pnpm ci', 'pnpm test:mutation'],
+        last: [],
+      })
+    })
+  })
+
+  describe('Scenario: A single package with no test-config', () => {
+    it("refuses, naming test-config's setup command, and writes nothing", () => {
+      const scratch = createTestedPackage()
+
+      expect(setUp(scratch, { testConfig: undefined })).toStrictEqual({
+        _tag: 'Refused',
+        error: new TestConfigMissingError(),
+      })
+      expect(scratch.project.readText('.github/workflows/main.yml')).toBeUndefined()
+    })
+
+    it('names the command test-config itself gives to set a project up', () => {
+      expect(new TestConfigMissingError().message).toContain(SETUP_COMMAND)
+    })
+  })
+
+  describe('Scenario: A monorepo with no CI workflow', () => {
+    it('refuses, saying a CI workflow is required to add release-it', () => {
+      const scratch = createScratchProjectFixture(createMonorepoFilesFixture())
       scratches.push(scratch)
 
       expect(setUp(scratch)).toMatchObject({
@@ -710,6 +974,26 @@ describe(SLICE, () => {
       ].preset.types.map((entry) => entry.type)
 
       expect(releaseTypes).toEqual(COMMIT_TYPES)
+    })
+  })
+
+  describe("Scenario: The CI template's scripts", () => {
+    it("are test-config's or oxc-config's, but build and pnpm ci", () => {
+      const runs = Object.values(
+        z
+          .looseObject({ jobs: z.record(z.string(), ciJobSchema) })
+          .parse(parse(createCiWorkflowTemplateFixture())).jobs,
+      ).flatMap(getRuns)
+      const scripts = runs.flatMap((run) => /^pnpm ([\w:.-]+)$/.exec(run)?.[1] ?? [])
+      const known = new Set<string>([
+        ...TEST_SCRIPTS.map(({ name }) => name),
+        ...CALLED_SCRIPTS.map(({ name }) => name),
+      ])
+
+      expect({
+        unknown: scripts.filter((script) => !known.has(script)),
+        found: scripts.length,
+      }).toStrictEqual({ unknown: ['ci', 'ci', 'ci', 'build', 'ci', 'ci'], found: 15 })
     })
   })
 

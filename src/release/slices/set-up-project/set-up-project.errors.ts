@@ -115,6 +115,25 @@ export class UnknownCiWorkflowError {
   }
 }
 
+/** A script the CI workflow runs that the project lacks, and the command that writes it. */
+export type MissingScript = { name: string; setUpBy: string }
+
+export class MissingTestScriptsError {
+  readonly _tag = 'MissingTestScriptsError'
+  readonly message: string
+
+  constructor(missing: Array<MissingScript>) {
+    const scripts = missing.map(({ name, setUpBy }) => `${name} (\`${setUpBy}\` writes it)`)
+    this.message = `the CI workflow the setup writes runs scripts package.json does not have: ${scripts.join(', ')}; run each command, then run the setup again`
+  }
+}
+
+export class TestConfigMissingError {
+  readonly _tag = 'TestConfigMissingError'
+  readonly message =
+    "the CI workflow the setup writes runs @thyi/test-config's scripts, and the project does not install @thyi/test-config: run `pnpm dlx @thyi/test-config project setup`, then run the setup again"
+}
+
 export type SetUpProjectError =
   | NoPackageJsonError
   | OtherReleaseConfigurationError
@@ -131,3 +150,5 @@ export type SetUpProjectError =
   | NothingToPublishError
   | SeveralCiWorkflowsError
   | UnknownCiWorkflowError
+  | MissingTestScriptsError
+  | TestConfigMissingError

@@ -34,6 +34,11 @@ export const PROJECT_LAYOUT = {
     description:
       "The release workflow, my template for the target. It runs after the project's CI workflow, which a project needs to be set up.",
   },
+  ciWorkflow: {
+    path: '.github/workflows/main.yml',
+    description:
+      "A single package's CI workflow, written from my CI template when the project has none, its steps the scripts of the project's @thyi/test-config and @thyi/oxc-config, its first line saying the setup wrote it; a later run writes it again, and a CI workflow without that line is the project's own and kept.",
+  },
   workflowsFolder: {
     path: '.github/workflows',
     description:
@@ -74,6 +79,7 @@ export const RELEASE_CONFIGURATION_PATH = PROJECT_LAYOUT.releaseConfiguration.pa
 export const OTHER_RELEASE_CONFIGURATION_PATHS = PROJECT_LAYOUT.otherReleaseConfigurations.paths
 export const PACKAGE_JSON_PATH = PROJECT_LAYOUT.packageJson.path
 export const RELEASE_WORKFLOW_PATH = PROJECT_LAYOUT.releaseWorkflow.path
+export const CI_WORKFLOW_PATH = PROJECT_LAYOUT.ciWorkflow.path
 export const WORKFLOWS_FOLDER_PATH = PROJECT_LAYOUT.workflowsFolder.path
 export const OXFMT_CONFIGURATION_PATH = PROJECT_LAYOUT.oxfmtConfiguration.path
 export const OXFMT_CONFIGURATION_MODULE_PATH = PROJECT_LAYOUT.oxfmtConfigurationModule.path
