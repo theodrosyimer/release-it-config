@@ -1,35 +1,71 @@
 # release-it-config
 
-My shared release-it configuration, and the one-time setup that makes a project release with
-it:
+I release all my libraries and command line tools the same way, with
+[release-it](https://github.com/release-it/release-it). This package holds the configuration they
+share, and the command that sets a project up with it, once.
+
+## Set a project up
+
+At the project's root:
 
 ```sh
-pnpm dlx @thyi/release-it-config setup                 # the GitHub release alone, or the VS Code Marketplace
-pnpm dlx @thyi/release-it-config setup --target npm    # opts the project in to publishing to npm
-pnpm dlx @thyi/release-it-config setup --target github-packages  # publishes a private tool to GitHub Packages
+pnpm dlx @thyi/release-it-config setup
 ```
 
-A project that publishes to npm publishes its first release by hand, from a terminal at the
-release's tag, with `pnpm release:first-publish`, which the setup adds: it publishes the release
-npm does not hold yet and adds the release workflow as the package's trusted publisher, each step
-waiting for your two-factor approval. Every later release, the release workflow publishes. When
-to run it, step by step:
-[docs/npm-first-publish-and-trusted-publisher.md](docs/npm-first-publish-and-trusted-publisher.md),
-"When to run it, step by step".
+By default, a release is a GitHub release and nothing else. I name where the package is published,
+on every run, so nothing gets published by surprise:
 
-Run at a project's root, the setup writes `.release-it.json` extending the shared configuration, the
-release workflow from my template, and release-it's scripts and development
-dependencies. A release is cut only when a commit gives a consumer something new (`feat`, `fix`,
-`perf`, `revert`, or a breaking change). Publishing happens only for a project that opts in, named with `--target` on every run: a run
-with none refuses a project that publishes.
-In a monorepo (`pnpm-workspace.yaml`) opted in to npm, every workspace package that is not private
-publishes, at one version, the root's; a monorepo whose packages are all private makes one GitHub
-release. The release runs only after the project's CI workflow passes on `main`: a single
-package with none gets mine, `.github/workflows/main.yml`, whose steps run the scripts its own
-`@thyi/test-config` and `@thyi/oxc-config` wrote (run `pnpm dlx @thyi/test-config project setup`
-first); a monorepo needs its own.
+| Command                          | What a release does                                           |
+| -------------------------------- | ------------------------------------------------------------- |
+| `setup`                          | GitHub release; also the VS Code Marketplace for an extension |
+| `setup --target npm`             | GitHub release, and npm                                       |
+| `setup --target github-packages` | GitHub release, and GitHub Packages, for my private tools     |
+| `setup --target github-release`  | GitHub release alone, to stop publishing                      |
 
-- What a project can do with it: [docs/contract-reference.md](docs/contract-reference.md)
-- Why each setting is as it is: [docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md)
-- A new npm package's first publish: [docs/npm-first-publish-and-trusted-publisher.md](docs/npm-first-publish-and-trusted-publisher.md)
-- The work still open: [plan.md](plan.md)
+The setup writes:
+
+- `.release-it.json`, which extends the configuration of this package;
+- `.github/workflows/release.yml`, my release workflow;
+- `.github/workflows/main.yml`, my CI workflow, when a single package has none;
+- the release scripts and release-it's development dependencies in `package.json`.
+
+I can run it again at any time: it only writes what changed.
+
+## Before the setup
+
+Releases run only after CI passes on `main`, so a project needs a CI workflow. For a single package
+with none, I write mine. It runs the scripts these two setups add, so I run them first:
+
+```sh
+pnpm dlx @thyi/oxc-config setup
+pnpm dlx @thyi/test-config project setup
+```
+
+A monorepo needs its own CI workflow.
+
+## What happens on a push
+
+1. CI checks, tests and builds the commit.
+2. When it passes on `main`, the release workflow looks at the commits since the last release. A
+   `feat`, `fix`, `perf`, `revert` or breaking change makes a new release; anything else makes none.
+3. The new version gets its changelog, its tag and its GitHub release, then it is published.
+
+In a monorepo, every public package is published at the same version, the root's.
+
+## The first publish to npm
+
+npm lets a workflow publish only a package that already exists. So I publish the first release by
+hand, from a terminal, at the release's tag:
+
+```sh
+pnpm release:first-publish
+```
+
+It publishes the release, then allows the release workflow to publish the next ones. npm asks for a
+two-factor approval at each step. The whole process, step by step:
+[A new npm package's first publish](docs/npm-first-publish-and-trusted-publisher.md).
+
+## More
+
+- [Everything the commands do](docs/contract-reference.md): options, files, exit codes
+- [Why each setting is as it is](docs/settings-by-kind-of-project.md)
