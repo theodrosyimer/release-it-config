@@ -493,6 +493,22 @@ describe(SLICE, () => {
     })
   })
 
+  describe('Scenario: The CI workflow the setup wrote pins newer action digests', () => {
+    it("keeps the project's digest and comment in every job", () => {
+      const scratch = createTestedPackage()
+      setUp(scratch)
+      const renovated = (scratch.project.readText('.github/workflows/main.yml') ?? '').replaceAll(
+        /actions\/checkout@.*/g,
+        'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
+      )
+      scratch.project.writeText('.github/workflows/main.yml', renovated)
+
+      setUp(scratch)
+
+      expect(scratch.project.readText('.github/workflows/main.yml')).toBe(renovated)
+    })
+  })
+
   describe('Scenario: A single package with no test-config', () => {
     it("refuses, naming test-config's setup command, and writes nothing", () => {
       const scratch = createTestedPackage()

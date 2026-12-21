@@ -56,6 +56,7 @@ import {
   getActionPins,
   readProjectWorkflows,
   useCleanInstall,
+  usePins,
 } from '#/release/slices/set-up-project/project-workflows'
 import {
   createReleaseConfiguration,
@@ -226,7 +227,14 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     if (isRefusal(foundCiWorkflow)) return foundCiWorkflow
     const writtenCiWorkflow =
       foundCiWorkflow === undefined
-        ? this.writeCiWorkflow(packageJson, ciTemplate, testConfig)
+        ? this.writeCiWorkflow(
+            packageJson,
+            usePins(
+              ciTemplate,
+              getActionPins(workflows.filter(({ path }) => path === CI_WORKFLOW_PATH)),
+            ),
+            testConfig,
+          )
         : undefined
 
     if (isRefusal(writtenCiWorkflow)) return writtenCiWorkflow
