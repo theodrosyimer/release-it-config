@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.1.1](https://github.com/theodrosyimer/release-it-config/compare/3.1.0...3.1.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* name every target in the usage ([f9a0a5e](https://github.com/theodrosyimer/release-it-config/commit/f9a0a5e7c007661fee9c83af743079fd39acdc74))
+
+### 📚 Documentation
+
+* rewrite the docs and the contract in my words ([b37de2a](https://github.com/theodrosyimer/release-it-config/commit/b37de2a3e7037c2e0247b4eb79e1dcd691601a77))
+* rewrite the README in my own words ([18dfbf1](https://github.com/theodrosyimer/release-it-config/commit/18dfbf1e28b835a0cbe2b9cf5e3cd042f7174f86))
+
 ## [3.1.0](https://github.com/theodrosyimer/release-it-config/compare/3.0.0...3.1.0) (2026-12-21)
 
 ### ✨ Features
