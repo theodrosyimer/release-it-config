@@ -131,7 +131,10 @@ const describeNpm = (npm: SetUpNpmOutcome): string => {
       ? `, then ${words.RemovedPlaceholder}: ${npm.removedPlaceholders.join(', ')}`
       : ''
 
-  return `${published}${words.Trusted} (${packages}, ${npm.repository})${removed}`
+  const later =
+    npm.notListedYet.length > 0 ? `. ${words.NotListedYet}: ${npm.notListedYet.join(', ')}` : ''
+
+  return `${published}${words.Trusted} (${packages}, ${npm.repository})${removed}${later}`
 }
 
 const isInTerminal = (): boolean => process.stdin.isTTY === true && process.stdout.isTTY === true

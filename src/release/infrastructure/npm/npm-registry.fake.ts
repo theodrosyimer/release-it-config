@@ -7,7 +7,7 @@ export class NpmRegistryFake implements NpmRegistryPort {
   buildToReturn = true
   publishToReturn = true
   trustToReturn = true
-  versionsToReturn: Array<string> = []
+  versionsToReturn: Array<string> = ['1.2.0']
   unpublishToReturn = true
   calls: Array<string> = []
 

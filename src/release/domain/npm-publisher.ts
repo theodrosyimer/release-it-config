@@ -4,7 +4,9 @@
  * packages npm does not hold yet have their latest release published by hand from that release's
  * clean commit, then the release workflow becomes each package's trusted publisher, each step
  * stopping for the owner's two-factor approval (docs/npm-first-publish-and-trusted-publisher.md).
- * Last, the version `0.0.0-stage` npm makes when a package comes to exist is unpublished.
+ * Last, the version `0.0.0-stage` npm makes when a package comes to exist is unpublished, once npm
+ * lists another one: npm shows a first publish minutes after it, and until then the placeholder is
+ * the only version the package has.
  * Nothing happens outside a terminal, where that approval could not reach the owner.
  */
 import { RELEASE_WORKFLOW_PATH } from '#/release/contracts/project-layout'
@@ -35,6 +37,8 @@ export type NpmOutcome =
       published: string | undefined
       /** The packages whose `0.0.0-stage` was unpublished after their trusted publisher was added. */
       removedPlaceholders: Array<string>
+      /** The packages npm lists no release of yet: their placeholder is for a later run to remove. */
+      notListedYet: Array<string>
     }
 
 /** What is planned on npm before anything is written: a publish needs the clean release commit. */
@@ -104,12 +108,20 @@ export class NpmPublisher {
 
     if (firstFailure !== undefined) return { _tag: 'Failed', step: firstFailure }
     const removedPlaceholders: Array<string> = []
+    const notListedYet: Array<string> = []
 
     for (const name of plan.packages) {
       if (!this.npmRegistry.trust(name, plan.repository, RELEASE_WORKFLOW_FILE))
         return { _tag: 'Failed', step: 'trust' }
 
-      if (!this.npmRegistry.listVersions(name).includes(STAGE_PLACEHOLDER_VERSION)) continue
+      const versions = this.npmRegistry.listVersions(name)
+
+      if (versions.every((version) => version === STAGE_PLACEHOLDER_VERSION)) {
+        notListedYet.push(name)
+        continue
+      }
+
+      if (!versions.includes(STAGE_PLACEHOLDER_VERSION)) continue
 
       if (!this.npmRegistry.unpublish(name, STAGE_PLACEHOLDER_VERSION))
         return { _tag: 'Failed', step: 'remove-placeholder' }
@@ -122,6 +134,7 @@ export class NpmPublisher {
       repository: plan.repository,
       published: plan._tag === 'PublishThenTrust' ? plan.version : undefined,
       removedPlaceholders,
+      notListedYet,
     }
   }
 }

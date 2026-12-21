@@ -489,6 +489,7 @@ describe(SLICE, () => {
           repository: 'acme/tool',
           published: '1.2.0',
           removedPlaceholders: [],
+          notListedYet: [],
         },
         written: ['.release-it.json', '.github/workflows/release.yml', 'package.json'],
       })

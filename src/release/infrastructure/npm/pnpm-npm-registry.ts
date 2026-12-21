@@ -99,8 +99,11 @@ export class PnpmNpmRegistry implements NpmRegistryPort {
 
     if (status === 0) return versionsSchema.parse(JSON.parse(stdout))
 
-    if (NOT_HELD_PATTERN.test(stderr)) return []
-    throw new Error(`pnpm view ${name} versions failed: ${stderr.trim()}`)
+    // With --json, pnpm prints its error on standard output (12.30.1), so both streams are read.
+    const output = `${stdout}${stderr}`
+
+    if (NOT_HELD_PATTERN.test(output)) return []
+    throw new Error(`pnpm view ${name} versions failed: ${output.trim()}`)
   }
 
   unpublish(name: string, version: string): boolean {

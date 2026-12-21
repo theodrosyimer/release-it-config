@@ -610,7 +610,7 @@
           "applicationComponents": ["application", "infrastructure"],
           "edgeCases": {
             "broken-rule": "The owner publishes where there is no package.json, The owner publishes a package with no name",
-            "state-variant": "The owner publishes a new package's release, The owner publishes a package npm already holds, The owner publishes a package with npm's stage placeholder",
+            "state-variant": "The owner publishes a new package's release, The owner publishes a package npm already holds, The owner publishes a package with npm's stage placeholder, npm does not list the release yet",
             "boundary": "n/a — nothing it reads is measured against a limit",
             "zero-one-many": "The owner publishes a monorepo's packages (many); one package is the other scenarios'",
             "before-at-after-deadline": "n/a — it depends on no date or time",
@@ -653,6 +653,16 @@
               "when": "The owner runs release-it-config publish from a terminal at the package's root",
               "then": {
                 "entity": "the trusted publisher added; the answer names the placeholder's removal as the step that failed"
+              }
+            },
+            {
+              "scenario": "npm does not list the release yet",
+              "given": [
+                "The package @acme/tool, which npm does not hold, at its tag v1.2.0 with a clean tree, npm listing no version but 0.0.0-stage, or none at all, right after its publish"
+              ],
+              "when": "The owner runs release-it-config publish from a terminal at the package's root",
+              "then": {
+                "entity": "the release published and the trusted publisher added, exit 0; 0.0.0-stage left alone, since it is the only version npm lists; the answer says npm does not list the release yet and to run the command again in some minutes"
               }
             },
             {

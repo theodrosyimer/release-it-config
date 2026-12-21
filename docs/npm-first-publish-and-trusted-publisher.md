@@ -63,6 +63,11 @@ A package that becomes public later needs its own trusted publisher: run
 `pnpm release:first-publish` again; it publishes what npm does not hold, and adds the trusted
 publishers again.
 
+**When it says "Nothing failed: npm takes some minutes to list a first publish"** (exit code 0):
+the release is published and trusted. Run it again once `pnpm view <package> versions` lists the
+release, to remove `0.0.0-stage`; it never removes that placeholder while it is the only version
+npm lists.
+
 **When it stops on a step** (exit code 3, the step named): fix what its output says, then run it
 again. A package npm already shows is not published twice; npm can take minutes to show a first
 publish (below, "What to expect"), so wait for `pnpm view <package> versions` to list it before

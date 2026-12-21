@@ -59,6 +59,7 @@ describe(SLICE, () => {
           repository: 'acme/tool',
           published: '1.2.0',
           removedPlaceholders: [],
+          notListedYet: [],
         },
       })
       expect(npmRegistry.calls).toEqual([
@@ -124,6 +125,27 @@ describe(SLICE, () => {
         npm: { _tag: 'Failed', step: 'remove-placeholder' },
       })
     })
+  })
+
+  describe('Scenario: npm does not list the release yet', () => {
+    it.each([{ versions: [] }, { versions: ['0.0.0-stage'] }])(
+      'keeps the placeholder and names the package to run it again for, npm listing $versions',
+      ({ versions }) => {
+        const scratch = createReleasedPackage()
+        const npmRegistry = new NpmRegistryFake()
+        npmRegistry.versionsToReturn = versions
+
+        expect(publish(scratch, npmRegistry)).toMatchObject({
+          npm: {
+            _tag: 'Trusted',
+            published: '1.2.0',
+            removedPlaceholders: [],
+            notListedYet: ['@acme/tool'],
+          },
+        })
+        expect(npmRegistry.calls).not.toContain('unpublish @acme/tool@0.0.0-stage')
+      },
+    )
   })
 
   describe("Scenario: The owner publishes a monorepo's packages", () => {
