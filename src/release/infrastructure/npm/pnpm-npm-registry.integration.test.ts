@@ -19,6 +19,18 @@ const createPnpmFixture = (stdout: string, exitCode: number) => {
   return folder
 }
 
+/** A folder holding an `npx` that refuses, printing the text on standard error. */
+const createNpxFixture = (stderr: string) => {
+  const folder = mkdtempDisposableSync(join(tmpdir(), 'release-it-config-npx-'))
+  writeFileSync(join(folder.path, 'answer.txt'), stderr)
+  const npx = join(folder.path, 'npx')
+  writeFileSync(npx, `#!/bin/sh\ncat '${join(folder.path, 'answer.txt')}' >&2\nexit 1\n`)
+  chmodSync(npx, 0o755)
+  vi.stubEnv('PATH', [folder.path, process.env['PATH']].join(delimiter))
+
+  return folder
+}
+
 afterEach(() => {
   vi.unstubAllEnvs()
 })
@@ -33,6 +45,27 @@ describe('release-it-config/release/publish-to-npm', () => {
       )
 
       expect(new PnpmNpmRegistry(folder.path).listVersions('@acme/tool')).toEqual([])
+    })
+  })
+
+  describe('Scenario: The package already has its trusted publisher', () => {
+    it("takes npm's 409 on an existing trusted publisher as done", () => {
+      // npm 12's answer to a second `npm trust github` for @thyi/affected-files, 2026-12-21
+      using folder = createNpxFixture(
+        'npm error code E409\nnpm error 409 Conflict - POST https://registry.npmjs.org/-/package/@acme%2ftool/trust - a trusted publisher configuration that a token could also match already exists for this package; list the package trusted publishers to find it\n',
+      )
+
+      expect(new PnpmNpmRegistry(folder.path).trust('@acme/tool', 'acme/tool', 'release.yml')).toBe(
+        true,
+      )
+    })
+
+    it('fails on any other refusal', () => {
+      using folder = createNpxFixture('npm error code EOTP\n')
+
+      expect(new PnpmNpmRegistry(folder.path).trust('@acme/tool', 'acme/tool', 'release.yml')).toBe(
+        false,
+      )
     })
   })
 

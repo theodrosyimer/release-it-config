@@ -11,8 +11,8 @@
  * both forms with `--dry-run`, the one-word form accepted).
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { existsSync, mkdtempDisposableSync, readFileSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { z } from 'zod'
@@ -23,6 +23,16 @@ import type { NpmRegistryPort } from '#/release/domain/npm-registry.port'
 const versionsSchema = z.union([z.array(z.string()), z.string().transform((version) => [version])])
 
 const NOT_HELD_PATTERN = /ERR_PNPM_FETCH_404|Not Found - 404/
+
+/** npm 12's refusal of a trusted publisher the package has already. */
+const ALREADY_TRUSTED_PATTERN = /E409[\s\S]*trusted publisher configuration[\s\S]*already exists/
+
+/**
+ * Runs the command given after the file, its standard error shown as it comes and kept in the
+ * file, the terminal still its input and its output, and exits with the command's own code.
+ */
+const KEEP_STANDARD_ERROR =
+  'file=$1; shift; { "$@" 2>&1 1>&3 3>&- | tee "$file" >&2; exit "${PIPESTATUS[0]}"; } 3>&1'
 
 /** Where pnpm keeps its sign-in: macOS's preferences, else the XDG configuration folder. */
 const getPnpmAuthFiles = (): Array<string> => [
@@ -76,7 +86,14 @@ export class PnpmNpmRegistry implements NpmRegistryPort {
   }
 
   trust(name: string, repository: string, workflowFile: string): boolean {
-    return this.runInTerminal('npx', [
+    using folder = mkdtempDisposableSync(join(tmpdir(), 'release-it-config-'))
+    const errorFile = join(folder.path, 'stderr.txt')
+    const trusted = this.runInTerminal('bash', [
+      '-c',
+      KEEP_STANDARD_ERROR,
+      'bash',
+      errorFile,
+      'npx',
       '--yes',
       'npm@latest',
       'trust',
@@ -89,6 +106,8 @@ export class PnpmNpmRegistry implements NpmRegistryPort {
       '--allow-publish',
       ...getUserconfigArguments(),
     ])
+
+    return trusted || ALREADY_TRUSTED_PATTERN.test(readFileSync(errorFile, 'utf8'))
   }
 
   listVersions(name: string): Array<string> {

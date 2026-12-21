@@ -615,7 +615,7 @@
             "zero-one-many": "The owner publishes a monorepo's packages (many); one package is the other scenarios'",
             "before-at-after-deadline": "n/a — it depends on no date or time",
             "actor-and-permission": "The owner publishes outside a terminal: npm's two-factor approval is the owner's alone",
-            "duplicate-command": "The owner publishes a package npm already holds",
+            "duplicate-command": "The owner publishes a package npm already holds, The package already has its trusted publisher",
             "concurrent-commands": "n/a — run once, by one person, in one folder",
             "rule-combination": "The owner publishes away from the release, The placeholder's removal fails",
             "invalid-input": "n/a — the command takes no argument; one given is a usage error of the command line",
@@ -663,6 +663,16 @@
               "when": "The owner runs release-it-config publish from a terminal at the package's root",
               "then": {
                 "entity": "the release published and the trusted publisher added, exit 0; 0.0.0-stage left alone, since it is the only version npm lists; the answer says npm does not list the release yet and to run the command again in some minutes"
+              }
+            },
+            {
+              "scenario": "The package already has its trusted publisher",
+              "given": [
+                "The package @acme/tool, which npm holds, listing 0.0.0-stage and 1.2.0, its trusted publisher added by an earlier run"
+              ],
+              "when": "The owner runs release-it-config publish from a terminal at the package's root again",
+              "then": {
+                "entity": "npm's 409 on the trusted publisher that exists already is no failure: 0.0.0-stage unpublished, exit 0; any other refusal still stops the command at that step"
               }
             },
             {

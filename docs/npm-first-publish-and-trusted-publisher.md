@@ -68,6 +68,9 @@ the release is published and trusted. Run it again once `pnpm view <package> ver
 release, to remove `0.0.0-stage`; it never removes that placeholder while it is the only version
 npm lists.
 
+**When npm prints `E409`, "a trusted publisher configuration … already exists"**: an earlier run
+added it; the command goes on to the placeholder.
+
 **When it stops on a step** (exit code 3, the step named): fix what its output says, then run it
 again. A package npm already shows is not published twice; npm can take minutes to show a first
 publish (below, "What to expect"), so wait for `pnpm view <package> versions` to list it before

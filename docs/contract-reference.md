@@ -47,7 +47,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
   - **NoReleaseYet**: npm does not hold it and the project has no release yet: after its first release, whose publish step fails (npm sets a trusted publisher only for a package it holds), run the setup again from that release's commit
   - **NotAtRelease**: npm does not hold it: run the setup again from that release's commit with a clean tree, to publish it by hand
   - **Failed**: a step on npm failed, its output above says why; run the command again once it is fixed
-  - **Trusted**: added the release workflow `release.yml` as the trusted publisher
+  - **Trusted**: the release workflow `release.yml` is the trusted publisher
   - **Stopped**: stopped publishing to npm: the release workflow has no npm step and package.json no `release:first-publish`; npm keeps the versions already published and their trusted publisher, which the setup never changes
   - **RemovedPlaceholder**: unpublished `0.0.0-stage`, the placeholder npm makes when a package comes to exist, of
   - **NotListedYet**: Nothing failed: npm takes some minutes to list a first publish. Run `pnpm release:first-publish` again once `pnpm view <package> versions` lists the release, to remove the `0.0.0-stage` placeholder npm made; it publishes nothing twice. Not listed yet

@@ -74,7 +74,7 @@ export const COMMAND_LINE = {
       "npm does not hold it: run the setup again from that release's commit with a clean tree, to publish it by hand",
     Failed:
       'a step on npm failed, its output above says why; run the command again once it is fixed',
-    Trusted: 'added the release workflow `release.yml` as the trusted publisher',
+    Trusted: 'the release workflow `release.yml` is the trusted publisher',
     Stopped:
       'stopped publishing to npm: the release workflow has no npm step and package.json no `release:first-publish`; npm keeps the versions already published and their trusted publisher, which the setup never changes',
     RemovedPlaceholder:
