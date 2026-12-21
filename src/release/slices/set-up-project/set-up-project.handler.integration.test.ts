@@ -452,6 +452,21 @@ describe(SLICE, () => {
     })
   })
 
+  describe('Scenario: A project fitness has not set up', () => {
+    it('writes the CI workflow without the test:architecture step', () => {
+      const { 'test:architecture': _architecture, ...scripts } = TESTED_SCRIPTS
+      const scratch = createTestedPackage(scripts)
+
+      expect(setUp(scratch)).toMatchObject({ _tag: 'SetUp' })
+      expect(getRuns(readCiWorkflow(scratch).jobs['static'])).toStrictEqual([
+        'pnpm ci',
+        'pnpm format:check',
+        'pnpm lint:check',
+        'pnpm ts:check',
+      ])
+    })
+  })
+
   describe('Scenario: A check of oxc-config missing', () => {
     it("refuses, naming format:check and oxc-config's setup command", () => {
       const { 'format:check': _format, ...scripts } = TESTED_SCRIPTS

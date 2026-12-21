@@ -9,7 +9,7 @@ import { z } from 'zod'
 
 const testScriptSchema = z.looseObject({
   name: z.string().min(1),
-  writtenWhen: z.enum(['always', 'depends-on-react', 'mutating-package']),
+  writtenWhen: z.enum(['always', 'depends-on-react', 'mutating-package', 'set-up-by-fitness']),
 })
 
 const calledScriptSchema = z.looseObject({ name: z.string().min(1), setUpBy: z.string().min(1) })
