@@ -1,8 +1,6 @@
 /**
- * The contract of the @thyi/test-config a project installs, read from its own copy: the scripts its
- * setup wrote there, so the CI workflow runs them by the names that copy gives (owner, 2026-12-21:
- * read from the project, the setup never running test-config's own). None when the project
- * installs none.
+ * The contract of the @thyi/test-config a project installs, read from its own copy, so the CI
+ * workflow runs the scripts that copy's setup wrote. None when the project installs none.
  */
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'

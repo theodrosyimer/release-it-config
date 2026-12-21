@@ -142,7 +142,7 @@ const ciJobSchema = z.looseObject({
 
 const readCiWorkflow = (scratch: ScratchProject) =>
   z
-    .looseObject({ jobs: z.record(z.string(), ciJobSchema) })
+    .looseObject({ name: z.string(), jobs: z.record(z.string(), ciJobSchema) })
     .parse(parse(scratch.project.readText('.github/workflows/main.yml') ?? ''))
 
 /** The commands a job's steps run. */
@@ -276,40 +276,20 @@ describe(SLICE, () => {
   })
 
   describe('Scenario: A single package with no CI workflow', () => {
-    it("writes main.yml from my CI template, its steps test-config's scripts, its budget test-config's, and a release that downloads the compiled output", () => {
-      const scratch = createScratchProjectFixture({
-        '.nvmrc': 'v26.14.0\n',
-        'package.json': createPackageJsonFixture({ scripts: TESTED_SCRIPTS }),
-      })
-      scratches.push(scratch)
+    it("runs test-config's and oxc-config's scripts in each job, under the name the release follows", () => {
+      const scratch = createTestedPackage()
 
       const answer = setUp(scratch)
 
-      expect(answer).toMatchObject({
-        _tag: 'SetUp',
-        chainedAfter: 'NPM Package CI',
-        written: expect.arrayContaining(['.github/workflows/main.yml']),
-      })
-      const text = scratch.project.readText('.github/workflows/main.yml') ?? ''
-      expect(text.substring(0, text.indexOf('\n'))).toBe(CI_WORKFLOW_MARKER)
-      const { jobs } = readCiWorkflow(scratch)
-      expect(Object.keys(jobs)).toEqual([
-        'static',
-        'unit-tests',
-        'security',
-        'compile',
-        'integration-tests',
-        'budget',
-      ])
+      const { name, jobs } = readCiWorkflow(scratch)
       expect({
+        name,
         static: getRuns(jobs['static']),
         unitTests: getRuns(jobs['unit-tests']),
         compile: getRuns(jobs['compile']),
         integrationTests: getRuns(jobs['integration-tests']),
-        timeouts: Object.values(jobs).map((job) => job['timeout-minutes']),
-        budget: jobs['budget']?.steps[0]?.env?.['BUDGET_SECONDS'],
-        budgetNeeds: jobs['budget']?.needs,
       }).toStrictEqual({
+        name: answer._tag === 'SetUp' ? answer.chainedAfter : answer,
         static: [
           'pnpm ci',
           'pnpm format:check',
@@ -320,10 +300,35 @@ describe(SLICE, () => {
         unitTests: ['pnpm ci', 'pnpm test:unit'],
         compile: ['pnpm ci', 'pnpm build'],
         integrationTests: ['pnpm ci', 'pnpm test:integration', 'pnpm test:e2e'],
-        timeouts: Array.from({ length: 6 }, () => BUDGETS.ci.seconds / 60),
-        budget: BUDGETS.ci.seconds,
-        budgetNeeds: ['static', 'unit-tests', 'security', 'compile', 'integration-tests'],
       })
+    })
+
+    it('says on its first line that the setup wrote it', () => {
+      const scratch = createTestedPackage()
+
+      setUp(scratch)
+
+      const text = scratch.project.readText('.github/workflows/main.yml') ?? ''
+      expect(text.substring(0, text.indexOf('\n'))).toBe(CI_WORKFLOW_MARKER)
+    })
+
+    it("holds each job and the whole run to test-config's CI budget", () => {
+      const scratch = createTestedPackage()
+
+      setUp(scratch, { testConfig: { ...TEST_CONFIG, BUDGETS: { ci: { seconds: 930 } } } })
+
+      const { jobs } = readCiWorkflow(scratch)
+      expect({
+        timeouts: Object.values(jobs).map((job) => job['timeout-minutes']),
+        budget: jobs['budget']?.steps[0]?.env?.['BUDGET_SECONDS'],
+      }).toStrictEqual({ timeouts: [16, 16, 16, 16, 16, 16], budget: 930 })
+    })
+
+    it('publishes the compiled output its CI run uploaded, never building again', () => {
+      const scratch = createTestedPackage()
+
+      setUp(scratch)
+
       const { job, stepNames } = readWorkflow(scratch)
       expect(job.permissions).toEqual({ contents: 'write', actions: 'read' })
       expect(stepNames).toContain('Download compiled output')
@@ -332,6 +337,17 @@ describe(SLICE, () => {
   })
 
   describe('Scenario: A package that depends on React', () => {
+    it('holds no component step without test:component', () => {
+      const scratch = createTestedPackage()
+
+      setUp(scratch)
+
+      expect(getRuns(readCiWorkflow(scratch).jobs['unit-tests'])).toEqual([
+        'pnpm ci',
+        'pnpm test:unit',
+      ])
+    })
+
     it("runs test:component in main.yml's unit-tests", () => {
       const scratch = createTestedPackage({
         ...TESTED_SCRIPTS,
@@ -352,7 +368,7 @@ describe(SLICE, () => {
     it('runs test:mutation in mutation-tests, on main and on pull requests into main', () => {
       const scratch = createTestedPackage({ ...TESTED_SCRIPTS, 'test:mutation': 'stryker run' })
 
-      setUp(scratch)
+      expect(setUp(scratch)).toMatchObject({ _tag: 'SetUp', chainedAfter: 'NPM Package CI' })
 
       const { jobs } = readCiWorkflow(scratch)
       expect({
@@ -370,6 +386,18 @@ describe(SLICE, () => {
           'integration-tests',
           'mutation-tests',
         ],
+      })
+    })
+
+    it('holds no mutation-tests job without test:mutation, and waits on none', () => {
+      const scratch = createTestedPackage()
+
+      setUp(scratch)
+
+      const { jobs } = readCiWorkflow(scratch)
+      expect({ jobs: Object.keys(jobs), budgetNeeds: jobs['budget']?.needs }).toStrictEqual({
+        jobs: ['static', 'unit-tests', 'security', 'compile', 'integration-tests', 'budget'],
+        budgetNeeds: ['static', 'unit-tests', 'security', 'compile', 'integration-tests'],
       })
     })
   })

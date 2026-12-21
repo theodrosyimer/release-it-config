@@ -182,7 +182,7 @@ const giveVsceToken = (document: Document, job: YAMLMap): void => {
  * quotes are double. A string holding a single quote, a backslash or a line break keeps its double
  * quotes, which oxfmt keeps too.
  */
-export const useSingleQuotes = (document: Document): void => {
+const useSingleQuotes = (document: Document): void => {
   visit(document, {
     Scalar: (_key, node) => {
       if (node.type !== Scalar.QUOTE_DOUBLE || /['\\\n]/.test(String(node.value))) return

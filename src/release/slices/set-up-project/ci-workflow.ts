@@ -1,15 +1,14 @@
 /**
  * A single package's CI workflow, written from my CI template (templates/npm-registry/
- * pnpm11+-oxc/main.yml) when the project has none: the setup changes only what the project and
- * its test-config contract make it change, and marks the file as its own, so a later run writes it
- * again.
+ * pnpm11+-oxc/main.yml) when the project has none.
  */
-import { type Document, type YAMLMap, isMap, isSeq, parseDocument } from 'yaml'
+import { type Document, isMap, isSeq, parseDocument } from 'yaml'
 
-import { usePins } from '#/release/slices/set-up-project/project-workflows'
-import { useSingleQuotes } from '#/release/slices/set-up-project/release-workflow'
 import type { MissingScript } from '#/release/slices/set-up-project/set-up-project.errors'
 import type { TestConfigContract } from '#/release/slices/set-up-project/test-config-contract'
+
+/** The name my CI template gives the workflow, the one the release's `workflow_run` names. */
+export const CI_WORKFLOW_NAME = 'NPM Package CI'
 
 /** The first line of a CI workflow the setup wrote: a workflow without it is the project's own. */
 export const CI_WORKFLOW_MARKER =
@@ -21,195 +20,81 @@ export type CiWorkflowOptions = {
   testConfig: TestConfigContract
   /** The names of the project's package.json scripts. */
   scripts: ReadonlyArray<string>
-  actionPins: ReadonlyMap<string, string>
 }
 
-const BUDGET_JOB = 'budget'
-
-/** The name a workflow's `name` gives it, the one the release's `workflow_run` names it by. */
-export const getWorkflowName = (text: string): string => {
-  const name: unknown = parseDocument(text).get('name')
-
-  if (typeof name === 'string') return name
-  throw new Error('the CI workflow template has no name')
-}
-
-const getJobs = (document: Document): YAMLMap => {
-  const jobs = document.get('jobs')
-
-  if (isMap(jobs)) return jobs
-  throw new Error('the CI workflow template has no jobs')
-}
-
-/** The script a step runs, `pnpm <script>`; none for any other step. */
+/** The script a step runs, `pnpm <script>`; none for `pnpm ci`, the install, and any other step. */
 const getScript = (step: unknown): string | undefined => {
   const run = isMap(step) ? step.get('run') : undefined
 
-  return typeof run === 'string' ? /^pnpm ([\w:.-]+)$/.exec(run)?.[1] : undefined
+  return /^pnpm (?!ci$)([\w:-]+)$/.exec(String(run))?.[1]
 }
 
-/** Every step of the template, across its jobs. */
-const getSteps = (document: Document): Array<unknown> =>
-  getJobs(document).items.flatMap(({ value }) => {
+const isDownload = (step: unknown): boolean =>
+  isMap(step) && String(step.get('uses')).startsWith('actions/download-artifact@')
+
+/** Leaves out each step whose script the project lacks, and each job left with no script to run. */
+const leaveOutMissingScripts = (document: Document, scripts: ReadonlyArray<string>): void => {
+  const jobs = document.get('jobs')
+
+  if (!isMap(jobs)) return
+  const leftOut = jobs.items.flatMap(({ key, value }) => {
     const steps = isMap(value) ? value.get('steps') : undefined
 
-    return isSeq(steps) ? steps.items : []
-  })
-
-/**
- * The scripts the template runs that every single package must have, and lacks: test-config's
- * written always, with the command that writes them, and the scripts other packages own.
- */
-const findMissingScripts = (
-  document: Document,
-  testConfig: TestConfigContract,
-  scripts: ReadonlyArray<string>,
-): Array<MissingScript> => {
-  const required = new Map<string, string>([
-    ...testConfig.TEST_SCRIPTS.filter(
-      ({ writtenWhen, places }) =>
-        writtenWhen === 'always' &&
-        (places.includes('package') || places.includes('single-package-project')),
-    ).map(({ name }): [string, string] => [name, testConfig.SETUP_COMMAND]),
-    ...testConfig.CALLED_SCRIPTS.filter(({ form }) => form === 'script').map(
-      ({ name, setUpBy }): [string, string] => [name, setUpBy],
-    ),
-  ])
-
-  return getSteps(document).flatMap((step) => {
-    const script = getScript(step)
-    const setUpBy = script === undefined ? undefined : required.get(script)
-
-    return script === undefined || setUpBy === undefined || scripts.includes(script)
-      ? []
-      : [{ name: script, setUpBy }]
-  })
-}
-
-/** Jobs removed, and taken out of the jobs that wait on them. */
-const removeJobs = (document: Document, names: Array<string>): void => {
-  const jobs = getJobs(document)
-
-  for (const name of names) jobs.delete(name)
-
-  for (const { value } of jobs.items) {
-    const needs = isMap(value) ? value.get('needs') : undefined
-
-    if (isSeq(needs)) needs.items = needs.items.filter((need) => !names.includes(String(need)))
-    else if (isMap(value) && names.includes(String(needs))) value.delete('needs')
-  }
-}
-
-/**
- * A step whose script test-config writes only for some packages (`depends-on-react`,
- * `mutating-package`) goes when the project has no such script; a job left with no script of the
- * contract goes too, and leaves the jobs that wait on it.
- */
-const keepWrittenScripts = (
-  document: Document,
-  testConfig: TestConfigContract,
-  scripts: ReadonlyArray<string>,
-): void => {
-  const conditional = new Set(
-    testConfig.TEST_SCRIPTS.filter(({ writtenWhen }) => writtenWhen !== 'always').map(
-      ({ name }) => name,
-    ),
-  )
-  const contractScripts = new Set([
-    ...testConfig.TEST_SCRIPTS.map(({ name }) => name),
-    ...testConfig.CALLED_SCRIPTS.map(({ name }) => name),
-  ])
-  const jobs = getJobs(document)
-  const removed = jobs.items.flatMap(({ key, value }) => {
-    const steps = isMap(value) ? value.get('steps') : undefined
-
-    if (!isSeq(steps)) return []
-    const before = steps.items.filter((step) => contractScripts.has(getScript(step) ?? ''))
+    if (!isSeq(steps) || !steps.items.some((step) => getScript(step) !== undefined)) return []
     steps.items = steps.items.filter((step) => {
       const script = getScript(step)
 
-      return script === undefined || !conditional.has(script) || scripts.includes(script)
+      return script === undefined || scripts.includes(script)
     })
-    const after = steps.items.filter((step) => contractScripts.has(getScript(step) ?? ''))
 
-    return before.length > 0 && after.length === 0 ? [String(key)] : []
+    return steps.items.some((step) => getScript(step) !== undefined) ? [] : [String(key)]
   })
 
-  removeJobs(document, removed)
-}
-
-/** The step that downloads what another job uploaded. */
-const isDownload = (step: unknown): boolean => {
-  const uses = isMap(step) ? step.get('uses') : undefined
-
-  return typeof uses === 'string' && uses.startsWith('actions/download-artifact@')
-}
-
-/**
- * A package with no build script compiles nothing: the job that builds goes, and so does every
- * download of what it would have uploaded.
- */
-const compileNothing = (document: Document): void => {
-  const jobs = getJobs(document)
-  const compiling = jobs.items.flatMap(({ key, value }) => {
-    const steps = isMap(value) ? value.get('steps') : undefined
-
-    return isSeq(steps) && steps.items.some((step) => getScript(step) === 'build')
-      ? [String(key)]
-      : []
-  })
+  for (const name of leftOut) jobs.delete(name)
 
   for (const { value } of jobs.items) {
-    const steps = isMap(value) ? value.get('steps') : undefined
-
-    if (isSeq(steps)) steps.items = steps.items.filter((step) => !isDownload(step))
-  }
-  removeJobs(document, compiling)
-}
-
-/** Each job stops at the CI budget, and the budget job fails a run that went past it. */
-const holdToBudget = (document: Document, seconds: number): void => {
-  for (const { key, value } of getJobs(document).items) {
     if (!isMap(value)) continue
-    value.set('timeout-minutes', document.createNode(Math.ceil(seconds / 60)))
-
-    if (String(key) !== BUDGET_JOB) continue
+    const needs = value.get('needs')
     const steps = value.get('steps')
 
-    if (!isSeq(steps)) continue
+    if (isSeq(needs)) needs.items = needs.items.filter((need) => !leftOut.includes(String(need)))
 
-    for (const step of steps.items) {
-      const environment = isMap(step) ? step.get('env') : undefined
-
-      if (isMap(environment) && environment.has('BUDGET_SECONDS'))
-        environment.set('BUDGET_SECONDS', document.createNode(seconds))
-    }
+    // The one job it waits on is left out: it has nothing to wait for, nor to download
+    if (!leftOut.includes(String(needs)) || !isSeq(steps)) continue
+    value.delete('needs')
+    steps.items = steps.items.filter((step) => !isDownload(step))
   }
 }
 
-/** The CI workflow written, or the scripts the project lacks to run it. */
-export type CiWorkflowPlan =
-  | { _tag: 'Written'; text: string }
-  | { _tag: 'MissingScripts'; missing: Array<MissingScript> }
-
-export const createCiWorkflow = ({
+/** The scripts my template runs that every package has, and this one lacks. */
+export const findMissingScripts = ({
   template,
   testConfig,
   scripts,
-  actionPins,
-}: CiWorkflowOptions): CiWorkflowPlan => {
-  const document = parseDocument(usePins(template, actionPins))
-  const missing = findMissingScripts(document, testConfig, scripts)
+}: CiWorkflowOptions): Array<MissingScript> =>
+  [
+    ...testConfig.TEST_SCRIPTS.filter(({ writtenWhen }) => writtenWhen === 'always').map(
+      ({ name }) => ({ name, setUpBy: testConfig.SETUP_COMMAND }),
+    ),
+    ...testConfig.CALLED_SCRIPTS.map(({ name, setUpBy }) => ({ name, setUpBy })),
+  ].filter(({ name }) => template.includes(`run: pnpm ${name}\n`) && !scripts.includes(name))
 
-  if (missing.length > 0) return { _tag: 'MissingScripts', missing }
-  keepWrittenScripts(document, testConfig, scripts)
+/** Each job stops at the CI budget, and the last one fails a run that went past it. */
+const holdToBudget = (document: Document, seconds: number): void => {
+  const jobs = document.get('jobs')
 
-  if (!scripts.includes('build')) compileNothing(document)
+  if (!isMap(jobs)) return
+
+  for (const { value } of jobs.items)
+    if (isMap(value)) value.set('timeout-minutes', Math.ceil(seconds / 60))
+  document.setIn(['jobs', 'budget', 'steps', 0, 'env', 'BUDGET_SECONDS'], seconds)
+}
+
+export const createCiWorkflow = ({ template, testConfig, scripts }: CiWorkflowOptions): string => {
+  const document = parseDocument(template)
+
+  leaveOutMissingScripts(document, scripts)
   holdToBudget(document, testConfig.BUDGETS.ci.seconds)
-  useSingleQuotes(document)
 
-  return {
-    _tag: 'Written',
-    text: `${CI_WORKFLOW_MARKER}\n${document.toString({ lineWidth: 0, flowCollectionPadding: false })}`,
-  }
+  return `${CI_WORKFLOW_MARKER}\n${document.toString({ lineWidth: 0, flowCollectionPadding: false })}`
 }

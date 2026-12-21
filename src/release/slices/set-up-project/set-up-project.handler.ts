@@ -41,8 +41,9 @@ import type { RepositoryPort } from '#/release/domain/repository.port'
 import { type WorkspacePort, getPublishedPackageNames } from '#/release/domain/workspace.port'
 import {
   CI_WORKFLOW_MARKER,
+  CI_WORKFLOW_NAME,
   createCiWorkflow,
-  getWorkflowName,
+  findMissingScripts,
 } from '#/release/slices/set-up-project/ci-workflow'
 import {
   addToOxfmtConfigurationModule,
@@ -131,7 +132,7 @@ type Refusal = { _tag: 'Refused'; error: SetUpProjectError }
 
 const refuse = (error: SetUpProjectError): Refusal => ({ _tag: 'Refused', error })
 
-/** A step answers a string, or nothing, when it goes on: anything else it answers is its refusal. */
+/** A step answers a string, or nothing, when it goes on: an object is its refusal. */
 const isRefusal = <Value extends string | undefined>(value: Value | Refusal): value is Refusal =>
   typeof value === 'object'
 
@@ -157,11 +158,6 @@ const findPublishingTarget = (
 
 const isPublishingToNpm = (workflows: Array<ProjectWorkflow>): boolean =>
   findPublishingTarget(workflows) === 'npm'
-
-/** The CI workflow the release runs after: the project's own, or one the setup writes. */
-type CiWorkflowPlan =
-  | { _tag: 'Found'; name: string }
-  | { _tag: 'Written'; name: string; text: string }
 
 const RELEASE_VERSION_PATTERN = /^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/
 
@@ -225,16 +221,16 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
 
     if (versionRefusal !== undefined) return versionRefusal
 
-    const ciWorkflow = this.planCiWorkflow({
-      workflows,
-      after,
-      ciTemplate,
-      testConfig,
-      scripts: Object.keys(packageJson.scripts ?? {}),
-    })
+    const foundCiWorkflow = this.findCiWorkflow(workflows, after)
 
-    if (ciWorkflow._tag === 'Refused') return ciWorkflow
-    const ciWorkflowName = ciWorkflow.name
+    if (isRefusal(foundCiWorkflow)) return foundCiWorkflow
+    const writtenCiWorkflow =
+      foundCiWorkflow === undefined
+        ? this.writeCiWorkflow(packageJson, ciTemplate, testConfig)
+        : undefined
+
+    if (isRefusal(writtenCiWorkflow)) return writtenCiWorkflow
+    const ciWorkflowName = foundCiWorkflow ?? CI_WORKFLOW_NAME
 
     // A monorepo publishes its workspace packages at one version, the root's (owner, 2026-12-10).
     const publishes = releaseTarget === 'npm' || releaseTarget === 'github-packages'
@@ -275,11 +271,12 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
           ciWorkflowName,
           actionPins: getActionPins(workflows),
           hasBuildScript: hasScript(packageJson, 'build'),
-          downloadsCompiledOutput: ciWorkflow._tag === 'Written' && hasScript(packageJson, 'build'),
+          downloadsCompiledOutput:
+            writtenCiWorkflow !== undefined && hasScript(packageJson, 'build'),
           isMonorepo,
         }),
       ],
-      ...(ciWorkflow._tag === 'Written' ? [[CI_WORKFLOW_PATH, ciWorkflow.text] as const] : []),
+      ...(writtenCiWorkflow === undefined ? [] : [[CI_WORKFLOW_PATH, writtenCiWorkflow] as const]),
       [
         PACKAGE_JSON_PATH,
         addReleaseSetup(
@@ -311,7 +308,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
         .filter(
           (workflow) =>
             workflow.path !== RELEASE_WORKFLOW_PATH &&
-            !(ciWorkflow._tag === 'Written' && workflow.path === CI_WORKFLOW_PATH),
+            !workflow.text.startsWith(CI_WORKFLOW_MARKER),
         )
         .map((workflow): [string, string] => [workflow.path, useCleanInstall(workflow.text)]),
     ])
@@ -415,49 +412,23 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     return refuse(new VersionBehindTagError(version, tag))
   }
 
-  /**
-   * The CI workflow the release runs after: the one `--after` names, else the project's own, else
-   * one written from my CI template for a single package, which a later run writes again.
-   */
-  planCiWorkflow({
-    workflows,
-    after,
-    ciTemplate,
-    testConfig,
-    scripts,
-  }: {
-    workflows: Array<ProjectWorkflow>
-    after: string | undefined
-    ciTemplate: string
-    testConfig: TestConfigContract | undefined
-    scripts: Array<string>
-  }): CiWorkflowPlan | Refusal {
-    const found = this.findCiWorkflow(
-      workflows.filter((workflow) => !workflow.text.startsWith(CI_WORKFLOW_MARKER)),
-      after,
-    )
-
-    if (isRefusal(found)) return found
-
-    if (found !== undefined) return { _tag: 'Found', name: found }
-
-    if (this.workspace.listPackages().some(({ path }) => path !== '.'))
-      return refuse(new NoCiWorkflowError())
-
+  /** A single package's CI workflow, from my template and the scripts of its test-config. */
+  writeCiWorkflow(
+    packageJson: PackageJson,
+    template: string,
+    testConfig: TestConfigContract | undefined,
+  ): string | Refusal {
     if (testConfig === undefined) return refuse(new TestConfigMissingError())
-    const written = createCiWorkflow({
-      template: ciTemplate,
-      testConfig,
-      scripts,
-      actionPins: getActionPins(workflows),
-    })
+    const scripts = Object.keys(packageJson.scripts ?? {})
 
-    if (written._tag === 'MissingScripts')
-      return refuse(new MissingTestScriptsError(written.missing))
+    const missing = findMissingScripts({ template, testConfig, scripts })
 
-    return { _tag: 'Written', name: getWorkflowName(written.text), text: written.text }
+    return missing.length > 0
+      ? refuse(new MissingTestScriptsError(missing))
+      : createCiWorkflow({ template, testConfig, scripts })
   }
 
+  /** The CI workflow the release runs after; none for a single package that has none. */
   findCiWorkflow(
     workflows: Array<ProjectWorkflow>,
     after: string | undefined,
@@ -475,10 +446,15 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
 
       return named.name
     }
-    const ciWorkflows = workflows.filter((workflow) => workflow.isCi)
+    const ciWorkflows = workflows.filter(
+      (workflow) => workflow.isCi && !workflow.text.startsWith(CI_WORKFLOW_MARKER),
+    )
     const [only, ...others] = ciWorkflows
 
-    if (only === undefined) return undefined
+    if (only === undefined)
+      return this.workspace.listPackages().some(({ path }) => path !== '.')
+        ? refuse(new NoCiWorkflowError())
+        : undefined
 
     if (others.length > 0)
       return refuse(new SeveralCiWorkflowsError(ciWorkflows.map((workflow) => workflow.name)))

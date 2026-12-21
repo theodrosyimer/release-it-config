@@ -9,15 +9,10 @@ import { z } from 'zod'
 
 const testScriptSchema = z.looseObject({
   name: z.string().min(1),
-  places: z.array(z.enum(['package', 'single-package-project', 'monorepo-root'])),
   writtenWhen: z.enum(['always', 'depends-on-react', 'mutating-package']),
 })
 
-const calledScriptSchema = z.looseObject({
-  name: z.string().min(1),
-  form: z.enum(['script', 'command']),
-  setUpBy: z.string().min(1),
-})
+const calledScriptSchema = z.looseObject({ name: z.string().min(1), setUpBy: z.string().min(1) })
 
 export const testConfigContractSchema = z.object({
   TEST_SCRIPTS: z.array(testScriptSchema),
