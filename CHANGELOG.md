@@ -1,5 +1,26 @@
 # Changelog
 
+## [3.1.0](https://github.com/theodrosyimer/release-it-config/compare/3.0.0...3.1.0) (2026-12-21)
+
+### ✨ Features
+
+* keep the action digests of the setup's CI workflow ([39611c7](https://github.com/theodrosyimer/release-it-config/commit/39611c77675dd3ac9c39f718e3b0ffdd025939a0))
+* release only the commit CI tested ([fb26b6f](https://github.com/theodrosyimer/release-it-config/commit/fb26b6faf80d8e5adac1321e79ab2dcb5a972c62))
+* write a single package's CI workflow ([d1a0098](https://github.com/theodrosyimer/release-it-config/commit/d1a00989bcc88808542f6594d86021f14b1efe23))
+
+### 🐛 Bug Fixes
+
+* run the first publish again safely ([3abc660](https://github.com/theodrosyimer/release-it-config/commit/3abc6601eb4a13476857d72bc3b4c61aba9df84d))
+* say when npm does not list a release yet ([e3851c6](https://github.com/theodrosyimer/release-it-config/commit/e3851c6e190f0f30370b03b3e4c43fd98a8123f2))
+
+### 📚 Documentation
+
+* write the README, the docs and the contract in my own voice ([440f76a](https://github.com/theodrosyimer/release-it-config/commit/440f76a3a9746a074b9acccbbc0bfef8d5ffd6b7))
+
+### ♻️ Code Refactoring
+
+* rebuild the CI workflow's code test by test ([dada7cb](https://github.com/theodrosyimer/release-it-config/commit/dada7cb7284ec2c84935003b048505616b331ef9))
+
 ## [3.0.0](https://github.com/theodrosyimer/release-it-config/compare/2.0.1...3.0.0) (2026-12-20)
 
 ### ⚠ BREAKING CHANGES
