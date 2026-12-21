@@ -10,7 +10,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
 - **run**: pnpm dlx @thyi/release-it-config setup
 - **commands**:
   - **setup**:
-    - **arguments**: [--target &lt;npm|vscode-marketplace|github-release|verdaccio&gt;] [--after &lt;workflow&gt;]
+    - **arguments**: [--target &lt;npm|vscode-marketplace|github-packages|github-release|verdaccio&gt;] [--after &lt;workflow&gt;]
     - **description**: Sets a project up for its releases, once, from its root. It is safe to run again: it only writes what changed. When the project cannot release with it, it writes nothing and says why (`refusals`).
     - **publishing**:
       - **optIn**: With no `--target`, a project makes a GitHub release and nothing else; an extension (`engines.vscode` in package.json) also goes to the VS Code Marketplace.

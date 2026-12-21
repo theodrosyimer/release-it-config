@@ -20,6 +20,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
 import { COMMAND_LINE } from '#/release/contracts/command-line'
+import { RELEASE_TARGET_NAMES } from '#/release/contracts/release-targets'
 import {
   type ScratchProject,
   createCiWorkflowFixture,
@@ -153,6 +154,12 @@ describe('the command line', () => {
         'no package.json: run the setup at the root of a Node project, which release-it releases from its package.json',
       ]),
     })
+  })
+
+  it('names every target the setup accepts in its usage', () => {
+    const { stderr } = run(createScratch({}), [])
+
+    expect(stderr).toContain(`--target <${RELEASE_TARGET_NAMES.join('|')}>`)
   })
 
   it('exits with 2 on no command, an unknown one, an unknown option or target, or an argument the command does not take, printing the usage', () => {

@@ -4,13 +4,14 @@
  * and the contract records them, so the contract reference and the program cannot say different
  * things.
  */
+import { RELEASE_TARGET_NAMES } from '#/release/contracts/release-targets'
+
 export const COMMAND_LINE = {
   program: 'release-it-config',
   run: 'pnpm dlx @thyi/release-it-config setup',
   commands: {
     setup: {
-      arguments:
-        '[--target <npm|vscode-marketplace|github-release|verdaccio>] [--after <workflow>]',
+      arguments: `[--target <${RELEASE_TARGET_NAMES.join('|')}>] [--after <workflow>]`,
       description:
         'Sets a project up for its releases, once, from its root. It is safe to run again: it only writes what changed. When the project cannot release with it, it writes nothing and says why (`refusals`).',
       publishing: {
