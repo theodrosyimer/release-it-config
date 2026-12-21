@@ -1,6 +1,6 @@
 # The release-it settings, shared and by kind of project
 
-What the owner's release-it configurations hold, measured on 2026-12-10: which settings every
+What my release-it configurations hold, measured on 2026-12-10: which settings every
 project shares, which differ by the kind of project, and the settings that do nothing. The setup
 script and the shared `.release-it.json` follow it.
 
@@ -176,13 +176,13 @@ holds, which it refuses.
 
 ## Where a release can go
 
-| Target                                     | Used by                                  | Runs on                                                                                   |
-| ------------------------------------------ | ---------------------------------------- | ----------------------------------------------------------------------------------------- |
-| GitHub release                             | every project                            | release-it's `github` plugin, with the workflow's `GITHUB_TOKEN`                          |
-| npm's public registry                      | oxc-config, eslint-config, webcapt       | the release workflow's `pnpm publish`, through OIDC trusted publishing                    |
-| VS Code Marketplace                        | claude-code-schemas, one-dark-pro-custom | `vsce publish -p "$VSCE_PAT"`, a hook of release-it                                       |
-| GitHub Packages, the owner's private tools | `@theodrosyimer/contract`, the pilot     | the release workflow's `pnpm publish` with its own `GITHUB_TOKEN` (`packages: write`)     |
-| The owner's registry, Verdaccio on the Mac | none yet (`verdaccio-setup`'s step 1)    | not GitHub's runners: they cannot reach the Mac (`verdaccio-setup/plan.md`, "The design") |
+| Target                            | Used by                                  | Runs on                                                                                   |
+| --------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------- |
+| GitHub release                    | every project                            | release-it's `github` plugin, with the workflow's `GITHUB_TOKEN`                          |
+| npm's public registry             | oxc-config, eslint-config, webcapt       | the release workflow's `pnpm publish`, through OIDC trusted publishing                    |
+| VS Code Marketplace               | claude-code-schemas, one-dark-pro-custom | `vsce publish -p "$VSCE_PAT"`, a hook of release-it                                       |
+| GitHub Packages, my private tools | `@theodrosyimer/contract`, the pilot     | the release workflow's `pnpm publish` with its own `GITHUB_TOKEN` (`packages: write`)     |
+| My registry, Verdaccio on my Mac  | none yet (`verdaccio-setup`'s step 1)    | not GitHub's runners: they cannot reach the Mac (`verdaccio-setup/plan.md`, "The design") |
 
 npm's trusted publishing ties a package to one workflow file: the publisher configured on
 npmjs.com names the repository and the workflow's file name, `.yml` included, which must exist in
@@ -211,7 +211,7 @@ lockfile hashes, and `tt-package-demo`, which releases with changesets, not to a
 - **The latest versions** (`pnpm view`, 2026-12-10): release-it 21.2.0 and
   `@release-it/conventional-changelog` 12.0.2, both with engines
   `^22.22.2 || ^24.15.0 || >=26.0.0`; the plugin's peer range takes release-it 18 to 21. Every live
-  project's `.nvmrc` is Node 26 (26.14.0, renovate-setup 26.15.0). Node 24.14.1, the floor the
-  owner's stack names, is outside `^24.15.0`. The install gate refused release-it 21.2.0 on
+  project's `.nvmrc` is Node 26 (26.14.0, renovate-setup 26.15.0). Node 24.14.1, the floor my
+  stack names, is outside `^24.15.0`. The install gate refused release-it 21.2.0 on
   2026-12-10, "published only 3 days ago" (2026-12-06); 21.1.3 (2026-11-22) is the newest
   older one.

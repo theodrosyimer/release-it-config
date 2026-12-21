@@ -32,7 +32,7 @@ export const PROJECT_LAYOUT = {
   releaseWorkflow: {
     path: '.github/workflows/release.yml',
     description:
-      "The release workflow, the owner's template for the target. It runs after the project's CI workflow, which a project needs to be set up.",
+      "The release workflow, my template for the target. It runs after the project's CI workflow, which a project needs to be set up.",
   },
   workflowsFolder: {
     path: '.github/workflows',

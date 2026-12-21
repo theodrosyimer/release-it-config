@@ -18,7 +18,7 @@ export const RELEASE_TARGETS = {
   },
   'github-packages': {
     description:
-      "GitHub Packages' npm registry, for the owner's private tools: the release workflow publishes with `pnpm publish` and its own `GITHUB_TOKEN` (`packages: write`), after release-it's GitHub release; the package is scoped to its repository's owner, and its first version needs no publish by hand.",
+      "GitHub Packages' npm registry, for my private tools: the release workflow publishes with `pnpm publish` and its own `GITHUB_TOKEN` (`packages: write`), after release-it's GitHub release; the package is scoped to its repository's owner, and its first version needs no publish by hand.",
     readFrom: 'Never read: publishing is named with `--target github-packages` on every run.',
   },
   'github-release': {
@@ -27,7 +27,7 @@ export const RELEASE_TARGETS = {
   },
   verdaccio: {
     description:
-      "The owner's npm registry, Verdaccio on the Mac. Refused for now: GitHub's runners cannot reach it, and the owner's homelab runners do not exist yet.",
+      "My npm registry, Verdaccio on my Mac. Refused for now: GitHub's runners cannot reach it, and my homelab runners do not exist yet.",
     readFrom: 'Never read: named with `--target verdaccio`, which is refused for now.',
   },
 } as const

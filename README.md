@@ -1,7 +1,7 @@
 # release-it-config
 
-The owner's shared release-it configuration, and the one-time setup that makes a project release
-with it:
+My shared release-it configuration, and the one-time setup that makes a project release with
+it:
 
 ```sh
 pnpm dlx @thyi/release-it-config setup                 # the GitHub release alone, or the VS Code Marketplace
@@ -18,7 +18,7 @@ to run it, step by step:
 "When to run it, step by step".
 
 Run at a project's root, the setup writes `.release-it.json` extending the shared configuration, the
-release workflow from the owner's template, and release-it's scripts and development
+release workflow from my template, and release-it's scripts and development
 dependencies. A release is cut only when a commit gives a consumer something new (`feat`, `fix`,
 `perf`, `revert`, or a breaking change). Publishing happens only for a project that opts in, named with `--target` on every run: a run
 with none refuses a project that publishes.

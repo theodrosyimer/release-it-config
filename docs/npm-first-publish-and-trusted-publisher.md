@@ -78,7 +78,7 @@ running it again.
 
 ## The steps, in order
 
-Each needs the owner's npm account and its two-factor authentication, which an agent cannot
+Each needs my npm account and its two-factor authentication, which an agent cannot
 answer: a non-interactive publish stops with `ERR_PNPM_OTP_NON_INTERACTIVE`, and `npm trust`
 with `EOTP` and a browser link.
 
