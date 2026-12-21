@@ -1,123 +1,139 @@
-# An npm package's first publish and its trusted publisher
+# A new npm package's first publish
 
-This page holds the one-time steps a new npm package needs before its release workflow can
-publish it, as measured on `@thyi/renovate-config` on 2026-12-10, and it holds nothing else: what
-the workflow does on every release is
-[settings-by-kind-of-project.md](settings-by-kind-of-project.md), "Where a release can go".
+My release workflow publishes every release to npm by itself, except the first one. I publish that
+one by hand, once per package. This page is how. What the workflow does on every release is in [Why
+each release setting is as it is](settings-by-kind-of-project.md), "Where a release can go".
 
-## Why there is a first time
+## Why the first one is by hand
 
-The release workflow publishes through OIDC trusted publishing, and npm sets a trusted publisher
-only for a package it already holds (npm/cli#8544, quoted in oxc-config's release workflow). The
-first release of a new package therefore fails at the workflow's publish step: on
-`renovate-config`'s `v1.2.0` run, pnpm's token exchange answered 404 ("Skipped OIDC:
-ERR_PNPM_AUTH_TOKEN_EXCHANGE … status code 404"), then the registry `404 Not Found`. The release
-itself, the tag and the GitHub release, is cut before that step.
+The workflow publishes without a token: npm trusts it because it is registered as the package's
+"trusted publisher". npm only accepts that registration for a package it already holds
+(npm/cli#8544). A new package is not there yet, so the workflow's publish step fails with a 404.
+
+Only that step fails. The tag and the GitHub release are made before it.
 
 ## When to run it, step by step
 
-`pnpm release:first-publish` runs the three steps below in order, from a terminal at the
-project's root; the setup writes the script into every project it sets up for npm, as
-`release-it-config publish` (this repository: `pnpm build && node dist/cli.js publish`). What it
-answers is the contract reference's `npmOutcomes` ([contract-reference.md](contract-reference.md)).
+`pnpm release:first-publish` does everything below in one command. The setup adds it to every
+project that publishes to npm, as `release-it-config publish`. In this repository it is `pnpm build
+&& node dist/cli.js publish`.
 
-**A package npm does not hold yet:**
+### A new package
 
-1. `pnpm dlx @thyi/release-it-config setup --target npm` at the project's root. From a terminal
-   it can already publish, when the project has a release and its tree is clean at that release's
-   tag; else it says so (`NoReleaseYet`, `NotAtRelease`), and the next steps do it.
-2. `pnpm install`, then commit what the setup wrote, and push.
-3. CI runs, then the release workflow: on the next `feat`, `fix`, `perf`, `revert` or breaking
-   change, it cuts the release (the tag, the release commit, the GitHub release), and its
-   `Publish` step fails, as npm holds no such package yet. That failure is expected, once.
-4. `git pull`: the release commit arrives, HEAD is at the release's tag, the tree is clean.
-5. `pnpm release:first-publish`, from a terminal: it signs you in when you are not, builds and
-   publishes that release, then adds `release.yml` as the trusted publisher, then unpublishes the
-   placeholder `0.0.0-stage` when npm lists it (below, "What to expect"); approve npm's two-factor
-   prompt at each step.
-6. From the next release on, the release workflow publishes by itself.
+1. At the project's root, set it up for npm:
 
-**A package npm already holds** (one that published another way before): run
-`pnpm release:first-publish` once, from a terminal, anywhere on `main`; it adds the trusted
-publisher alone. The setup does the same on the run that opts the project in to npm.
+   ```sh
+   pnpm dlx @thyi/release-it-config setup --target npm
+   ```
 
-**A monorepo** (a `pnpm-workspace.yaml`): every workspace package that is not private publishes,
-at one version, the root's; the root's `package.json` is private, and the setup refuses
-`--target npm` when no workspace package is public.
+2. Run `pnpm install`, commit what the setup wrote, and push.
+3. Wait for the first release: the next `feat`, `fix`, `perf`, `revert` or breaking change on
+   `main` makes one. Its `Publish` step fails. This is expected, and happens once.
+4. Run `git pull`, to be on the release's commit, with nothing uncommitted.
+5. From a terminal, publish that release:
 
-1. `pnpm dlx @thyi/release-it-config setup --target npm` at the monorepo's root. Its answer names
-   the packages it publishes. `.release-it.json` gives each package the root's version after the
-   bump; the release workflow publishes them with `pnpm -r publish --access public`.
-2. `pnpm install`, commit what the setup wrote, and push.
-3. CI runs, then the release workflow cuts the release: one tag, one changelog, every
-   `package.json` at the new version in the release commit. Its `Publish` step fails, as npm holds
-   none of the packages yet; once.
-4. `git pull`: HEAD at the release's tag, the tree clean.
-5. `pnpm release:first-publish`, from a terminal at the root: one `pnpm -r publish` publishes
-   every package npm does not hold, then each package gets `release.yml` as its trusted publisher
-   and loses its `0.0.0-stage`; approve npm's two-factor prompt at each step, once per package
-   for the trusted publisher.
-6. From the next release on, the release workflow publishes every package by itself.
+   ```sh
+   pnpm release:first-publish
+   ```
 
-A package that becomes public later needs its own trusted publisher: run
-`pnpm release:first-publish` again; it publishes what npm does not hold, and adds the trusted
-publishers again.
+   It signs me in if needed, builds, publishes, and registers `release.yml` as the trusted
+   publisher. Then it removes `0.0.0-stage`, a placeholder npm makes. npm asks for a two-factor
+   approval at each step.
 
-**When it says "Nothing failed: npm takes some minutes to list a first publish"** (exit code 0):
-the release is published and trusted. Run it again once `pnpm view <package> versions` lists the
-release, to remove `0.0.0-stage`; it never removes that placeholder while it is the only version
-npm lists.
+From the next release on, the workflow publishes by itself.
 
-**When npm prints `E409`, "a trusted publisher configuration … already exists"**: an earlier run
-added it; the command goes on to the placeholder.
+When the project already has a release, and I run the setup from a terminal on that release's
+commit, the setup does step 5 itself. Otherwise it says why it did not: `NoReleaseYet` or
+`NotAtRelease`.
 
-**When it stops on a step** (exit code 3, the step named): fix what its output says, then run it
-again. A package npm already shows is not published twice; npm can take minutes to show a first
-publish (below, "What to expect"), so wait for `pnpm view <package> versions` to list it before
-running it again.
+### A package npm already holds
 
-## The steps, in order
+I run `pnpm release:first-publish` once, from a terminal, anywhere on `main`. It only registers the
+trusted publisher. The setup does the same on the run that opts the project in to npm.
 
-Each needs my npm account and its two-factor authentication, which an agent cannot
-answer: a non-interactive publish stops with `ERR_PNPM_OTP_NON_INTERACTIVE`, and `npm trust`
-with `EOTP` and a browser link.
+### A monorepo
 
-1. **Sign in to npm.** `pnpm login` keeps the token in pnpm's own file,
-   `~/Library/Preferences/pnpm/auth.ini`, never `~/.npmrc`: after it `pnpm whoami` answered the
-   account and `npm whoami` 401. npm reads the same sign-in with
+A monorepo is a project with a `pnpm-workspace.yaml`. The steps are the same, at the root. What
+changes:
+
+- Every workspace package that is not private is published, at the root's version. The setup names
+  them, and refuses `--target npm` when there is none. `.release-it.json` gives each one the root's
+  version, and the workflow publishes them with `pnpm -r publish --access public`.
+- The root's own `package.json` is private.
+- A release is one tag and one changelog, with every `package.json` at the new version.
+- `pnpm release:first-publish` publishes all the packages npm does not hold in one go (`pnpm -r
+  publish`), then registers the trusted publisher of each one and removes its `0.0.0-stage`. That is
+  one approval per package.
+
+When a package becomes public later, I run `pnpm release:first-publish` again.
+
+## When something goes wrong
+
+What the command can answer is listed in the
+[contract reference](contract-reference.md), under `npmOutcomes`.
+
+| What I see                                                                | What it means                                                      | What I do                                                                                   |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| "Nothing failed: npm takes some minutes to list a first publish" (exit 0) | The release is published and trusted, but npm does not list it yet | Run it again once `pnpm view <package> versions` lists the release, to remove `0.0.0-stage` |
+| `E409`, "a trusted publisher configuration … already exists"              | An earlier run registered it                                       | Nothing: the command goes on                                                                |
+| It stops and names a step (exit 3)                                        | That step failed                                                   | Fix what it says, wait until npm lists what was published, and run it again                 |
+
+Running it again is safe once npm lists the release: a version npm shows is never published twice.
+The placeholder is never removed while it is the only version npm lists.
+
+## The same thing by hand
+
+An agent cannot do these steps, because npm asks for my two-factor approval. Without a terminal,
+publishing stops with `ERR_PNPM_OTP_NON_INTERACTIVE`, and `npm trust` with `EOTP` and a browser
+link.
+
+1. **Sign in**, with `pnpm login`. pnpm keeps the token in its own file,
+   `~/Library/Preferences/pnpm/auth.ini`, not in `~/.npmrc`. So `pnpm whoami` works and `npm whoami`
+   answers 401, unless npm is told where to look:
    `npm_config_userconfig=$HOME/Library/Preferences/pnpm/auth.ini`.
-2. **Publish the latest release by hand**, from the project at its release commit, the tree
-   clean: `pnpm build`, then `pnpm publish --access public`, with the two-factor code. The
-   version is `package.json`'s, which release-it's npm plugin bumped with the tag.
-3. **Add the release workflow as the package's trusted publisher**, either way:
-   - on npmjs.com, the package's Settings, Trusted Publisher, GitHub Actions: organization or
-     user `theodrosyimer`, the repository's name, the workflow file name alone
-     (`release.yml`, its extension included, the file in `.github/workflows/`), no environment
-     name unless the workflow uses one, and `npm publish` allowed, since the workflow runs
-     `pnpm publish` (docs.npmjs.com/trusted-publishers, "For GitHub Actions": every field is
-     case-sensitive, and a mismatch is the first cause of `ENEEDAUTH` it names);
-   - or from the command line, npm 12's `npm trust` ("the command-line equivalent of managing
-     trusted publisher configurations on the npm website"):
-     `npx --yes npm@latest trust github <package> --file release.yml --repository <owner>/<repository> --allow-publish --userconfig=$HOME/Library/Preferences/pnpm/auth.ini`
-     (flags from npm 12.2.3's `npm trust github --help`; the Mac's npm 10.9.0 has no `trust`).
-     `--userconfig` gives it pnpm's sign-in, and only in its one-word form: with
-     `--userconfig <file>`, `npm trust` answers "Unknown positional argument" (`EUSAGE`), measured on
-     2026-12-10 with `--dry-run`, after it failed the first publish of this package.
+2. **Publish the release**, on its commit, with nothing uncommitted: `pnpm build`, then `pnpm
+   publish --access public`. release-it already set the version in `package.json`.
+3. **Register the trusted publisher**, one of two ways:
+   - On npmjs.com: the package's Settings, Trusted Publisher, GitHub Actions. I fill in the user
+     (`theodrosyimer`), the repository, and the workflow's file name alone: `release.yml`, with its
+     extension; the file is in `.github/workflows/`. I allow `npm publish`, because the workflow
+     runs `pnpm publish`, and leave the environment empty unless the workflow uses one. Every field
+     is case-sensitive: a typo is the first cause of `ENEEDAUTH` ([npm's
+     documentation](https://docs.npmjs.com/trusted-publishers), "For GitHub Actions").
+   - From a terminal, with npm 12:
 
-From then on the release workflow publishes each release, needing nobody.
+     ```sh
+     npx --yes npm@latest trust github <package> --file release.yml --repository <owner>/<repository> --allow-publish --userconfig=$HOME/Library/Preferences/pnpm/auth.ini
+     ```
 
-## What to expect after the first publish
+     `--userconfig=<file>` gives npm pnpm's sign-in, and must be one word. With a space
+     (`--userconfig <file>`), npm answers "Unknown positional argument" (`EUSAGE`). Older versions,
+     such as npm 10.9.0, have no `trust` command.
 
-- **npm takes a while to show it**: right after the publish, npm listed the package's only
-  version as `0.0.0-stage`; minutes later `1.3.0` was `latest`
-  (`pnpm view <package> versions dist-tags`), while its tarball still answered 404 to `pnpm dlx`
-  for some minutes more.
-- **`0.0.0-stage` stays until it is removed**: "Temporary package placeholder for staged
-  publishing", `"stub": true`, a version npm made when the package came to exist (it appeared again
-  with `@thyi/release-it-config`'s first publish, 0.2.0, on 2026-12-10). `pnpm release:first-publish`
-  removes it as its last step, `npm unpublish <package>@0.0.0-stage` with the two-factor code; a
-  dry run of that call was accepted (`- @thyi/release-it-config@0.0.0-stage`, npm 12.2.3). When npm
-  lists it only later (npm takes a while to show a first publish), run the command again.
-- **Reading the trusted publisher back needs the two-factor code too** (`npm trust list`,
-  `EOTP`): the first release whose publish step succeeds is the proof.
-- **GitHub-hosted runners only**: npm's trusted publishing does not take self-hosted runners.
+## Good to know
+
+- **npm is slow to show a first publish.** For some minutes it only lists `0.0.0-stage`. Then it
+  lists the release, and `pnpm dlx` can still answer 404 for a few minutes more.
+- **`0.0.0-stage` stays until it is removed.** npm makes it with the package, as a "Temporary
+  package placeholder for staged publishing". By hand: `npm unpublish <package>@0.0.0-stage`, with
+  the two-factor code.
+- **The proof that it works is the next release.** Reading the registration back (`npm trust list`)
+  asks for the two-factor code too.
+- **It only works on GitHub's own runners.** npm does not trust self-hosted ones.
+
+## How I measured this
+
+On 2026-12-10, on the first publishes of `@thyi/renovate-config` and of this package:
+
+- **The first publish fails in the workflow.** On `renovate-config`'s `v1.2.0` run, pnpm could not
+  get a token ("Skipped OIDC: ERR_PNPM_AUTH_TOKEN_EXCHANGE … status code 404"), then the registry
+  answered `404 Not Found`. The npm issue is quoted in oxc-config's release workflow.
+- **npm is slow to show it.** Right after the publish, `pnpm view <package> versions dist-tags`
+  listed only `0.0.0-stage`. Minutes later `1.3.0` was `latest`, and its tarball still answered 404
+  to `pnpm dlx` for some minutes more.
+- **npm makes the placeholder itself**, marked `"stub": true`. It appeared again with this package's
+  first publish, 0.2.0. A dry run of its removal was accepted
+  (`- @thyi/release-it-config@0.0.0-stage`, npm 12.2.3).
+- **The `npm trust` flags** come from `npm trust github --help`, npm 12.2.3. The one-word
+  `--userconfig` was found with `--dry-run`, after the other form failed this package's first
+  publish. My Mac's npm was 10.9.0, which has no `trust`.

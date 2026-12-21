@@ -7,7 +7,7 @@ export const PROJECT_LAYOUT = {
   releaseConfiguration: {
     path: '.release-it.json',
     description:
-      "release-it's configuration, which the setup writes: it extends the shared configuration installed in node_modules, and keeps the project's own `before:init` checks.",
+      "release-it's configuration. It extends the shared one, installed in node_modules, and keeps the project's own `before:init` checks.",
   },
   otherReleaseConfigurations: {
     paths: [
@@ -22,56 +22,55 @@ export const PROJECT_LAYOUT = {
       '.release-it.jsonc',
     ],
     description:
-      'Every other file release-it reads its configuration from: one makes the setup refuse, since release-it would merge it with the one the setup writes.',
+      'The other files release-it reads a configuration from. The setup refuses a project that has one, because release-it would mix it with `.release-it.json`.',
   },
   packageJson: {
     path: 'package.json',
     description:
-      "Tells the release target; its `packageManager` moves to the setup's own pnpm when it names an older one or none; gains the `release` and `release:dry` scripts and release-it's development dependencies; a `release-it` key, which release-it would merge too, makes the setup refuse.",
+      "Tells the setup what kind of project it is. It gains the release scripts, release-it's development dependencies, and a recent pnpm. A `release-it` key in it is refused.",
   },
   releaseWorkflow: {
     path: '.github/workflows/release.yml',
     description:
-      "The release workflow, my template for the target. It runs after the project's CI workflow, which a project needs to be set up.",
+      "My release workflow, for the project's target. It runs after CI passes on `main`.",
   },
   ciWorkflow: {
     path: '.github/workflows/main.yml',
     description:
-      "A single package's CI workflow, written from my CI template when the project has none, its steps the scripts of the project's @thyi/test-config and @thyi/oxc-config, its first line saying the setup wrote it; a later run writes it again, and a CI workflow without that line is the project's own and kept.",
+      "My CI workflow, for a single package that has none. Its first line says the setup wrote it: a later run updates it, and keeps the versions its actions are pinned at. A CI workflow without that line is the project's own, and is kept.",
   },
   workflowsFolder: {
     path: '.github/workflows',
     description:
-      'Where the setup looks for the CI workflow the release runs after (one that runs on push and on pull requests), and for the action digests the project already pins; in each workflow but the release workflow, a step that runs `pnpm install --frozen-lockfile` comes to run `pnpm ci`.',
+      'Where the setup looks for the CI workflow: one that runs on push and on pull requests. The release workflow uses the action versions pinned there. In these workflows, `pnpm install --frozen-lockfile` becomes `pnpm ci`.',
   },
   oxfmtConfiguration: {
     path: '.oxfmtrc.json',
     description:
-      'When the project holds it, CHANGELOG.md joins its `ignorePatterns`: release-it writes the changelog in a form the format check refuses.',
+      'When it exists, CHANGELOG.md is added to its `ignorePatterns`: the format check refuses the way release-it writes it.',
   },
   oxfmtConfigurationModule: {
     path: 'oxfmt.config.ts',
     description:
-      "As `oxc-config setup` writes it: when the project holds it, CHANGELOG.md joins its `ignorePatterns`, for the same reason, printed as the preset's `oxfmt --check` accepts it.",
+      'The same, for the configuration `oxc-config setup` writes, printed as `oxfmt --check` accepts it.',
   },
   prettierIgnore: {
     path: '.prettierignore',
     description:
-      'In a project that uses Prettier, CHANGELOG.md joins it, for the same reason; the setup writes the file when it is absent.',
+      'The same, for a project that uses Prettier. The setup creates the file when it is missing.',
   },
   changelog: {
     path: 'CHANGELOG.md',
-    description: 'The changelog release-it writes at each release.',
+    description: 'The changelog. release-it updates it at each release.',
   },
   workspace: {
     path: 'pnpm-workspace.yaml',
-    description:
-      "A monorepo: its `packages` patterns name the workspace packages. Opted in to npm, the ones that are not private publish at the root's one version; all private, the repository makes one GitHub release.",
+    description: 'Its `packages` patterns make a project a monorepo, and name its packages.',
   },
   nodeVersion: {
     path: '.nvmrc',
     description:
-      "The Node version the release workflow sets up (`node-version-file: .nvmrc`). A project without one gets the setup's own, the latest Node, which Renovate keeps current; one the project has is kept.",
+      "The Node version the workflows use (`node-version-file: .nvmrc`). The setup writes the latest one when the file is missing, and keeps the project's otherwise. Renovate keeps it current.",
   },
 } as const
 

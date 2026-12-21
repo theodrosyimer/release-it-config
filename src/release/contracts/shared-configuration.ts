@@ -8,7 +8,7 @@ import type { ReleaseTarget } from '#/release/contracts/release-targets'
 export const SHARED_CONFIGURATION = {
   packageName: '@thyi/release-it-config',
   description:
-    "Every project's `.release-it.json` extends the shared configuration from the installed package, so a new version of the package changes every project's release through one Renovate pull request.",
+    'Every project extends the configuration of this package, installed at an exact version. When I change it, Renovate updates each project.',
   extendsPaths: {
     npm: './node_modules/@thyi/release-it-config',
     'github-packages': './node_modules/@thyi/release-it-config',
@@ -17,7 +17,7 @@ export const SHARED_CONFIGURATION = {
     'vscode-marketplace': './node_modules/@thyi/release-it-config/targets/vscode-marketplace/',
   },
   guardDescription:
-    'The first `before:init` hook stops the release when the shared configuration is not installed: release-it would otherwise run with its own defaults, since an `extends` it cannot read is skipped with a warning.',
+    'A check that runs first, and stops the release when this package is not installed. Without it, release-it would only print a warning and release with its own defaults.',
 } as const satisfies {
   packageName: string
   description: string

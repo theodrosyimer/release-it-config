@@ -7,28 +7,27 @@
 export const RELEASE_TARGETS = {
   npm: {
     description:
-      "The npm public registry: the release workflow publishes with `pnpm publish --access public` through OIDC trusted publishing, after release-it's GitHub release.",
-    readFrom:
-      'Never read: publishing to npm is opt-in, named with `--target npm`; a project whose release workflow already publishes to npm keeps it.',
+      "npm's public registry, after the GitHub release. The workflow publishes with `pnpm publish --access public`, without a token, because npm trusts it (OIDC trusted publishing). The first publish is by hand (`commandLine.commands.publish`).",
+    readFrom: 'Never read: I name it with `--target npm`, on every run.',
   },
   'vscode-marketplace': {
     description:
-      "The VS Code Marketplace: release-it builds the extension with the project's `package` script after the bump, attaches every `*.vsix` to the GitHub release, then publishes it with `vsce publish` and the repository secret `VSCE_PAT`.",
+      "The VS Code Marketplace. release-it builds the extension with the project's `package` script, attaches every `*.vsix` to the GitHub release, then publishes with `vsce publish` and the secret `VSCE_PAT`.",
     readFrom: 'A package.json with `engines.vscode`.',
   },
   'github-packages': {
     description:
-      "GitHub Packages' npm registry, for my private tools: the release workflow publishes with `pnpm publish` and its own `GITHUB_TOKEN` (`packages: write`), after release-it's GitHub release; the package is scoped to its repository's owner, and its first version needs no publish by hand.",
-    readFrom: 'Never read: publishing is named with `--target github-packages` on every run.',
+      "GitHub's own npm registry, for my private tools, after the GitHub release. The workflow publishes with `pnpm publish` and its own `GITHUB_TOKEN` (`packages: write`), the first version included. The package must be scoped to its repository's owner.",
+    readFrom: 'Never read: I name it with `--target github-packages`, on every run.',
   },
   'github-release': {
-    description: 'The GitHub release alone: nothing is published anywhere else.',
+    description: 'A GitHub release, and nothing published anywhere else.',
     readFrom: 'The default: a package.json with no `engines.vscode`.',
   },
   verdaccio: {
     description:
-      "My npm registry, Verdaccio on my Mac. Refused for now: GitHub's runners cannot reach it, and my homelab runners do not exist yet.",
-    readFrom: 'Never read: named with `--target verdaccio`, which is refused for now.',
+      "My own npm registry, on my Mac. Refused for now: GitHub's runners cannot reach it, and I have no runner of my own yet.",
+    readFrom: 'Never read: I name it with `--target verdaccio`.',
   },
 } as const
 
