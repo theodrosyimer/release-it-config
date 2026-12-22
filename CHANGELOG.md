@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.1.2](https://github.com/theodrosyimer/release-it-config/compare/3.1.1...3.1.2) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* set up a project fitness has not ([8a14ccf](https://github.com/theodrosyimer/release-it-config/commit/8a14ccfa446968757ac9de9d7a135830c36d2d3d))
+
 ## [3.1.1](https://github.com/theodrosyimer/release-it-config/compare/3.1.0...3.1.1) (2026-12-21)
 
 ### 🐛 Bug Fixes
