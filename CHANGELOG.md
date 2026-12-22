@@ -1,5 +1,15 @@
 # Changelog
 
+## [5.2.0](https://github.com/theodrosyimer/release-it-config/compare/5.1.0...5.2.0) (2026-12-22)
+
+### ✨ Features
+
+* fix each day the vulnerabilities Renovate cannot ([d80a01c](https://github.com/theodrosyimer/release-it-config/commit/d80a01c9b39789fa092f3645e50bec4b4466166d))
+
+### 📚 Documentation
+
+* name oxc-config's setup by its new command ([df4468d](https://github.com/theodrosyimer/release-it-config/commit/df4468df02476dff80ebc54aa3e1762bab6eec3e))
+
 ## [5.1.0](https://github.com/theodrosyimer/release-it-config/compare/5.0.0...5.1.0) (2026-12-22)
 
 ### ✨ Features
