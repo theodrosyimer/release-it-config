@@ -1,9 +1,10 @@
 /**
  * The project's pnpm workspace, read from `pnpm-workspace.yaml`: the root, and every folder a
  * `packages` pattern matches that holds a package.json, a `!` pattern taking folders out (pnpm's
- * own rules). Read with Node's `fs.globSync`, never with `pnpm ls -r`: run from inside vitest,
- * `pnpm ls -r` wrote a `pnpm-lock.yaml` into the workspace (pnpm 12.11.2, 2026-12-10), which made a
- * clean release commit look changed.
+ * own rules). fitness's copy is left out: a single package that holds it is no monorepo. Read with
+ * Node's `fs.globSync`, never with `pnpm ls -r`: run from inside vitest, `pnpm ls -r` wrote a
+ * `pnpm-lock.yaml` into the workspace (pnpm 12.11.2, 2026-12-10), which made a clean release commit
+ * look changed.
  */
 import { existsSync, globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -22,6 +23,9 @@ const packageJsonSchema = z.looseObject({
 })
 
 const WORKSPACE_FILE = 'pnpm-workspace.yaml'
+
+/** What marks the copy of its functions that fitness's setup writes into each project. */
+const FITNESS_COPY_MARKER = 'fitness.copy.json'
 
 export class PnpmWorkspace implements WorkspacePort {
   readonly root: string
@@ -45,6 +49,7 @@ export class PnpmWorkspace implements WorkspacePort {
       .filter((pattern) => !pattern.startsWith('!'))
       .flatMap((pattern) => this.findFolders(pattern))
       .filter((folder) => !excluded.has(folder))
+      .filter((folder) => !existsSync(join(this.root, folder, FITNESS_COPY_MARKER)))
 
     return ['.', ...new Set(folders)].map((path) => this.readPackage(path))
   }

@@ -253,7 +253,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
   - **description**: The changelog. release-it updates it at each release.
 - **workspace**:
   - **path**: pnpm-workspace.yaml
-  - **description**: Its `packages` patterns make a project a monorepo, and name its packages. `vulnerability fix` writes its `overrides` there, and the fixes younger than the release age in `minimumReleaseAgeExclude`.
+  - **description**: Its `packages` patterns make a project a monorepo, and name its packages, the copy of the fitness functions left out (a folder with a `fitness.copy.json`). `vulnerability fix` writes its `overrides` there, and the fixes younger than the release age in `minimumReleaseAgeExclude`.
 - **lockFile**:
   - **path**: pnpm-lock.yaml
   - **description**: pnpm's lock file, which `vulnerability fix` resolves again with its overrides.

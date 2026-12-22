@@ -773,6 +773,24 @@ describe(SLICE, () => {
     })
   })
 
+  describe("Scenario: A single package that holds fitness's copy", () => {
+    it('writes the workflows of the same package without the copy', () => {
+      const alone = createTestedPackage()
+      const withCopy = createTestedPackage(TESTED_SCRIPTS, {
+        'pnpm-workspace.yaml': 'packages:\n  - packages/fitness\n',
+        'packages/fitness/package.json': '{ "name": "@repo/fitness", "private": true }\n',
+        'packages/fitness/fitness.copy.json': '{}\n',
+      })
+      const readWorkflows = (scratch: ScratchProject) =>
+        ['main', 'release'].map((name) => scratch.project.readText(`.github/workflows/${name}.yml`))
+
+      setUp(alone)
+      setUp(withCopy)
+
+      expect(readWorkflows(withCopy)).toStrictEqual(readWorkflows(alone))
+    })
+  })
+
   describe('Scenario: A single package with no test-config', () => {
     it("refuses, naming test-config's setup command, and writes nothing", () => {
       const scratch = createTestedPackage()
