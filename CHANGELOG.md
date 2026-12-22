@@ -1,5 +1,11 @@
 # Changelog
 
+## [5.1.0](https://github.com/theodrosyimer/release-it-config/compare/5.0.0...5.1.0) (2026-12-22)
+
+### ✨ Features
+
+* write a monorepo its CI workflow ([af48d6b](https://github.com/theodrosyimer/release-it-config/commit/af48d6b1e33011093335eb1e7b8659db8a2bb4f1))
+
 ## [5.0.0](https://github.com/theodrosyimer/release-it-config/compare/4.3.2...5.0.0) (2026-12-22)
 
 ### ⚠ BREAKING CHANGES
