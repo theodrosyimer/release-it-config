@@ -333,13 +333,13 @@ exit 0
         GIT_AUTHOR_EMAIL: 'scratch@example.invalid',
         GIT_COMMITTER_NAME: 'scratch',
         GIT_COMMITTER_EMAIL: 'scratch@example.invalid',
-        GIT_CONFIG_COUNT: '1',
-        GIT_CONFIG_KEY_0: 'commit.gpgsign',
-        GIT_CONFIG_VALUE_0: 'false',
       }
       const options = { cwd: scratch.root, encoding: 'utf8', env: environment } as const
       spawnSync('git', ['init', '--quiet', '--bare', origin.root], options)
       scratch.setOrigin(origin.root)
+      // In the repository, never in the environment: the command drops git's variables, and its
+      // commit would then wait for the owner's signing key
+      spawnSync('git', ['config', 'commit.gpgsign', 'false'], options)
       spawnSync('git', ['push', '--quiet', 'origin', 'main'], options)
 
       const fix = spawnSync(process.execPath, [...CLI, 'vulnerability', 'fix', '--text'], options)
