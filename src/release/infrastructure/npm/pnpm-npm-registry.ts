@@ -94,12 +94,14 @@ export class PnpmNpmRegistry implements NpmRegistryPort {
     return this.runInTerminal('pnpm', ['build'])
   }
 
+  // pnpm's own git checks refuse a commit on no branch, which a release's tag is once main has moved
+  // past it. The command publishes only from that tag with a clean tree (NpmPublisher.plan)
   publish(): boolean {
-    return this.runInTerminal('pnpm', ['publish', '--access', 'public'])
+    return this.runInTerminal('pnpm', ['publish', '--access', 'public', '--no-git-checks'])
   }
 
   publishWorkspace(): boolean {
-    return this.runInTerminal('pnpm', ['-r', 'publish', '--access', 'public'])
+    return this.runInTerminal('pnpm', ['-r', 'publish', '--access', 'public', '--no-git-checks'])
   }
 
   trust(name: string, repository: string, workflowFile: string): boolean {

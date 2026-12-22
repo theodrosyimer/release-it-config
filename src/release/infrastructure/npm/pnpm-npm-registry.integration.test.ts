@@ -1,4 +1,8 @@
-/** npm's answers as pnpm prints them, read through a `pnpm` that prints one of them. */
+/**
+ * npm's answers as pnpm prints them, read through a `pnpm` that prints one of them, and what pnpm
+ * itself accepts to publish, through the real one, dry.
+ */
+import { execFileSync } from 'node:child_process'
 import { chmodSync, mkdtempDisposableSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
@@ -6,6 +10,11 @@ import { delimiter, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { PnpmNpmRegistry } from '#/release/infrastructure/npm/pnpm-npm-registry'
+import {
+  createMonorepoFilesFixture,
+  createPackageJsonFixture,
+  createScratchProjectFixture,
+} from '#/release/infrastructure/project/scratch-project.fixture'
 
 /** A folder holding a `pnpm` that prints the text on standard output and exits with the code. */
 const createPnpmFixture = (stdout: string, exitCode: number) => {
@@ -29,6 +38,30 @@ const createNpxFixture = (stderr: string) => {
   vi.stubEnv('PATH', [folder.path, process.env['PATH']].join(delimiter))
 
   return folder
+}
+
+/** A folder holding a `pnpm` that runs the real one with `--dry-run`: its checks, no publish, no retry. */
+const createDryPnpmFixture = () => {
+  const folder = mkdtempDisposableSync(join(tmpdir(), 'release-it-config-pnpm-'))
+  const realPnpm = execFileSync('which', ['pnpm'], { encoding: 'utf8' }).trim()
+  const pnpm = join(folder.path, 'pnpm')
+  writeFileSync(pnpm, `#!/bin/sh\nexec '${realPnpm}' "$@" --dry-run --config.fetchRetries=0\n`)
+  chmodSync(pnpm, 0o755)
+  vi.stubEnv('PATH', [folder.path, process.env['PATH']].join(delimiter))
+
+  return folder
+}
+
+/** A project tagged v1.2.0, that tag checked out on no branch; its registry answers nothing. */
+const createAtTagFixture = (files: Record<string, string>) => {
+  const scratch = createScratchProjectFixture({
+    ...files,
+    '.npmrc': 'registry=http://127.0.0.1:9/\n',
+  })
+  scratch.tag('v1.2.0')
+  scratch.checkOut('v1.2.0')
+
+  return { root: scratch.root, [Symbol.dispose]: () => scratch.remove() }
 }
 
 afterEach(() => {
@@ -71,6 +104,31 @@ describe('release-it-config/release/publish-to-npm', () => {
       expect(() => new PnpmNpmRegistry(folder.path).holdsVersion('@acme/tool', '1.2.0')).toThrow(
         'pnpm view @acme/tool@1.2.0 failed',
       )
+    })
+  })
+
+  describe("Scenario: The owner publishes from the release's tag, main having moved past it", () => {
+    it('publishes the package', () => {
+      using _pnpm = createDryPnpmFixture()
+      using project = createAtTagFixture({
+        'package.json': createPackageJsonFixture({ packageManager: undefined }),
+      })
+
+      expect(new PnpmNpmRegistry(project.root).publish()).toBe(true)
+    })
+
+    it("publishes a monorepo's packages", () => {
+      using _pnpm = createDryPnpmFixture()
+      using project = createAtTagFixture({
+        ...createMonorepoFilesFixture(),
+        'package.json': createPackageJsonFixture({
+          name: 'acme',
+          private: true,
+          packageManager: undefined,
+        }),
+      })
+
+      expect(new PnpmNpmRegistry(project.root).publishWorkspace()).toBe(true)
     })
   })
 

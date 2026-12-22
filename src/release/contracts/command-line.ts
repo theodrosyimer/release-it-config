@@ -171,7 +171,7 @@ export const COMMAND_LINE = {
     NoReleaseYet:
       "npm does not hold it and the project has no release yet: after its first release, whose publish step fails (npm sets a trusted publisher only for a package it holds), run the setup again from that release's commit",
     NotAtRelease:
-      "npm does not hold it: run the setup again from that release's commit with a clean tree, to publish it by hand",
+      "npm does not hold it: check that release's tag out with a clean tree, then run the command again, to publish it by hand",
     Failed:
       'a step on npm failed, its output above says why; run the command again once it is fixed',
     Trusted: 'the release workflow `release.yml` is the trusted publisher',

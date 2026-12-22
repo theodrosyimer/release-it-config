@@ -59,6 +59,15 @@ release:first-publish` again: it publishes the release, then registers the trust
 setup does the same with `--target npm`. Away from that commit, it publishes nothing and names the
 tag to go to.
 
+When `main` has moved past the release, I check its tag out, install, publish, and come back:
+
+```sh
+git switch --detach <tag>
+pnpm install
+pnpm release:first-publish
+git switch main
+```
+
 ### A monorepo
 
 A monorepo is a project with a `pnpm-workspace.yaml`. The steps are the same, at the root. What

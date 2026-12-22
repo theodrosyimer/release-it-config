@@ -13,9 +13,9 @@ export interface NpmRegistryPort {
   signIn: () => boolean
   /** Runs the project's `build` script; whether it succeeded. */
   build: () => boolean
-  /** Publishes the project as it is, `pnpm publish --access public`; whether it succeeded. */
+  /** Publishes the project as it is, on a branch or on none; whether it succeeded. */
   publish: () => boolean
-  /** Publishes every package of the workspace that is not private, `pnpm -r publish --access public`. */
+  /** Publishes every package of the workspace that is not private, on a branch or on none. */
   publishWorkspace: () => boolean
   /** Makes the release workflow the package's trusted publisher; whether it is, now or already. */
   trust: (name: string, repository: string, workflowFile: string) => boolean

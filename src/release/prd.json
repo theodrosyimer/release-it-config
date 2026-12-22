@@ -755,7 +755,7 @@
             "actor-and-permission": "The owner publishes outside a terminal: npm's two-factor approval is the owner's alone",
             "duplicate-command": "The owner publishes a package npm already holds, The package already has its trusted publisher",
             "concurrent-commands": "n/a — run once, by one person, in one folder",
-            "rule-combination": "The owner publishes away from the release, The placeholder's removal fails",
+            "rule-combination": "The owner publishes away from the release, The owner publishes from the release's tag, main having moved past it, The placeholder's removal fails",
             "invalid-input": "n/a — the command takes no argument; one given is a usage error of the command line",
             "format-at-the-boundary": "n/a in Gherkin — a package.json its schema refuses is refused at the boundary"
           },
@@ -853,6 +853,16 @@
               "when": "The owner runs release-it-config publish from a terminal at the monorepo's root",
               "then": {
                 "entity": "the workspace published once with pnpm -r publish, then each package's trusted publisher added"
+              }
+            },
+            {
+              "scenario": "The owner publishes from the release's tag, main having moved past it",
+              "given": [
+                "The package @acme/tool, which npm does not hold, tagged v1.2.0, main at a later commit, and the tag checked out with a clean tree, on no branch"
+              ],
+              "when": "The owner runs release-it-config publish from a terminal at the package's root",
+              "then": {
+                "entity": "the release published from its tag, then release.yml added as the trusted publisher; a monorepo's packages likewise"
               }
             },
             {
