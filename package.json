@@ -82,7 +82,7 @@
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/typescript-checker": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
-    "@thyi/oxc-config": "4.9.0",
+    "@thyi/oxc-config": "4.11.1",
     "@thyi/test-config": "0.5.0",
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
