@@ -50,10 +50,9 @@ a first publish to npm by hand). What a project can do with it is its contract r
 - **The contract is recorded**: after a deliberate change of `src/release/contracts/`, run
   `pnpm contract:record`, then `contract generate` writes `docs/contract-reference.md`; the
   stability test fails on a change nobody recorded. The pre-commit hook runs `pnpm exec contract
-  generate --staged`, which writes and stages the page, then `contract check`, which
-  the CI workflow runs too. `contract setup`'s workflow, which regenerates the page on a Renovate branch, comes
-  once its GitHub App's `APP_CLIENT_ID` and `APP_PRIVATE_KEY` exist: without them it fails on
-  every Renovate branch, and Renovate never merges a branch with a failed check.
+  generate --staged`, which writes and stages the page, then `contract check`, which the
+  CI workflow runs too. `contract setup`'s workflow, which regenerates the page on a Renovate
+  branch, is not here and nothing needs it: its GitHub App is optional.
 - **The command line is described once, with `@thyi/contract`**: `defineCommandLine` makes each
   command's usage from its options, and `readCommandWords` reads a run's words from that same
   definition, so no usage is written by hand. What a command does beyond that is
