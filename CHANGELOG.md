@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.3.0](https://github.com/theodrosyimer/release-it-config/compare/4.2.0...4.3.0) (2026-12-22)
+
+### ✨ Features
+
+* check the contract reference in the CI it writes ([aeeb430](https://github.com/theodrosyimer/release-it-config/commit/aeeb430d160b3b2cbf760798ec2c51e79a8c487a))
+
+### 🐛 Bug Fixes
+
+* write test-config its own CI workflow ([d290d3e](https://github.com/theodrosyimer/release-it-config/commit/d290d3e11f948ca5db9f679f4af3ca820ee9adba))
+
 ## [4.2.0](https://github.com/theodrosyimer/release-it-config/compare/4.1.0...4.2.0) (2026-12-22)
 
 ### ✨ Features
