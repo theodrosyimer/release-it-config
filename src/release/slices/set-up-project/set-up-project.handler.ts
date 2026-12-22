@@ -8,6 +8,7 @@
 import type { Executable } from '#/core/executable'
 import {
   CI_WORKFLOW_PATH,
+  CONTRACT_FILE_PATH,
   NODE_VERSION_PATH,
   OTHER_RELEASE_CONFIGURATION_PATHS,
   OXFMT_CONFIGURATION_MODULE_PATH,
@@ -433,7 +434,12 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
 
     return missing.length > 0
       ? refuse(new MissingTestScriptsError(missing))
-      : createCiWorkflow({ template, testConfig, scripts })
+      : createCiWorkflow({
+          template,
+          testConfig,
+          scripts,
+          recordsContract: this.project.readText(CONTRACT_FILE_PATH) !== undefined,
+        })
   }
 
   /** The CI workflow the release runs after; none for a single package that has none. */

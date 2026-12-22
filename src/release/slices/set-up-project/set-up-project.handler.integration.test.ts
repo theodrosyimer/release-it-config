@@ -157,10 +157,14 @@ const getRuns = (job: z.infer<typeof ciJobSchema> | undefined): Array<string> =>
   (job?.steps ?? []).flatMap((step) => (step.run === undefined ? [] : [step.run]))
 
 /** A single package with the scripts given and no workflow, as test-config's setup leaves one. */
-const createTestedPackage = (scripts: Record<string, string> = TESTED_SCRIPTS): ScratchProject => {
+const createTestedPackage = (
+  scripts: Record<string, string> = TESTED_SCRIPTS,
+  files: Record<string, string> = {},
+): ScratchProject => {
   const scratch = createScratchProjectFixture({
     '.nvmrc': 'v26.14.0\n',
     'package.json': createPackageJsonFixture({ scripts }),
+    ...files,
   })
   scratches.push(scratch)
 
@@ -439,6 +443,39 @@ describe(SLICE, () => {
         jobs: ['static', 'unit-tests', 'security', 'compile', 'integration-tests', 'budget'],
         budgetNeeds: ['static', 'unit-tests', 'security', 'compile', 'integration-tests'],
       })
+    })
+  })
+
+  describe('Scenario: A package that records its contract', () => {
+    it('checks the contract reference in the static checks', () => {
+      const scratch = createTestedPackage(TESTED_SCRIPTS, {
+        'contract.json': '{ "packages": ["."], "pending": [] }\n',
+      })
+
+      setUp(scratch)
+
+      expect(getRuns(readCiWorkflow(scratch).jobs['static'])).toStrictEqual([
+        'pnpm ci',
+        'pnpm format:check',
+        'pnpm lint:check',
+        'pnpm ts:check',
+        'pnpm exec contract check',
+        'pnpm test:architecture',
+      ])
+    })
+  })
+
+  describe('Scenario: A package that records no contract', () => {
+    it('holds no contract step', () => {
+      const scratch = createTestedPackage()
+
+      setUp(scratch)
+
+      expect(
+        Object.values(readCiWorkflow(scratch).jobs)
+          .flatMap(getRuns)
+          .filter((run) => run.includes('contract')),
+      ).toStrictEqual([])
     })
   })
 

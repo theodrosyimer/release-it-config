@@ -29,7 +29,7 @@
             "actor-and-permission": "The npm target outside a terminal: npm's two-factor approval is the owner's alone; An npm package with no GitHub repository; The owner does not sign in to npm",
             "duplicate-command": "A project already set up",
             "concurrent-commands": "n/a — the setup runs once, by one person, in one folder",
-            "rule-combination": "A release configuration with the project's own check, A release after the project's own CI workflow, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook, A project set up for the GitHub release, set up again for npm, An npm package with no files field, An npm package with its own files field, A project that formats with oxfmt and depends on prettier, An npm package with no repository field, An npm package with its own repository field, A project whose git hooks the setup wrote before, The release's commit types, A project formatted by its own oxfmt, A package that depends on React, A package that mutates, The CI template's scripts, The CI workflow the setup wrote pins newer action digests",
+            "rule-combination": "A release configuration with the project's own check, A release after the project's own CI workflow, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook, A project set up for the GitHub release, set up again for npm, An npm package with no files field, An npm package with its own files field, A project that formats with oxfmt and depends on prettier, An npm package with no repository field, An npm package with its own repository field, A project whose git hooks the setup wrote before, The release's commit types, A project formatted by its own oxfmt, A package that depends on React, A package that mutates, A package that records its contract, A package that records no contract, The CI template's scripts, The CI workflow the setup wrote pins newer action digests",
             "invalid-input": "An --after that names no workflow; an unknown target or option is a usage error of the command line",
             "format-at-the-boundary": "n/a in Gherkin — a package.json or a workflow its schema refuses is refused at the boundary"
           },
@@ -85,6 +85,18 @@
               "then": {
                 "entity": "main.yml runs test:mutation in mutation-tests, on main and on pull requests into main; without that script, it holds no mutation-tests job"
               }
+            },
+            {
+              "scenario": "A package that records its contract",
+              "given": ["The same package, with a contract.json"],
+              "when": "The owner runs release-it-config setup at the project's root",
+              "then": { "entity": "main.yml's static checks also run pnpm exec contract check" }
+            },
+            {
+              "scenario": "A package that records no contract",
+              "given": ["The same package, with no contract.json"],
+              "when": "The owner runs release-it-config setup at the project's root",
+              "then": { "entity": "main.yml holds no contract step" }
             },
             {
               "scenario": "A single package with no build script",

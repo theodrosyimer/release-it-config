@@ -22,6 +22,9 @@ export type CiWorkflowOptions = {
   scripts: ReadonlyArray<string>
 }
 
+/** The step of my template that checks the contract reference of a package that records its contract. */
+const CONTRACT_CHECK = 'pnpm exec contract check'
+
 /** The script a step runs, `pnpm <script>`; none for `pnpm ci`, the install, and any other step. */
 const getScript = (step: unknown): string | undefined => {
   const run = isMap(step) ? step.get('run') : undefined
@@ -68,6 +71,13 @@ const leaveOutMissingScripts = (document: Document, scripts: ReadonlyArray<strin
   }
 }
 
+const leaveOutContractCheck = (document: Document): void => {
+  const steps = document.getIn(['jobs', 'static', 'steps'])
+
+  if (isSeq(steps))
+    steps.items = steps.items.filter((step) => !isMap(step) || step.get('run') !== CONTRACT_CHECK)
+}
+
 /** The scripts my template runs that every package has, and this one lacks. */
 export const findMissingScripts = ({
   template,
@@ -92,10 +102,20 @@ const holdToBudget = (document: Document, seconds: number): void => {
   document.setIn(['jobs', 'budget', 'steps', 0, 'env', 'BUDGET_SECONDS'], seconds)
 }
 
-export const createCiWorkflow = ({ template, testConfig, scripts }: CiWorkflowOptions): string => {
+export const createCiWorkflow = ({
+  template,
+  testConfig,
+  scripts,
+  recordsContract,
+}: CiWorkflowOptions & {
+  /** Whether the package records its contract with @thyi/contract. */
+  recordsContract: boolean
+}): string => {
   const document = parseDocument(template)
 
   leaveOutMissingScripts(document, scripts)
+
+  if (!recordsContract) leaveOutContractCheck(document)
   holdToBudget(document, testConfig.BUDGETS.ci.seconds)
 
   return `${CI_WORKFLOW_MARKER}\n${document.toString({ lineWidth: 0, flowCollectionPadding: false })}`
