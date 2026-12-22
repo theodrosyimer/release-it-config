@@ -1,5 +1,11 @@
 # Changelog
 
+## [6.0.2](https://github.com/theodrosyimer/release-it-config/compare/6.0.1...6.0.2) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **setup:** refuse what it would overwrite or lose ([ed49f13](https://github.com/theodrosyimer/release-it-config/commit/ed49f139edb09e4af7588b58b08de3a6a5dccd8f))
+
 ## [6.0.1](https://github.com/theodrosyimer/release-it-config/compare/6.0.0...6.0.1) (2026-12-22)
 
 ### 🐛 Bug Fixes
