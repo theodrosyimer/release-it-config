@@ -81,6 +81,10 @@ const byHand = (target: keyof typeof COMMAND_LINE.byHandForTarget): Array<string
   `- ${COMMAND_LINE.byHand.commit}`,
 ]
 
+const SETUP_USAGE = `release-it-config setup [--target <${RELEASE_TARGET_NAMES.join('|')}>] [--after <workflow>]`
+
+const PUBLISH_USAGE = 'release-it-config publish'
+
 describe('the command line', () => {
   it('exits with 0 when it sets the project up for the target named, printing what it wrote, then the steps by hand', () => {
     const scratch = createScratch({
@@ -162,39 +166,42 @@ describe('the command line', () => {
     expect(stderr).toContain(`--target <${RELEASE_TARGET_NAMES.join('|')}>`)
   })
 
-  it('exits with 2 on no command, an unknown one, an unknown option or target, or an argument the command does not take, printing what is wrong and the usage it needs', () => {
-    const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
-    const setup = `release-it-config setup [--target <${RELEASE_TARGET_NAMES.join('|')}>] [--after <workflow>]`
-    const publish = 'release-it-config publish'
-    const refuse = (problem: string, usage: string) => ({
-      status: 2,
-      stdout: '',
-      stderr: `${problem}\nusage: ${usage}\n`,
-    })
+  it.each([
+    ['no command', [], 'no command was given', `${SETUP_USAGE} | ${PUBLISH_USAGE}`],
+    ['an unknown command', ['deploy'], 'deploy is no command', `${SETUP_USAGE} | ${PUBLISH_USAGE}`],
+    ['an unknown option', ['setup', '--force'], 'setup does not take --force', SETUP_USAGE],
+    ['an extra word of setup', ['setup', 'extra'], 'setup does not take extra', SETUP_USAGE],
+    [
+      'an unknown target',
+      ['setup', '--target', 'pypi'],
+      `pypi is no value of --target, which takes ${RELEASE_TARGET_NAMES.slice(0, -1).join(', ')} or ${RELEASE_TARGET_NAMES.at(-1)}`,
+      SETUP_USAGE,
+    ],
+    ['a target with no value', ['setup', '--target'], '--target has no value', SETUP_USAGE],
+    [
+      'an option publish does not take',
+      ['publish', '--target', 'npm'],
+      'publish does not take --target',
+      PUBLISH_USAGE,
+    ],
+    [
+      'an extra word of publish',
+      ['publish', 'extra'],
+      'publish does not take extra',
+      PUBLISH_USAGE,
+    ],
+  ])(
+    'exits with 2 on %s, printing what is wrong and the usage it needs',
+    (_case, words, problem, usage) => {
+      const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
 
-    expect([
-      run(scratch, []),
-      run(scratch, ['deploy']),
-      run(scratch, ['setup', '--force']),
-      run(scratch, ['setup', 'extra']),
-      run(scratch, ['setup', '--target', 'pypi']),
-      run(scratch, ['setup', '--target']),
-      run(scratch, ['publish', '--target', 'npm']),
-      run(scratch, ['publish', 'extra']),
-    ]).toEqual([
-      refuse('no command was given', `${setup} | ${publish}`),
-      refuse('deploy is no command', `${setup} | ${publish}`),
-      refuse('setup does not take --force', setup),
-      refuse('setup does not take extra', setup),
-      refuse(
-        `pypi is no value of --target, which takes ${RELEASE_TARGET_NAMES.slice(0, -1).join(', ')} or ${RELEASE_TARGET_NAMES.at(-1)}`,
-        setup,
-      ),
-      refuse('--target has no value', setup),
-      refuse('publish does not take --target', publish),
-      refuse('publish does not take extra', publish),
-    ])
-  })
+      expect(run(scratch, words)).toEqual({
+        status: 2,
+        stdout: '',
+        stderr: `${problem}\nusage: ${usage}\n`,
+      })
+    },
+  )
 
   it('publish asks nothing of npm outside a terminal, and refuses where there is no package.json', () => {
     const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
