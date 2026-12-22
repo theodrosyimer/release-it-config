@@ -149,6 +149,12 @@ its files are the owner's baseline, changed only by the owner's word.
   expression of the event in a `run` script. A change to either is checked with zizmor
   (`uvx zizmor==<version> --offline`, the version the CI template pins) on the template and on
   every release workflow the setup writes from it, before it is committed.
+- **Built once, tested, then published** (owner, 2026-12-22: "my build once rule"): in the CI the
+  setup writes, `compile` builds the package once; the unit, integration and end-to-end tests run
+  on that output (`TEST_COMPILED_OUTPUT`, `@thyi/test-config`'s `COMPILED_OUTPUT`), and the release
+  publishes the same files, downloaded from the run. The mutation tests and a React package's
+  component tests run on the source, and so does every test of a package with no build, whose
+  source is what it ships.
 - **Every project gets its release workflow from the setup**: releases run only in CI, and npm's
   trusted publishing accepts a publish only from the workflow file named on npmjs.com (owner,
   2026-12-10, on `docs/settings-by-kind-of-project.md`, "Where a release can go").

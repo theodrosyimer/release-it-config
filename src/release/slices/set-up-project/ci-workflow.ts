@@ -59,9 +59,11 @@ const leaveOutMissingScripts = (document: Document, scripts: ReadonlyArray<strin
 
     if (isSeq(needs)) needs.items = needs.items.filter((need) => !leftOut.includes(String(need)))
 
-    // The one job it waits on is left out: it has nothing to wait for, nor to download
+    // The one job it waits on, the build, is left out: it has nothing to wait for, nor to download,
+    // and its tests run on the source, which the package ships
     if (!leftOut.includes(String(needs)) || !isSeq(steps)) continue
     value.delete('needs')
+    value.delete('env')
     steps.items = steps.items.filter((step) => !isDownload(step))
   }
 }

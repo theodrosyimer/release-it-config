@@ -7,7 +7,13 @@ import { mkdirSync, readFileSync, symlinkSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import { COMMIT_TYPES } from '@thyi/oxc-config/commitlint'
-import { BUDGETS, CALLED_SCRIPTS, SETUP_COMMAND, TEST_SCRIPTS } from '@thyi/test-config'
+import {
+  BUDGETS,
+  CALLED_SCRIPTS,
+  COMPILED_OUTPUT,
+  SETUP_COMMAND,
+  TEST_SCRIPTS,
+} from '@thyi/test-config'
 import { afterEach, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { z } from 'zod'
@@ -137,6 +143,7 @@ const TESTED_SCRIPTS = {
 const ciJobSchema = z.looseObject({
   'timeout-minutes': z.number(),
   needs: z.union([z.string(), z.array(z.string())]).optional(),
+  env: z.record(z.string(), z.unknown()).optional(),
   steps: z.array(stepSchema),
 })
 
@@ -303,6 +310,39 @@ describe(SLICE, () => {
       })
     })
 
+    it('runs the unit, integration and end-to-end tests on the output compile uploaded', () => {
+      const scratch = createTestedPackage()
+
+      setUp(scratch)
+
+      const { jobs } = readCiWorkflow(scratch)
+
+      const describeTests = (name: string) => {
+        const names = jobs[name]?.steps.map((step) => step.name) ?? []
+
+        return {
+          needs: jobs[name]?.needs,
+          variables: jobs[name]?.env,
+          fromDownload: names.slice(names.indexOf('Download compiled output')),
+        }
+      }
+      expect({
+        unit: describeTests('unit-tests'),
+        integration: describeTests('integration-tests'),
+      }).toStrictEqual({
+        unit: {
+          needs: 'compile',
+          variables: { [COMPILED_OUTPUT.variable]: 1 },
+          fromDownload: ['Download compiled output', 'Unit tests'],
+        },
+        integration: {
+          needs: 'compile',
+          variables: { [COMPILED_OUTPUT.variable]: 1 },
+          fromDownload: ['Download compiled output', 'Integration tests', 'End-to-end tests'],
+        },
+      })
+    })
+
     it('says on its first line that the setup wrote it', () => {
       const scratch = createTestedPackage()
 
@@ -403,7 +443,7 @@ describe(SLICE, () => {
   })
 
   describe('Scenario: A single package with no build script', () => {
-    it('writes no compile job, no download in integration-tests, and a release that neither builds nor downloads', () => {
+    it('writes no compile job, tests that run on the source, and a release that neither builds nor downloads', () => {
       const { build: _build, ...scripts } = TESTED_SCRIPTS
       const scratch = createTestedPackage(scripts)
 
@@ -414,7 +454,11 @@ describe(SLICE, () => {
       expect({
         jobs: Object.keys(jobs),
         integrationTests: jobs['integration-tests']?.steps.map((step) => step.name),
-        integrationNeeds: jobs['integration-tests']?.needs,
+        testJobs: ['unit-tests', 'integration-tests'].map((name) => ({
+          needs: jobs[name]?.needs,
+          variables: jobs[name]?.env,
+        })),
+        unitTests: jobs['unit-tests']?.steps.map((step) => step.name),
         budgetNeeds: jobs['budget']?.needs,
         releasePermissions: job.permissions,
         releaseCompiles: stepNames.filter((name) =>
@@ -430,7 +474,17 @@ describe(SLICE, () => {
           'Integration tests',
           'End-to-end tests',
         ],
-        integrationNeeds: undefined,
+        testJobs: [
+          { needs: undefined, variables: undefined },
+          { needs: undefined, variables: undefined },
+        ],
+        unitTests: [
+          'Checkout code',
+          'Install pnpm',
+          'Install Node.js',
+          'Install dependencies',
+          'Unit tests',
+        ],
         budgetNeeds: ['static', 'unit-tests', 'security', 'integration-tests'],
         releasePermissions: { contents: 'write' },
         releaseCompiles: [],
