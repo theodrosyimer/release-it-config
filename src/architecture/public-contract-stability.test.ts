@@ -1,7 +1,7 @@
 /**
  * The public contract changes only on purpose. It is recorded in `public-contract.schema.json`; a
  * change inside the setup that alters it fails here. A deliberate change records it again with
- * `pnpm contract:record`, in the same commit, and `contract generate` writes its page.
+ * `pnpm contract:record`, in the same commit, and `contract reference generate` writes its page.
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'

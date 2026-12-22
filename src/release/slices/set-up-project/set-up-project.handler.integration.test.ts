@@ -474,7 +474,7 @@ describe(SLICE, () => {
         'pnpm format:check',
         'pnpm lint:check',
         'pnpm ts:check',
-        'pnpm exec contract check',
+        'pnpm exec contract reference check',
         'pnpm test:architecture',
       ])
     })

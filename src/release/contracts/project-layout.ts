@@ -42,7 +42,7 @@ export const PROJECT_LAYOUT = {
   contractFile: {
     path: 'contract.json',
     description:
-      "`@thyi/contract`'s. When it exists, the CI workflow the setup writes also runs `contract check`.",
+      "`@thyi/contract`'s. When it exists, the CI workflow the setup writes also runs `contract reference check`.",
   },
   workflowsFolder: {
     path: '.github/workflows',

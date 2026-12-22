@@ -23,7 +23,7 @@ export type CiWorkflowOptions = {
 }
 
 /** The step of my template that checks the contract reference of a package that records its contract. */
-const CONTRACT_CHECK = 'pnpm exec contract check'
+const CONTRACT_CHECK = 'pnpm exec contract reference check'
 
 /** The script a step runs, `pnpm <script>`; none for `pnpm ci`, the install, and any other step. */
 const getScript = (step: unknown): string | undefined => {

@@ -48,10 +48,10 @@ a first publish to npm by hand). What a project can do with it is its contract r
 - **npm is never called by a test**: publishing and `npm trust` change the owner's packages, and
   the command line asks nothing of npm outside a terminal.
 - **The contract is recorded**: after a deliberate change of `src/release/contracts/`, run
-  `pnpm contract:record`, then `contract generate` writes `docs/contract-reference.md`; the
+  `pnpm contract:record`, then `contract reference generate` writes `docs/contract-reference.md`; the
   stability test fails on a change nobody recorded. The pre-commit hook runs `pnpm exec contract
-  generate --staged`, which writes and stages the page, then `contract check`, which the
-  CI workflow runs too. `contract setup`'s workflow, which regenerates the page on a Renovate
+  reference generate --staged`, which writes and stages the page, then `contract reference check`, which the
+  CI workflow runs too. `contract project setup`'s workflow, which regenerates the page on a Renovate
   branch, is not here and nothing needs it: its GitHub App is optional.
 - **The command line is described once, with `@thyi/contract`**: `defineCommandLine` makes each
   command's usage from its options, and `readCommandWords` reads a run's words from that same

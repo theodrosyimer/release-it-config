@@ -76,7 +76,7 @@ jobs:
       # A package that records its contract (a contract.json at the root): its record is described,
       # and its reference is the one the record generates
       - name: Contract reference
-        run: pnpm exec contract check
+        run: pnpm exec contract reference check
 
       - name: Fitness functions
         run: pnpm test:architecture

@@ -8,7 +8,7 @@
 # `pnpm ci` runs; an install with nothing to do skips it, so an existing clone
 # runs `pnpm run prepare` once.
 set -e
-pnpm exec contract generate --staged
-pnpm exec contract check
+pnpm exec contract reference generate --staged
+pnpm exec contract reference check
 pnpm format:check
 pnpm verify:pre-commit

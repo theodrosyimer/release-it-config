@@ -8,6 +8,8 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
 
 - **program**: release-it-config
 - **options**:
+  - **text**:
+    - **description**: Prints the answer for a person, in place of the JSON.
   - **target**:
     - **values**: `npm`, `vscode-marketplace`, `github-packages`, `github-release`, `verdaccio`
     - **description**: Where a release goes, one of `RELEASE_TARGET_NAMES` (`releaseTargets`). Publishing to a registry is always named here, never guessed.
@@ -16,17 +18,32 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
     - **description**: The CI workflow the release waits for, by its name, when the project has several.
 - **commands**:
   - **setup**:
-    - **options**: `target`, `after`
+    - **options**: `target`, `after`, `text`
     - **description**: Sets a project up for its releases, once, from its root. It is safe to run again: it only writes what changed. When the project cannot release with it, it writes nothing and says why (`refusals`).
-    - **usage**: release-it-config setup [--target &lt;npm|vscode-marketplace|github-packages|github-release|verdaccio&gt;] [--after &lt;workflow&gt;]
+    - **usage**: release-it-config setup [--target &lt;npm|vscode-marketplace|github-packages|github-release|verdaccio&gt;] [--after &lt;workflow&gt;] [--text]
   - **skill stamp**:
     - **word**:
       - **name**: version
     - **description**: Gives every skill the package ships (`skills/<name>/SKILL.md`) this version, as its `metadata.version`, and changes nothing else in it. The shared configuration runs it at each release, after release-it moves package.json to the new version, so the release commit holds both. Does nothing in a package with no skill, and refuses a `SKILL.md` with no front matter, which stops the release.
-    - **usage**: release-it-config skill stamp &lt;version&gt;
+    - **options**: `text`
+    - **usage**: release-it-config skill stamp &lt;version&gt; [--text]
   - **publish**:
     - **description**: Publishes to npm the latest release npm does not hold: a package's first, which the release workflow cannot do, or one npm refused to the workflow. It runs as `pnpm release:first-publish`, from a terminal, at the project's root, and writes no file. Without a terminal it asks nothing of npm.
-    - **usage**: release-it-config publish
+    - **options**: `text`
+    - **usage**: release-it-config publish [--text]
+- **faults**:
+  - **usage**:
+    - **problem**: No command, an unknown one, an option or a word the command does not take, or one it needs and was not given.
+    - **fix**: the usage the error names, that of the command, or of every command when none was read
+  - **unexpected**:
+    - **problem**: The command stopped on an error it does not handle: a bug, or a machine at fault.
+    - **see**: standard error, which holds where it stopped
+- **output**: What it wrote, one line each, then what is left to do by hand, on standard output. A refusal goes to standard error.
+- **exitCodes**:
+  - **0**: Done, or nothing to do.
+  - **1**: Refused, and nothing was written (`refusals`).
+  - **2**: A usage error: no command, an unknown command, option or target, or an extra argument.
+  - **3**: A step on npm failed (`npmOutcomes.Failed`); its output says why. For `setup`, the project itself is set up. Fix it, then run the command again.
 - **run**: pnpm dlx @thyi/release-it-config setup
 - **inDetail**:
   - **setup**:
@@ -39,7 +56,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
     - **writes**:
       - **.release-it.json**: Extends the shared configuration, and keeps the project's own `before:init` checks. In a monorepo, it gives every package the root's version.
       - **.github/workflows/release.yml**: My release workflow. It runs only after CI passes on a push to this repository's own `main`, never for a pull request or a fork, and releases only the commit CI tested, without checking it again. It publishes the files CI built; when the CI workflow is not mine, it builds them itself.
-      - **.github/workflows/main.yml**: My CI workflow, for a single package that has none. It runs the scripts the project's own `@thyi/test-config` lists, read from its installed copy, and `@thyi/oxc-config`'s checks. The component tests, the mutation tests and the build are there only when the project has the script, and `contract check` only when it has a `contract.json`. Each job stops at test-config's CI budget.
+      - **.github/workflows/main.yml**: My CI workflow, for a single package that has none. It runs the scripts the project's own `@thyi/test-config` lists, read from its installed copy, and `@thyi/oxc-config`'s checks. The component tests, the mutation tests and the build are there only when the project has the script, and `contract reference check` only when it has a `contract.json`. Each job stops at test-config's CI budget.
       - **package.json, scripts**: `release` and `release:dry`; for npm, `release:first-publish` too (`packageScripts`).
       - **package.json, devDependencies**: release-it, its changelog plugin and this package, at exact versions.
       - **package.json, packageManager**: This package's own pnpm, when the project names an older one or none. A newer one is kept.
@@ -60,12 +77,6 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
       - **4 clean up**: Removes `0.0.0-stage`, the placeholder npm makes, once npm lists a release beside it (`npmOutcomes.NotListedYet`).
     - **approval**: npm asks for your two-factor approval at each step. When npm already holds the latest release, only step 3 is left.
     - **monorepo**: Publishes every public workspace package in one `pnpm -r publish`, then registers the trusted publisher of each one.
-- **output**: What it wrote, one line each, then what is left to do by hand, on standard output. A refusal goes to standard error.
-- **exitCodes**:
-  - **0**: Done, or nothing to do.
-  - **1**: Refused, and nothing was written (`refusals`).
-  - **2**: A usage error: no command, an unknown command, option or target, or an extra argument.
-  - **3**: A step on npm failed (`npmOutcomes.Failed`); its output says why. For `setup`, the project itself is set up. Fix it, then run the command again.
 - **refusals**:
   - **NoPackageJsonError**: There is no package.json. `publish` refuses this too.
   - **NoPackageNameError**: npm needs a name in package.json. `publish` refuses this too.
@@ -167,7 +178,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
   - **description**: My CI workflow, for a single package that has none. Its first line says the setup wrote it: a later run updates it, and keeps the versions its actions are pinned at. A CI workflow without that line is the project's own, and is kept.
 - **contractFile**:
   - **path**: contract.json
-  - **description**: `@thyi/contract`'s. When it exists, the CI workflow the setup writes also runs `contract check`.
+  - **description**: `@thyi/contract`'s. When it exists, the CI workflow the setup writes also runs `contract reference check`.
 - **workflowsFolder**:
   - **path**: .github/workflows
   - **description**: Where the setup looks for the CI workflow: one that runs on push and on pull requests. The release workflow uses the action versions pinned there. In these workflows, `pnpm install --frozen-lockfile` becomes `pnpm ci`.

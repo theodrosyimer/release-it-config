@@ -110,7 +110,9 @@
               "scenario": "A package that records its contract",
               "given": ["The same package, with a contract.json"],
               "when": "The owner runs release-it-config setup at the project's root",
-              "then": { "entity": "main.yml's static checks also run pnpm exec contract check" }
+              "then": {
+                "entity": "main.yml's static checks also run pnpm exec contract reference check"
+              }
             },
             {
               "scenario": "A package that records no contract",
