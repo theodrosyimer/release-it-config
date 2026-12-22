@@ -1,5 +1,22 @@
 # Changelog
 
+## [5.0.0](https://github.com/theodrosyimer/release-it-config/compare/4.3.2...5.0.0) (2026-12-22)
+
+### ⚠ BREAKING CHANGES
+
+* a refusal goes to standard output, not standard error,
+  and a step that failed on npm exits with 1, not 3. A package that
+  records its contract needs @thyi/contract 2, whose commands the CI the
+  setup writes calls.
+
+### ✨ Features
+
+* answer in json, as contract 2 does ([8347339](https://github.com/theodrosyimer/release-it-config/commit/834733920c273743b90abc15c36d8ed73d532799))
+
+### 🐛 Bug Fixes
+
+* call the names contract 2 gives its commands ([5a3f9a4](https://github.com/theodrosyimer/release-it-config/commit/5a3f9a47a0bcb5141bbe5bb0d38a8e8896954713))
+
 ## [4.3.2](https://github.com/theodrosyimer/release-it-config/compare/4.3.1...4.3.2) (2026-12-22)
 
 ### 🐛 Bug Fixes
