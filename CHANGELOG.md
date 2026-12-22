@@ -1,5 +1,20 @@
 # Changelog
 
+## [4.0.0](https://github.com/theodrosyimer/release-it-config/compare/3.1.2...4.0.0) (2026-12-22)
+
+### ⚠ BREAKING CHANGES
+
+* COMMAND_LINE records each command with its options and
+  its usage, no longer its arguments; its details moved to inDetail.
+
+### ✨ Features
+
+* read the command words with contract ([de723fa](https://github.com/theodrosyimer/release-it-config/commit/de723fa643d55fa5104bce89cdc91def43764c6a))
+
+### 🐛 Bug Fixes
+
+* publish a manifest naming shipped files ([b4141a4](https://github.com/theodrosyimer/release-it-config/commit/b4141a4c1a053b69f995c0e28a175ce2e1cf7e9f))
+
 ## [3.1.2](https://github.com/theodrosyimer/release-it-config/compare/3.1.1...3.1.2) (2026-12-22)
 
 ### 🐛 Bug Fixes
