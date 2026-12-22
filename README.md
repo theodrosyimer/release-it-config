@@ -70,5 +70,5 @@ approval at each step. The whole process, step by step:
 
 ## More
 
-- [Everything the commands do](docs/contract-reference.md): options, files, exit codes
+- [Everything the commands do](docs/contract-reference.md): options, answers, faults, files
 - [Why each setting is as it is](docs/settings-by-kind-of-project.md)

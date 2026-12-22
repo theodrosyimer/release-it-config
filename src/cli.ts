@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
- * The command line, run at the project's root: the folder it runs in is the project. Its command,
- * its options, its output and its exit codes are `COMMAND_LINE` (`release/contracts/command-line.ts`),
- * which the contract records: written once, there. It reads its words with `@thyi/contract`'s
- * `readCommandWords`, from that same definition. The versions it writes are its own package's:
- * its version, and the release-it and changelog plugin it releases itself with.
+ * The command line, run at the project's root: the folder it runs in is the project. Its commands,
+ * its options and its faults are `COMMAND_LINE` (`release/contracts/command-line.ts`), which the
+ * contract records: written once, there. `@thyi/contract`'s `answerCommandLine` reads its words from
+ * that same definition and prints what each command answers: one line of JSON, or lines for a
+ * person with `--text`. The versions it writes are its own package's: its version, and the
+ * release-it and changelog plugin it releases itself with.
  */
 import { readFileSync } from 'node:fs'
 
-import { readCommandWords } from '@thyi/contract'
+import { type Answer, answerCommandLine } from '@thyi/contract'
 import { z } from 'zod'
 
 import { COMMAND_LINE } from '#/release/contracts/command-line'
@@ -26,9 +27,6 @@ import {
   SetUpProjectHandler,
 } from '#/release/slices/set-up-project/set-up-project.handler'
 import { StampSkillsHandler } from '#/release/slices/stamp-skills/stamp-skills.handler'
-
-/** What the command prints, where, and the code it exits with. */
-type Outcome = { code: number; lines: Array<string>; stream: 'stdout' | 'stderr' }
 
 /** This package's own files: `src/cli.ts` and `dist/cli.js` both sit one folder below its root. */
 const readOwnFile = (path: string): string =>
@@ -69,7 +67,7 @@ const readOwnTemplate = (): string => readOwnFile('templates/npm-registry/pnpm11
 
 const readOwnCiTemplate = (): string => readOwnFile('templates/npm-registry/pnpm11+-oxc/main.yml')
 
-/** The setup's options as `readCommandWords` gives them, which has refused every other value. */
+/** The setup's options as `answerCommandLine` gives them, which has refused every other value. */
 const setupOptionsSchema = z.object({
   target: z.enum(RELEASE_TARGET_NAMES).optional(),
   after: z.string().optional(),
@@ -107,115 +105,118 @@ const describeNpm = (npm: SetUpNpmOutcome): string => {
   return `${published}${words.Trusted} (${packages}, ${npm.repository})${removed}${later}`
 }
 
+const FAILED_FIX = 'fix what npm says, then run the command again'
+
+/** What was done on npm, as the answer holds it: a step that failed names its problem and its fix. */
+const getNpmValue = (npm: SetUpNpmOutcome): object => {
+  const { _tag: outcome, ...details } = npm
+  const message = describeNpm(npm)
+
+  return outcome === 'Failed'
+    ? { outcome, ...details, problem: message, fix: FAILED_FIX }
+    : { outcome, ...details, message }
+}
+
+const getNpmLine = (npm: SetUpNpmOutcome): string =>
+  `npm: ${describeNpm(npm)}${npm._tag === 'Failed' ? `. Fix: ${FAILED_FIX}.` : ''}`
+
+type Refusal<Code extends string> = {
+  readonly code: Code
+  readonly problem: string
+  readonly fix: string
+}
+
+const refuse = <Code extends string>({ code, problem, fix }: Refusal<Code>): Answer<Code> => ({
+  _tag: 'Refused',
+  fault: { code, problem, fix },
+})
+
 const isInTerminal = (): boolean => process.stdin.isTTY === true && process.stdout.isTTY === true
 
-const runPublish = (root: string): Outcome => {
-  const answer = new PublishToNpmHandler(
-    new NodeProject(root),
-    new GitCliRepository(root),
-    new PnpmNpmRegistry(root),
-    new PnpmWorkspace(root),
-  ).execute({ interactive: isInTerminal() })
+const root = process.cwd()
+const project = new NodeProject(root)
 
-  if (answer._tag === 'Refused') return { code: 1, lines: [answer.error.message], stream: 'stderr' }
+await answerCommandLine(COMMAND_LINE, process.argv.slice(2), {
+  publish: () => {
+    const answer = new PublishToNpmHandler(
+      project,
+      new GitCliRepository(root),
+      new PnpmNpmRegistry(root),
+      new PnpmWorkspace(root),
+    ).execute({ interactive: isInTerminal() })
 
-  return {
-    code: answer.npm._tag === 'Failed' ? 3 : 0,
-    lines: [`npm: ${describeNpm(answer.npm)}`],
-    stream: 'stdout',
-  }
-}
+    if (answer._tag === 'Refused') return refuse(answer.error)
 
-const runSkillStamp = (root: string, version: string): Outcome => {
-  const answer = new StampSkillsHandler(new NodeProject(root)).execute({ version })
-
-  if (answer._tag === 'Refused') return { code: 1, lines: [answer.error.message], stream: 'stderr' }
-
-  return {
-    code: 0,
-    lines:
-      answer.written.length > 0
-        ? answer.written.map((path) => `stamped ${path} with ${version}`)
-        : [`stamped nothing: every skill is at ${version}`],
-    stream: 'stdout',
-  }
-}
-
-const run = async (): Promise<Outcome> => {
-  const given = readCommandWords(COMMAND_LINE, process.argv.slice(2))
-
-  if (given._tag === 'UsageProblem')
     return {
-      code: 2,
-      lines: [given.problem, `usage: ${given.usage.join(' | ')}`],
-      stream: 'stderr',
+      _tag: answer.npm._tag === 'Failed' ? 'Stopped' : 'Done',
+      value: { npm: getNpmValue(answer.npm) },
+      text: [getNpmLine(answer.npm)],
     }
-  const root = process.cwd()
+  },
+  'skill stamp': ({ words }) => {
+    const version = String(words['version'])
+    const answer = new StampSkillsHandler(project).execute({ version })
 
-  if (given.command === 'publish') return runPublish(root)
+    if (answer._tag === 'Refused') return refuse(answer.error)
 
-  if (given.command === 'skill stamp') return runSkillStamp(root, String(given.words['version']))
-  const { target, after } = setupOptionsSchema.parse(given.options)
-  const answer = new SetUpProjectHandler(
-    new NodeProject(root),
-    new GitCliRepository(root),
-    new PnpmNpmRegistry(root),
-    new PnpmWorkspace(root),
-    new OxfmtFormatter(root),
-  ).execute({
-    target,
-    after,
-    template: readOwnTemplate(),
-    ciTemplate: readOwnCiTemplate(),
-    testConfig: await readTestConfigContract(root),
-    versions: readOwnVersions(),
-    interactive: isInTerminal(),
-  })
+    return {
+      _tag: 'Done',
+      value: { version, written: answer.written },
+      text:
+        answer.written.length > 0
+          ? answer.written.map((path) => `stamped ${path} with ${version}`)
+          : [`stamped nothing: every skill is at ${version}`],
+    }
+  },
+  setup: async ({ options }) => {
+    const { target, after } = setupOptionsSchema.parse(options)
+    const answer = new SetUpProjectHandler(
+      project,
+      new GitCliRepository(root),
+      new PnpmNpmRegistry(root),
+      new PnpmWorkspace(root),
+      new OxfmtFormatter(root),
+    ).execute({
+      target,
+      after,
+      template: readOwnTemplate(),
+      ciTemplate: readOwnCiTemplate(),
+      testConfig: await readTestConfigContract(root),
+      versions: readOwnVersions(),
+      interactive: isInTerminal(),
+    })
 
-  if (answer._tag === 'Refused') return { code: 1, lines: [answer.error.message], stream: 'stderr' }
+    if (answer._tag === 'Refused') return refuse(answer.error)
+    const { _tag, npm, ...setUp } = answer
+    const byHand = [
+      COMMAND_LINE.byHand.install,
+      COMMAND_LINE.byHandForTarget[setUp.target],
+      COMMAND_LINE.byHand.commit,
+    ]
 
-  const chained = `the release runs after the CI workflow "${answer.chainedAfter}" passes on main`
-  const written =
-    answer.written.length > 0
-      ? answer.written.map((path) => `wrote ${path}`)
-      : ['wrote nothing: the project is already set up']
-  const kept = answer.keptChecks.map(
-    (check) => `kept the project's check before a release: ${check}`,
-  )
-  const byHand = [
-    COMMAND_LINE.byHand.install,
-    COMMAND_LINE.byHandForTarget[answer.target],
-    COMMAND_LINE.byHand.commit,
-  ].map((step) => `- ${step}`)
-  const npm = answer.npm === undefined ? [] : [`npm: ${describeNpm(answer.npm)}`]
-  const monorepo =
-    answer.monorepoPackages.length > 0
-      ? [`${COMMAND_LINE.monorepoPublishes}: ${answer.monorepoPackages.join(', ')}`]
-      : []
-
-  return {
-    code: answer.npm?._tag === 'Failed' ? 3 : 0,
-    lines: [
-      `release target: ${answer.target}`,
-      ...monorepo,
-      chained,
-      ...written,
-      ...kept,
-      ...(answer.packageManager === undefined
-        ? []
-        : [`${COMMAND_LINE.packageManagerMoved}: ${answer.packageManager}`]),
-      ...(answer.nodeVersion === undefined
-        ? []
-        : [`${COMMAND_LINE.nodeVersionWritten}: ${answer.nodeVersion}`]),
-      ...npm,
-      'What to do by hand:',
-      ...byHand,
-    ],
-    stream: 'stdout',
-  }
-}
-
-// The exit code is set, never forced with process.exit, so the output is written whole first.
-const { code, lines, stream } = await run()
-process[stream].write(lines.map((line) => `${line}\n`).join(''))
-process.exitCode = code
+    return {
+      _tag: npm?._tag === 'Failed' ? 'Stopped' : 'Done',
+      value: { ...setUp, ...(npm !== undefined && { npm: getNpmValue(npm) }), byHand },
+      text: [
+        `release target: ${setUp.target}`,
+        ...(setUp.monorepoPackages.length > 0
+          ? [`${COMMAND_LINE.monorepoPublishes}: ${setUp.monorepoPackages.join(', ')}`]
+          : []),
+        `the release runs after the CI workflow "${setUp.chainedAfter}" passes on main`,
+        ...(setUp.written.length > 0
+          ? setUp.written.map((path) => `wrote ${path}`)
+          : ['wrote nothing: the project is already set up']),
+        ...setUp.keptChecks.map((check) => `kept the project's check before a release: ${check}`),
+        ...(setUp.packageManager === undefined
+          ? []
+          : [`${COMMAND_LINE.packageManagerMoved}: ${setUp.packageManager}`]),
+        ...(setUp.nodeVersion === undefined
+          ? []
+          : [`${COMMAND_LINE.nodeVersionWritten}: ${setUp.nodeVersion}`]),
+        ...(npm === undefined ? [] : [getNpmLine(npm)]),
+        'What to do by hand:',
+        ...byHand.map((step) => `- ${step}`),
+      ],
+    }
+  },
+})

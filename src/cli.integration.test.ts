@@ -88,11 +88,11 @@ const byHand = (target: keyof typeof COMMAND_LINE.byHandForTarget): Array<string
   `- ${COMMAND_LINE.byHand.commit}`,
 ]
 
-const SETUP_USAGE = `release-it-config setup [--target <${RELEASE_TARGET_NAMES.join('|')}>] [--after <workflow>]`
+const SETUP_USAGE = `release-it-config setup [--target <${RELEASE_TARGET_NAMES.join('|')}>] [--after <workflow>] [--text]`
 
-const PUBLISH_USAGE = 'release-it-config publish'
+const PUBLISH_USAGE = 'release-it-config publish [--text]'
 
-const EVERY_USAGE = `${SETUP_USAGE} | release-it-config skill stamp <version> | ${PUBLISH_USAGE}`
+const EVERY_USAGE = `${SETUP_USAGE}, or release-it-config skill stamp <version> [--text], or ${PUBLISH_USAGE}`
 
 describe('the command line', () => {
   it('exits with 0 when it sets the project up for the target named, printing what it wrote, then the steps by hand', () => {
@@ -101,7 +101,7 @@ describe('the command line', () => {
       '.github/workflows/main.yml': createCiWorkflowFixture('NPM Package CI'),
     })
 
-    expect(run(scratch, ['setup', '--target', 'npm'])).toEqual({
+    expect(run(scratch, ['setup', '--target', 'npm', '--text'])).toEqual({
       status: 0,
       stdout: toOutput([
         'release target: npm',
@@ -144,7 +144,7 @@ describe('the command line', () => {
     })
     run(scratch, ['setup'])
 
-    expect(run(scratch, ['setup'])).toEqual({
+    expect(run(scratch, ['setup', '--text'])).toEqual({
       status: 0,
       stdout: toOutput([
         'release target: github-release',
@@ -157,22 +157,53 @@ describe('the command line', () => {
     })
   })
 
-  it('exits with 1 when the setup is refused, printing the refusal on standard error', () => {
-    const scratch = createScratch({})
+  it('answers in one line of JSON what it wrote, what was done on npm, and the steps by hand', () => {
+    const scratch = createScratch({
+      'package.json': createPackageJsonFixture(),
+      '.github/workflows/main.yml': createCiWorkflowFixture('NPM Package CI'),
+    })
 
-    expect(run(scratch, ['setup'])).toEqual({
-      status: 1,
-      stdout: '',
-      stderr: toOutput([
-        'no package.json: run the setup at the root of a Node project, which release-it releases from its package.json',
-      ]),
+    const { status, stdout, stderr } = run(scratch, ['setup', '--target', 'npm'])
+
+    expect({ status, stderr, answer: JSON.parse(stdout) }).toEqual({
+      status: 0,
+      stderr: '',
+      answer: {
+        target: 'npm',
+        chainedAfter: 'NPM Package CI',
+        written: ['.release-it.json', '.github/workflows/release.yml', 'package.json', '.nvmrc'],
+        keptChecks: [],
+        monorepoPackages: [],
+        nodeVersion: OWN_NODE_VERSION,
+        npm: { outcome: 'NotInTerminal', message: COMMAND_LINE.npmOutcomes.NotInTerminal },
+        byHand: [
+          COMMAND_LINE.byHand.install,
+          COMMAND_LINE.byHandForTarget.npm,
+          COMMAND_LINE.byHand.commit,
+        ],
+      },
     })
   })
 
-  it('names every target the setup accepts in its usage', () => {
-    const { stderr } = run(createScratch({}), [])
+  it('exits with 1 when the setup is refused, answering the fault with its fix', () => {
+    const scratch = createScratch({})
+    const problem = 'the folder has no package.json, which release-it releases from'
+    const fix = 'run the setup at the root of a Node project'
 
-    expect(stderr).toContain(`--target <${RELEASE_TARGET_NAMES.join('|')}>`)
+    expect([run(scratch, ['setup']), run(scratch, ['setup', '--text'])]).toEqual([
+      {
+        status: 1,
+        stdout: `${JSON.stringify({ error: { code: 'no-package-json', problem, fix } })}\n`,
+        stderr: '',
+      },
+      { status: 1, stdout: `no-package-json: ${problem}. Fix: ${fix}.\n`, stderr: '' },
+    ])
+  })
+
+  it('names every target the setup accepts in its usage', () => {
+    const { stdout } = run(createScratch({}), [])
+
+    expect(stdout).toContain(`--target <${RELEASE_TARGET_NAMES.join('|')}>`)
   })
 
   it.each([
@@ -200,14 +231,14 @@ describe('the command line', () => {
       PUBLISH_USAGE,
     ],
   ])(
-    'exits with 2 on %s, printing what is wrong and the usage it needs',
+    'exits with 2 on %s, answering what is wrong and the usage it needs',
     (_case, words, problem, usage) => {
       const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
 
       expect(run(scratch, words)).toEqual({
         status: 2,
-        stdout: '',
-        stderr: `${problem}\nusage: ${usage}\n`,
+        stdout: `${JSON.stringify({ error: { code: 'usage', problem, fix: `run ${usage}` } })}\n`,
+        stderr: '',
       })
     },
   )
@@ -216,13 +247,13 @@ describe('the command line', () => {
     const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
     const empty = createScratch({})
 
-    expect([run(scratch, ['publish']), run(empty, ['publish'])]).toEqual([
+    expect([run(scratch, ['publish', '--text']), run(empty, ['publish', '--text'])]).toEqual([
       { status: 0, stdout: `npm: ${COMMAND_LINE.npmOutcomes.NotInTerminal}\n`, stderr: '' },
       {
         status: 1,
-        stdout: '',
-        stderr:
-          'no package.json: run `release-it-config publish` at the root of the package to publish\n',
+        stdout:
+          'no-package-json: the folder has no package.json. Fix: run the command at the root of the package to publish.\n',
+        stderr: '',
       },
     ])
   })
@@ -232,16 +263,18 @@ describe('the command line', () => {
     const refused = createScratch({ 'skills/tool/SKILL.md': '# Tool\n' })
 
     expect([
-      run(skill, ['skill', 'stamp', '1.3.0']),
-      run(createScratch({}), ['skill', 'stamp', '1.3.0']),
-      run(refused, ['skill', 'stamp', '1.3.0']),
+      run(skill, ['skill', 'stamp', '1.3.0', '--text']),
+      run(createScratch({}), ['skill', 'stamp', '1.3.0', '--text']),
+      run(refused, ['skill', 'stamp', '1.3.0', '--text']),
     ]).toEqual([
       { status: 0, stdout: 'stamped skills/tool/SKILL.md with 1.3.0\n', stderr: '' },
       { status: 0, stdout: 'stamped nothing: every skill is at 1.3.0\n', stderr: '' },
       {
         status: 1,
-        stdout: '',
-        stderr: expect.stringMatching(/^skills\/tool\/SKILL\.md has no front matter/),
+        stdout: expect.stringMatching(
+          /^front-matter-missing: skills\/tool\/SKILL\.md has no front matter/,
+        ),
+        stderr: '',
       },
     ])
   })
@@ -253,7 +286,7 @@ describe('the command line', () => {
       '.github/workflows/test.yml': createCiWorkflowFixture('test'),
     })
 
-    expect(run(scratch, ['setup', '--target', 'npm', '--after', 'test'])).toMatchObject({
+    expect(run(scratch, ['setup', '--target', 'npm', '--after', 'test', '--text'])).toMatchObject({
       status: 0,
       stdout: expect.stringMatching(
         /^release target: npm\nthe release runs after the CI workflow "test" passes on main\n/,

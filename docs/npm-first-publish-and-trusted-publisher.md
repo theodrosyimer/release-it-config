@@ -15,7 +15,7 @@ Only that step fails. The tag and the GitHub release are made before it.
 ## When to run it, step by step
 
 `pnpm release:first-publish` does everything below in one command. The setup adds it to every
-project that publishes to npm, as `release-it-config publish`. In this repository it is `pnpm build
+project that publishes to npm, as `release-it-config publish --text`. In this repository it is `pnpm build
 && node dist/cli.js publish`.
 
 ### A new package
@@ -93,7 +93,7 @@ What the command can answer is listed in the
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
 | "Nothing failed: npm takes some minutes to list a first publish" (exit 0) | The release is published and trusted, but npm does not list it yet | Run it again once `pnpm view <package> versions` lists the release, to remove `0.0.0-stage` |
 | `E409`, "a trusted publisher configuration … already exists"              | An earlier run registered it                                       | Nothing: the command goes on                                                                |
-| It stops and names a step (exit 3)                                        | That step failed                                                   | Fix what it says, wait until npm lists what was published, and run it again                 |
+| It stops and names a step (exit 1)                                        | That step failed                                                   | Fix what it says, wait until npm lists what was published, and run it again                 |
 
 Running it again is safe once npm lists the release: a version npm shows is never published twice.
 The placeholder is never removed while it is the only version npm lists.

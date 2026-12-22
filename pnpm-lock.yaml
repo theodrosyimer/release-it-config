@@ -170,8 +170,8 @@ importers:
   .:
     dependencies:
       '@thyi/contract':
-        specifier: 2.0.0
-        version: 2.0.0
+        specifier: 2.1.0
+        version: 2.1.0
       yaml:
         specifier: 2.9.1
         version: 2.9.1
@@ -1308,8 +1308,8 @@ packages:
     engines: {node: '>=24.14.1'}
     hasBin: true
 
-  '@thyi/contract@2.0.0':
-    resolution: {integrity: sha512-8nxUkl/R1qP8UtS/wPp8evKOYcJfM03Js683go8fFRMCuNL892FJfWMEjdZYwXA6pSAXiaGjpKS6ezGQTZlt7g==}
+  '@thyi/contract@2.1.0':
+    resolution: {integrity: sha512-5fufPnRlP0E2cKVqDkvqcGLzywC4M1hBXLRsjWJclbiV8VllMsxJA5sTXt5Vutz3ThT/yu0Ixt0R67k/tJJfag==}
     engines: {node: '>=24.14.1'}
     hasBin: true
 
@@ -4251,7 +4251,7 @@ snapshots:
       yaml: 2.9.1
       zod: 4.6.7
 
-  '@thyi/contract@2.0.0':
+  '@thyi/contract@2.1.0':
     dependencies:
       yaml: 2.9.1
       zod: 4.6.7

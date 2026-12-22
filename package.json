@@ -52,7 +52,7 @@
     "prepare": "git config core.hooksPath .githooks",
     "release": "release-it",
     "release:dry": "release-it --dry-run",
-    "release:first-publish": "pnpm build && node dist/cli.js publish",
+    "release:first-publish": "pnpm build && node dist/cli.js publish --text",
     "ts:check": "node node_modules/ts7/bin/tsc --noEmit",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
@@ -71,7 +71,7 @@
     "verify:pre-commit:run": "pnpm run --sequential --no-bail \"/^(ts:check|lint:check|test:unit)$/\" && pnpm test:mutation:incremental"
   },
   "dependencies": {
-    "@thyi/contract": "2.0.0",
+    "@thyi/contract": "2.1.0",
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },

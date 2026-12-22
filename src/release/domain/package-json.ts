@@ -221,7 +221,9 @@ export const addReleaseSetup = (
   const projectScripts = Object.fromEntries(
     Object.entries(fields.scripts ?? {}).filter(
       ([name, command]) =>
-        publishesToNpm || name !== 'release:first-publish' || command !== firstPublish,
+        publishesToNpm ||
+        name !== 'release:first-publish' ||
+        !command.startsWith('release-it-config publish'),
     ),
   )
   const publishedFiles = publishes && raw['files'] === undefined ? getPublishedFiles(fields) : []

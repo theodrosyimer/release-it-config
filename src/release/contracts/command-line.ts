@@ -1,7 +1,7 @@
 /**
  * The command line's words: its options, its commands and their usage, made by `defineCommandLine`
- * from the options each command takes, what each command does in detail, its output, its exit
- * codes, and what you do by hand after `release-it-config setup`. The CLI (`src/cli.ts`) reads
+ * from the options each command takes, the faults they answer, what each command does in detail, and
+ * what you do by hand after `release-it-config setup`. The CLI (`src/cli.ts`) reads
  * them from here, and the contract records them, so the contract reference and the program cannot
  * say different things.
  */
@@ -28,16 +28,94 @@ export const COMMAND_LINE = {
       setup: {
         options: ['target', 'after'],
         description:
-          'Sets a project up for its releases, once, from its root. It is safe to run again: it only writes what changed. When the project cannot release with it, it writes nothing and says why (`refusals`).',
+          'Sets a project up for its releases, once, from its root. It is safe to run again: it only writes what changed. When the project cannot release with it, it writes nothing and says why (`faults`). Answers `{ target, chainedAfter, written, keptChecks, monorepoPackages, packageManager, nodeVersion, npm, byHand }`, each only when it applies. When a step on npm fails, the project is set up all the same: `npm` then holds the step, its problem and its fix, and the exit status is 1.',
       },
       'skill stamp': {
         word: { name: 'version' },
         description:
-          'Gives every skill the package ships (`skills/<name>/SKILL.md`) this version, as its `metadata.version`, and changes nothing else in it. The shared configuration runs it at each release, after release-it moves package.json to the new version, so the release commit holds both. Does nothing in a package with no skill, and refuses a `SKILL.md` with no front matter, which stops the release.',
+          'Gives every skill the package ships (`skills/<name>/SKILL.md`) this version, as its `metadata.version`, and changes nothing else in it. The shared configuration runs it at each release, after release-it moves package.json to the new version, so the release commit holds both. Does nothing in a package with no skill, and refuses a `SKILL.md` with no front matter, which stops the release. Answers `{ version, written }`, the skills it changed.',
       },
       publish: {
         description:
-          "Publishes to npm the latest release npm does not hold: a package's first, which the release workflow cannot do, or one npm refused to the workflow. It runs as `pnpm release:first-publish`, from a terminal, at the project's root, and writes no file. Without a terminal it asks nothing of npm.",
+          "Publishes to npm the latest release npm does not hold: a package's first, which the release workflow cannot do, or one npm refused to the workflow. It runs as `pnpm release:first-publish`, from a terminal, at the project's root, and writes no file. Without a terminal it asks nothing of npm. Answers `{ npm }`, what was done there (`npmOutcomes`); a step that failed holds its problem and its fix, and the exit status is 1.",
+      },
+    },
+    faults: {
+      'no-package-json': {
+        problem: 'There is no package.json.',
+        fix: 'run the command at the root of the project',
+      },
+      'no-package-name': {
+        problem: 'npm needs a name in package.json.',
+        fix: 'add a name to package.json',
+      },
+      'other-package-manager': {
+        problem: '`packageManager` names another manager than pnpm.',
+        fix: 'move the project to pnpm',
+      },
+      'version-behind-tag': {
+        problem: "package.json is not at the latest tag's version.",
+        fix: "set package.json's version to the tag's",
+      },
+      'other-release-configuration': {
+        problem:
+          'Another release-it configuration would be mixed with the one the setup writes: a `release-it` key in package.json, or a `.release-it.*` file other than `.release-it.json`.',
+        fix: 'move what the project needs of it into .release-it.json, and remove it',
+      },
+      'target-missing': {
+        problem: 'The project publishes today, and the run names no `--target`.',
+        fix: 'name its target with --target, to keep publishing or to stop',
+      },
+      'other-registry': {
+        problem: "`--target npm`, but `publishConfig.registry` is not npm's.",
+        fix: 'remove publishConfig.registry, or choose another target',
+      },
+      'nothing-to-publish': {
+        problem: '`--target npm`, but everything is private.',
+        fix: 'make a package public, or choose another target',
+      },
+      'no-github-repository': {
+        problem: '`--target github-packages`, but the project is not on GitHub.',
+        fix: 'set origin to its repository on github.com',
+      },
+      'package-scope': {
+        problem:
+          "`--target github-packages`, but the package is not scoped to its repository's owner.",
+        fix: 'rename the package as the fault says',
+      },
+      'verdaccio-unreachable': {
+        problem: "`--target verdaccio`, which GitHub's runners cannot reach yet.",
+        fix: 'choose another target until a runner reaches it',
+      },
+      'package-script-missing': {
+        problem: 'A VS Code extension has no `package` script.',
+        fix: 'add a `package` script',
+      },
+      'no-ci-workflow': {
+        problem:
+          'A monorepo has no CI workflow: one that runs on push and on pull requests. A release always waits for CI.',
+        fix: 'add a CI workflow',
+      },
+      'test-config-missing': {
+        problem:
+          'A single package has no CI workflow, and `@thyi/test-config` is not installed to write one.',
+        fix: 'pnpm dlx @thyi/test-config project setup',
+      },
+      'script-missing': {
+        problem: 'A script my CI workflow runs is missing.',
+        fix: 'run the commands the fault names',
+      },
+      'several-ci-workflows': {
+        problem: 'Several CI workflows, and no `--after` to choose one.',
+        fix: 'name one with --after <workflow>',
+      },
+      'ci-workflow-unknown': {
+        problem: '`--after` names a workflow that does not exist.',
+        fix: 'name one of the workflows the fault lists',
+      },
+      'front-matter-missing': {
+        problem: 'A `SKILL.md` has no front matter to hold its version. It stops the release.',
+        fix: 'write its front matter between two --- lines at the top of the file',
       },
     },
   }),
@@ -102,38 +180,6 @@ export const COMMAND_LINE = {
         'Publishes every public workspace package in one `pnpm -r publish`, then registers the trusted publisher of each one.',
     },
   },
-  output:
-    'What it wrote, one line each, then what is left to do by hand, on standard output. A refusal goes to standard error.',
-  exitCodes: {
-    '0': 'Done, or nothing to do.',
-    '1': 'Refused, and nothing was written (`refusals`).',
-    '2': 'A usage error: no command, an unknown command, option or target, or an extra argument.',
-    '3': 'A step on npm failed (`npmOutcomes.Failed`); its output says why. For `setup`, the project itself is set up. Fix it, then run the command again.',
-  },
-  refusals: {
-    NoPackageJsonError: 'There is no package.json. `publish` refuses this too.',
-    NoPackageNameError: 'npm needs a name in package.json. `publish` refuses this too.',
-    OtherPackageManagerError: '`packageManager` names another manager than pnpm.',
-    VersionBehindTagError: "package.json is not at the latest tag's version.",
-    OtherReleaseConfigurationError:
-      'Another release-it configuration would be mixed with the one the setup writes: a `release-it` key in package.json, or a `.release-it.*` file other than `.release-it.json`.',
-    TargetMissingError: 'The project publishes today, and the run names no `--target`.',
-    OtherRegistryError: "`--target npm`, but `publishConfig.registry` is not npm's.",
-    NothingToPublishError: '`--target npm`, but everything is private.',
-    NoGithubRepositoryError: '`--target github-packages`, but the project is not on GitHub.',
-    PackageScopeError:
-      "`--target github-packages`, but the package is not scoped to its repository's owner.",
-    VerdaccioTargetError: "`--target verdaccio`, which GitHub's runners cannot reach yet.",
-    MissingPackageScriptError: 'A VS Code extension has no `package` script.',
-    NoCiWorkflowError:
-      'A monorepo has no CI workflow: one that runs on push and on pull requests. A release always waits for CI.',
-    TestConfigMissingError:
-      'A single package has no CI workflow, and `@thyi/test-config` is not installed to write one.',
-    MissingTestScriptsError:
-      'A script my CI workflow runs is missing. The message names the command that adds it.',
-    SeveralCiWorkflowsError: 'Several CI workflows, and no `--after` to choose one.',
-    UnknownCiWorkflowError: '`--after` names a workflow that does not exist.',
-  },
   byHand: {
     install: "Run `pnpm install`: package.json gained release-it's development dependencies.",
     commit:
@@ -150,7 +196,7 @@ export const COMMAND_LINE = {
         'Shows what the next release would be, and changes nothing. It is a script of its own because pnpm drops a `--dry-run` typed after `pnpm release`.',
     },
     'release:first-publish': {
-      command: 'release-it-config publish',
+      command: 'release-it-config publish --text',
       description:
         'For npm: publishes by hand the release npm does not hold, the first one included (`inDetail.publish`).',
     },
@@ -172,8 +218,7 @@ export const COMMAND_LINE = {
       "npm does not hold it and the project has no release yet: after its first release, whose publish step fails (npm sets a trusted publisher only for a package it holds), run the setup again from that release's commit",
     NotAtRelease:
       "npm does not hold it: check that release's tag out with a clean tree, then run the command again, to publish it by hand",
-    Failed:
-      'a step on npm failed, its output above says why; run the command again once it is fixed',
+    Failed: 'a step on npm failed, its output above says why',
     Trusted: 'the release workflow `release.yml` is the trusted publisher',
     Stopped:
       'stopped publishing to npm: the release workflow has no npm step and package.json no `release:first-publish`; npm keeps the versions already published and their trusted publisher, which the setup never changes',

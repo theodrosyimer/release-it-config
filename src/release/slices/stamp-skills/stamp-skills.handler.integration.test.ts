@@ -129,7 +129,7 @@ describe(SLICE, () => {
           _tag: 'Refused',
           error: {
             _tag: 'SkillFrontMatterMissingError',
-            message: expect.stringContaining(`${SKILL_PATH} has no front matter`),
+            problem: expect.stringContaining(`${SKILL_PATH} has no front matter`),
           },
         },
         first,

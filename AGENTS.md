@@ -16,7 +16,7 @@ a first publish to npm by hand). What a project can do with it is its contract r
 | What the last session left                                                                    | `handoff.md`, local only                                                                           |
 | What a project can do with the setup, generated from the recorded contract                    | [docs/contract-reference.md](docs/contract-reference.md)                                           |
 | The command line's blueprint: its slices and their scenarios                                  | [src/release/prd.json](src/release/prd.json)                                                       |
-| The command line's words: its commands, options, output, exit codes                           | [src/release/contracts/command-line.ts](src/release/contracts/command-line.ts)                     |
+| The command line's words: its commands, options, answers and faults                           | [src/release/contracts/command-line.ts](src/release/contracts/command-line.ts)                     |
 | The shared configuration                                                                      | [.release-it.json](.release-it.json), and the VS Code layer `targets/vscode-marketplace/`          |
 | The owner's release and CI workflows, the baseline of every library and command line          | [templates/npm-registry/](templates/npm-registry/): `pnpm11+/release.yml`, `pnpm11+-oxc/main.yml`  |
 | The older project templates' release setup (release-it 15, an npm token)                      | [templates/npm-token-release-it-15/](templates/npm-token-release-it-15/)                           |
@@ -54,8 +54,9 @@ a first publish to npm by hand). What a project can do with it is its contract r
   CI workflow runs too. `contract project setup`'s workflow, which regenerates the page on a Renovate
   branch, is not here and nothing needs it: its GitHub App is optional.
 - **The command line is described once, with `@thyi/contract`**: `defineCommandLine` makes each
-  command's usage from its options, and `readCommandWords` reads a run's words from that same
-  definition, so no usage is written by hand. What a command does beyond that is
+  command's usage from its options, and `answerCommandLine` reads a run's words from that same
+  definition and prints its answer: one line of JSON, `{ "error": { code, problem, fix } }` for a
+  refusal, or lines for a person with `--text` (owner, 2026-12-22). No usage is written by hand. What a command does beyond that is
   `COMMAND_LINE.inDetail`. `@thyi/contract` is a dependency, since the published command runs it.
 - **The published package.json names only files the package ships**: `publishConfig` holds
   `exports` and `imports` naming `dist/` alone, which pnpm writes in place of the ones naming
@@ -70,7 +71,7 @@ From the repository's root: `pnpm install`, `pnpm check` (types, unit tests, int
 in the project, never here:
 `node --conditions=@repo/source ~/dev/projects/personal/release-it-config/src/cli.ts setup`
 (`publish` likewise). This repository publishes by hand with its own
-`pnpm release:first-publish`, which builds, then runs `node dist/cli.js publish`. The
+`pnpm release:first-publish`, which builds, then runs `node dist/cli.js publish --text`. The
 pre-commit hook runs the contract check, the format check and test-config's `pnpm verify:pre-commit`
 (types, lint, unit tests, and the mutation tests of what changed). The integration tests, nearly
 all of this repository's tests, run in CI: run `pnpm check` before a push. With

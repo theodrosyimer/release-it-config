@@ -259,7 +259,7 @@ describe(SLICE, () => {
           build: 'tsc',
           release: 'release-it',
           'release:dry': 'release-it --dry-run',
-          'release:first-publish': 'release-it-config publish',
+          'release:first-publish': 'release-it-config publish --text',
         },
         devDependencies: {
           '@release-it/conventional-changelog': '12.0.2',
@@ -642,7 +642,7 @@ describe(SLICE, () => {
     })
 
     it('names the command test-config itself gives to set a project up', () => {
-      expect(new TestConfigMissingError().message).toContain(SETUP_COMMAND)
+      expect(new TestConfigMissingError().fix).toContain(SETUP_COMMAND)
     })
   })
 
@@ -655,7 +655,7 @@ describe(SLICE, () => {
         _tag: 'Refused',
         error: {
           _tag: 'NoCiWorkflowError',
-          message: expect.stringMatching(
+          problem: expect.stringMatching(
             /^a CI workflow is required to add release-it to a project/,
           ),
         },
@@ -743,7 +743,7 @@ describe(SLICE, () => {
         _tag: 'Refused',
         error: {
           _tag: 'TargetMissingError',
-          message: expect.stringMatching(/--target npm.*--target github-release/u),
+          fix: expect.stringMatching(/--target npm.*--target github-release/u),
         },
       })
       expect(readJson(scratch, 'package.json')).toStrictEqual(before)
@@ -751,6 +751,21 @@ describe(SLICE, () => {
   })
 
   describe('Scenario: A project set up for npm before, set up again for the GitHub release', () => {
+    it('removes the first-publish script an earlier version of the setup wrote', () => {
+      const scratch = createScratch({
+        'package.json': createPackageJsonFixture({
+          scripts: { 'release:first-publish': 'release-it-config publish' },
+        }),
+      })
+
+      setUp(scratch, { target: 'github-release' })
+
+      expect(readJson(scratch, 'package.json')).not.toHaveProperty([
+        'scripts',
+        'release:first-publish',
+      ])
+    })
+
     it('stops publishing to npm', () => {
       const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
       setUp(scratch, { target: 'npm' })
@@ -787,7 +802,7 @@ describe(SLICE, () => {
       expect(job.permissions).toEqual({ contents: 'write', 'id-token': 'write' })
       expect(stepNames).toEqual(expect.arrayContaining(NPM_STEPS))
       expect(readJson(scratch, 'package.json')).toMatchObject({
-        scripts: { 'release:first-publish': 'release-it-config publish' },
+        scripts: { 'release:first-publish': 'release-it-config publish --text' },
       })
     })
   })
@@ -1281,7 +1296,7 @@ describe(SLICE, () => {
 
       expect(setUp(scratch)).toMatchObject({
         _tag: 'Refused',
-        error: { _tag: 'OtherPackageManagerError', message: expect.stringContaining('yarn@4.5.0') },
+        error: { _tag: 'OtherPackageManagerError', problem: expect.stringContaining('yarn@4.5.0') },
       })
     })
   })
@@ -1355,7 +1370,7 @@ describe(SLICE, () => {
         'pnpm -r publish --access public --loglevel=debug',
       )
       expect(readJson(scratch, 'package.json')).toMatchObject({
-        scripts: { 'release:first-publish': 'release-it-config publish' },
+        scripts: { 'release:first-publish': 'release-it-config publish --text' },
       })
     })
   })
@@ -1802,7 +1817,7 @@ describe(SLICE, () => {
         _tag: 'Refused',
         error: {
           _tag: 'OtherReleaseConfigurationError',
-          message: expect.stringMatching(/^\.release-it\.yaml /),
+          problem: expect.stringMatching(/^\.release-it\.yaml /),
         },
       })
     })
@@ -1831,7 +1846,7 @@ describe(SLICE, () => {
         _tag: 'Refused',
         error: {
           _tag: 'OtherRegistryError',
-          message: expect.stringContaining('https://npm.example.com'),
+          problem: expect.stringContaining('https://npm.example.com'),
         },
       })
     })
@@ -1862,7 +1877,7 @@ describe(SLICE, () => {
         _tag: 'Refused',
         error: {
           _tag: 'SeveralCiWorkflowsError',
-          message: expect.stringContaining('(lint, test)'),
+          problem: expect.stringContaining('(lint, test)'),
         },
       })
     })
@@ -1895,7 +1910,7 @@ describe(SLICE, () => {
         _tag: 'Refused',
         error: {
           _tag: 'UnknownCiWorkflowError',
-          message: expect.stringContaining('NPM Package CI'),
+          problem: expect.stringContaining('NPM Package CI'),
         },
       })
     })
@@ -1954,7 +1969,7 @@ describe(SLICE, () => {
 
       expect(setUp(scratch, { target: 'github-packages' })).toMatchObject({
         _tag: 'Refused',
-        error: { _tag: 'PackageScopeError', message: expect.stringContaining('@acme/tool') },
+        error: { _tag: 'PackageScopeError', fix: expect.stringContaining('@acme/tool') },
       })
       expect(scratch.project.readText('.release-it.json')).toBeUndefined()
     })
@@ -1984,7 +1999,7 @@ describe(SLICE, () => {
         _tag: 'Refused',
         error: {
           _tag: 'TargetMissingError',
-          message: expect.stringMatching(/--target github-packages.*--target github-release/u),
+          fix: expect.stringMatching(/--target github-packages.*--target github-release/u),
         },
       })
     })
