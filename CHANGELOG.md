@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.3.1](https://github.com/theodrosyimer/release-it-config/compare/4.3.0...4.3.1) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* publish a release main has moved past ([9107486](https://github.com/theodrosyimer/release-it-config/commit/910748654d5be439824a25b6af02d4c64a23d66f))
+
+### 📚 Documentation
+
+* say the contract workflow is optional ([4c6e586](https://github.com/theodrosyimer/release-it-config/commit/4c6e586831c2d4fa6e24b625689c7d580e1e17ea))
+
 ## [4.3.0](https://github.com/theodrosyimer/release-it-config/compare/4.2.0...4.3.0) (2026-12-22)
 
 ### ✨ Features
