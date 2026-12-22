@@ -1,5 +1,11 @@
 # Changelog
 
+## [6.0.1](https://github.com/theodrosyimer/release-it-config/compare/6.0.0...6.0.1) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **setup:** leave the fitness copy out of a workspace ([1c2f7a2](https://github.com/theodrosyimer/release-it-config/commit/1c2f7a22e5edd46a2824e28c90d20f63d4c6c68f))
+
 ## [6.0.0](https://github.com/theodrosyimer/release-it-config/compare/5.2.0...6.0.0) (2026-12-22)
 
 ### ⚠ BREAKING CHANGES
