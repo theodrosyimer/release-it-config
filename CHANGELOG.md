@@ -1,5 +1,11 @@
 # Changelog
 
+## [6.0.3](https://github.com/theodrosyimer/release-it-config/compare/6.0.2...6.0.3) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **ci:** run once for each commit ([1b7fd79](https://github.com/theodrosyimer/release-it-config/commit/1b7fd7974955da84dbf1a2e08b53aa002e95ba64))
+
 ## [6.0.2](https://github.com/theodrosyimer/release-it-config/compare/6.0.1...6.0.2) (2026-12-22)
 
 ### 🐛 Bug Fixes
