@@ -9,4 +9,6 @@ export interface RepositoryPort {
   isCleanAt: (tag: string) => boolean
   /** The GitHub repository `origin` names, as `owner/name`; none when origin is not on github.com. */
   findGitHubRepository: () => string | undefined
+  /** Whether git ignores the path, as it does what a build writes; never outside a repository. */
+  isIgnored: (path: string) => boolean
 }

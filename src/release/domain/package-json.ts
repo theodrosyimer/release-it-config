@@ -143,18 +143,21 @@ const collectExportPaths = (value: unknown): Array<string> => {
   return Object.values(value).flatMap(collectExportPaths)
 }
 
-/**
- * What npm must publish of the package, read from its entry points (`main`, `module`, `types`,
- * `typings`, `exports`, `bin`): the top folder of each, or the file itself when it sits at the
- * root, in code-unit order. None when the package names no entry point.
- */
-const getPublishedFiles = (packageJson: PackageJson): Array<string> => {
+/** The package's entry points (`main`, `module`, `types`, `typings`, `exports`, `bin`), from its root. */
+export const getEntryPoints = (packageJson: PackageJson): Array<string> => {
   const { main, module, types, typings, bin, exports } = packageJson
   const binPaths = typeof bin === 'string' ? [bin] : Object.values(bin ?? {})
   const paths = [main, module, types, typings, ...binPaths, ...collectExportPaths(exports)]
-  const tops = paths.flatMap((path) =>
-    path === undefined ? [] : [path.replace(/^\.\//, '').replace(/\/.*$/, '')],
-  )
+
+  return paths.flatMap((path) => (path === undefined ? [] : [path.replace(/^\.\//, '')]))
+}
+
+/**
+ * What npm must publish of the package: the top folder of each entry point, or the file itself when
+ * it sits at the root, in code-unit order. None when the package names no entry point.
+ */
+const getPublishedFiles = (packageJson: PackageJson): Array<string> => {
+  const tops = getEntryPoints(packageJson).map((path) => path.replace(/\/.*$/, ''))
 
   return [...new Set(tops)].sort()
 }

@@ -32,6 +32,7 @@ import {
   type ReleaseVersions,
   addReleaseSetup,
   findOtherRegistry,
+  getEntryPoints,
   hasDependency,
   hasScript,
   nameGithubPackagesRegistry,
@@ -71,6 +72,7 @@ import {
 } from '#/release/slices/set-up-project/release-configuration'
 import { createReleaseWorkflow } from '#/release/slices/set-up-project/release-workflow'
 import {
+  MainWorkflowTakenError,
   MissingPackageScriptError,
   MissingTestScriptsError,
   NoGithubRepositoryError,
@@ -80,6 +82,7 @@ import {
   OtherPackageManagerError,
   OtherRegistryError,
   OtherReleaseConfigurationError,
+  OutputOutsideDistError,
   PackageScopeError,
   type SetUpProjectError,
   SeveralCiWorkflowsError,
@@ -234,6 +237,12 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     const foundCiWorkflow = this.findCiWorkflow(workflows, after)
 
     if (isRefusal(foundCiWorkflow)) return foundCiWorkflow
+    const ownMainWorkflow = workflows.find(
+      ({ path, text }) => path === CI_WORKFLOW_PATH && !isWrittenBySetup(text),
+    )
+
+    if (foundCiWorkflow === undefined && ownMainWorkflow !== undefined)
+      return refuse(new MainWorkflowTakenError(ownMainWorkflow.name))
     const writtenCiWorkflow =
       foundCiWorkflow === undefined
         ? this.writeCiWorkflow(
@@ -455,6 +464,11 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
         ? undefined
         : { packages, hasFitness: this.project.readText(FITNESS_CONFIGURATION_PATH) !== undefined }
 
+    const outsideDist = hasScript(packageJson, 'build')
+      ? this.findOutputOutsideDist(packageJson)
+      : undefined
+
+    if (outsideDist !== undefined) return refuse(new OutputOutsideDistError(outsideDist))
     const missing = findMissingScripts({ template, testConfig, scripts, monorepo })
 
     return missing.length > 0
@@ -468,6 +482,30 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
             this.project.readText(CONTRACT_FILE_PATH) !== undefined &&
             hasDependency(packageJson, '@thyi/contract'),
         })
+  }
+
+  /**
+   * An entry point the build writes outside `dist`, the one folder the CI's jobs and the release hand
+   * each other, and the only one test-config's compiled tests read; none when there is none.
+   */
+  findOutputOutsideDist(packageJson: PackageJson): string | undefined {
+    const members = this.listMemberPackages()
+      .filter(({ isPrivate }) => !isPrivate)
+      .flatMap(({ path }) => {
+        const text = this.project.readText(`${path}/${PACKAGE_JSON_PATH}`)
+
+        return text === undefined
+          ? []
+          : [{ folder: `${path}/`, packageJson: parsePackageJson(text).fields }]
+      })
+
+    return [{ folder: '', packageJson }, ...members]
+      .flatMap((published) =>
+        getEntryPoints(published.packageJson)
+          .filter((path) => !path.startsWith('dist/'))
+          .map((path) => `${published.folder}${path}`),
+      )
+      .find((path) => this.repository.isIgnored(path))
   }
 
   /** The CI workflow the release runs after; none for a project that has none. */

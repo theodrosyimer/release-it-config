@@ -36,6 +36,10 @@ export class GitCliRepository implements RepositoryPort {
     return tagsAtHead.includes(tag) && this.read(['status', '--porcelain']) === ''
   }
 
+  isIgnored(path: string): boolean {
+    return this.read(['check-ignore', '--quiet', path]) !== undefined
+  }
+
   findGitHubRepository(): string | undefined {
     const url = this.read(['remote', 'get-url', 'origin'])
 

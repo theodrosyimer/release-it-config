@@ -130,6 +130,18 @@ export class SeveralCiWorkflowsError {
   }
 }
 
+export class MainWorkflowTakenError {
+  readonly _tag = 'MainWorkflowTakenError'
+  readonly code = 'main-workflow-taken'
+  readonly problem: string
+  readonly fix =
+    'rename the file, or make it run on push and on pull requests, then run the setup again'
+
+  constructor(name: string) {
+    this.problem = `the setup writes the CI workflow to .github/workflows/main.yml, where the project has a workflow of its own that is no CI: ${name}`
+  }
+}
+
 export class UnknownCiWorkflowError {
   readonly _tag = 'UnknownCiWorkflowError'
   readonly code = 'ci-workflow-unknown'
@@ -157,6 +169,18 @@ export class MissingTestScriptsError {
   }
 }
 
+export class OutputOutsideDistError {
+  readonly _tag = 'OutputOutsideDistError'
+  readonly code = 'output-outside-dist'
+  readonly problem: string
+  readonly fix =
+    'make the build write to dist, and name its files there in package.json, then run the setup again'
+
+  constructor(entryPoint: string) {
+    this.problem = `package.json names ${entryPoint}, which the build writes outside dist: dist is the one folder the CI workflow the setup writes tests, and the release publishes`
+  }
+}
+
 export class TestConfigMissingError {
   readonly _tag = 'TestConfigMissingError'
   readonly code = 'test-config-missing'
@@ -179,6 +203,8 @@ export type SetUpProjectError =
   | VersionBehindTagError
   | NothingToPublishError
   | SeveralCiWorkflowsError
+  | MainWorkflowTakenError
   | UnknownCiWorkflowError
   | MissingTestScriptsError
   | TestConfigMissingError
+  | OutputOutsideDistError

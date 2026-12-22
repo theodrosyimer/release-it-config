@@ -29,7 +29,7 @@
             "actor-and-permission": "The npm target outside a terminal: npm's two-factor approval is the owner's alone; An npm package with no GitHub repository; The owner does not sign in to npm",
             "duplicate-command": "A project already set up",
             "concurrent-commands": "n/a — the setup runs once, by one person, in one folder",
-            "rule-combination": "A release configuration with the project's own check, A release after the project's own CI workflow, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook, A project set up for the GitHub release, set up again for npm, An npm package with no files field, An npm package with its own files field, A project that formats with oxfmt and depends on prettier, An npm package with no repository field, An npm package with its own repository field, A project whose git hooks the setup wrote before, The release's commit types, A project formatted by its own oxfmt, A package that depends on React, A package that mutates, A package that records its contract, A package that records no contract, A release from a public repository, A release from a private repository, The CI template's scripts, The CI workflow the setup wrote pins newer action digests, A project with checks of its own, A single package whose only workspace folder is the fitness functions",
+            "rule-combination": "A release configuration with the project's own check, A release after the project's own CI workflow, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook, A project set up for the GitHub release, set up again for npm, An npm package with no files field, An npm package with its own files field, A project that formats with oxfmt and depends on prettier, An npm package with no repository field, An npm package with its own repository field, A project whose git hooks the setup wrote before, The release's commit types, A project formatted by its own oxfmt, A package that depends on React, A package that mutates, A package that records its contract, A package that records no contract, A release from a public repository, A release from a private repository, The CI template's scripts, The CI workflow the setup wrote pins newer action digests, A project with checks of its own, A single package whose only workspace folder is the fitness functions, A main.yml that is no CI workflow, A package that builds outside dist, A monorepo whose public package builds outside dist",
             "invalid-input": "An --after that names no workflow; an unknown target or option is a usage error of the command line",
             "format-at-the-boundary": "n/a in Gherkin — a package.json or a workflow its schema refuses is refused at the boundary"
           },
@@ -199,6 +199,30 @@
               "then": {
                 "entity": "main.yml and release.yml are the ones of the same package without the copy: the copy is no package of the project's own"
               }
+            },
+            {
+              "scenario": "A main.yml that is no CI workflow",
+              "given": [
+                "A single package with no CI workflow, whose .github/workflows/main.yml, its own, runs on a schedule alone"
+              ],
+              "when": "The owner runs release-it-config project setup at the project's root",
+              "then": { "error": "MainWorkflowTakenError" }
+            },
+            {
+              "scenario": "A package that builds outside dist",
+              "given": [
+                "A single package with no CI workflow and a build script, whose package.json names lib/index.js as its main, lib/ being in its .gitignore"
+              ],
+              "when": "The owner runs release-it-config project setup at the project's root",
+              "then": { "error": "OutputOutsideDistError" }
+            },
+            {
+              "scenario": "A monorepo whose public package builds outside dist",
+              "given": [
+                "A monorepo with no CI workflow and a build script, whose public package names lib/index.js as its main, lib/ being in its .gitignore"
+              ],
+              "when": "The owner runs release-it-config project setup at the monorepo's root",
+              "then": { "error": "OutputOutsideDistError" }
             },
             {
               "scenario": "A single package with no test-config",

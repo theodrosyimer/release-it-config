@@ -104,6 +104,16 @@ export const COMMAND_LINE = {
         problem: 'A script my CI workflow runs is missing.',
         fix: 'run the commands the fault names',
       },
+      'main-workflow-taken': {
+        problem:
+          'The project has no CI workflow, and its `.github/workflows/main.yml`, where my CI workflow goes, is another workflow of its own.',
+        fix: 'rename the file, or make it run on push and on pull requests',
+      },
+      'output-outside-dist': {
+        problem:
+          "A package's entry point is a file the build writes outside `dist`, the one folder my CI workflow tests and the release publishes.",
+        fix: 'make the build write to `dist`, and name its files there in package.json',
+      },
       'several-ci-workflows': {
         problem: 'Several CI workflows, and no `--after` to choose one.',
         fix: 'name one with --after <workflow>',

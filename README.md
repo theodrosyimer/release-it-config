@@ -51,6 +51,10 @@ setup again.
 A check only this project has goes in a script named `check:own`: my CI workflow runs it with the
 others.
 
+The build must write to `dist`, the one folder my CI workflow tests and the release publishes. The setup
+refuses a package that builds anywhere else. It also refuses to overwrite a `main.yml` of the project's
+own that is no CI workflow.
+
 ## What happens on a push
 
 1. CI checks, tests and builds the commit.

@@ -35,7 +35,9 @@ import {
 } from '#/release/infrastructure/project/scratch-project.fixture'
 import { CI_WORKFLOW_MARKER } from '#/release/slices/set-up-project/ci-workflow'
 import {
+  MainWorkflowTakenError,
   MissingTestScriptsError,
+  OutputOutsideDistError,
   TestConfigMissingError,
 } from '#/release/slices/set-up-project/set-up-project.errors'
 import {
@@ -788,6 +790,56 @@ describe(SLICE, () => {
       setUp(withCopy)
 
       expect(readWorkflows(withCopy)).toStrictEqual(readWorkflows(alone))
+    })
+  })
+
+  describe('Scenario: A main.yml that is no CI workflow', () => {
+    it('refuses, naming the file to rename, and writes nothing', () => {
+      const nightly = 'name: Nightly\non:\n  schedule:\n    - cron: "0 3 * * *"\njobs: {}\n'
+      const scratch = createTestedPackage(TESTED_SCRIPTS, { '.github/workflows/main.yml': nightly })
+
+      expect(setUp(scratch)).toStrictEqual({
+        _tag: 'Refused',
+        error: new MainWorkflowTakenError('Nightly'),
+      })
+      expect(scratch.project.readText('.github/workflows/main.yml')).toBe(nightly)
+      expect(scratch.project.readText('.release-it.json')).toBeUndefined()
+    })
+  })
+
+  describe('Scenario: A package that builds outside dist', () => {
+    it('refuses, naming the entry point, and writes nothing', () => {
+      const scratch = createTestedPackage(TESTED_SCRIPTS, {
+        'package.json': createPackageJsonFixture({
+          scripts: TESTED_SCRIPTS,
+          main: './lib/index.js',
+        }),
+        '.gitignore': 'lib/\ndist/\n',
+      })
+      scratch.setOrigin('git@github.com:acme/tool.git')
+
+      expect(setUp(scratch)).toStrictEqual({
+        _tag: 'Refused',
+        error: new OutputOutsideDistError('lib/index.js'),
+      })
+      expect(scratch.project.readText('.github/workflows/main.yml')).toBeUndefined()
+    })
+  })
+
+  describe('Scenario: A monorepo whose public package builds outside dist', () => {
+    it("refuses, naming the package's entry point", () => {
+      const scratch = createTestedMonorepo()
+      scratch.project.writeText('.gitignore', 'lib/\ndist/\n')
+      scratch.project.writeText(
+        'packages/core/package.json',
+        `${JSON.stringify({ name: '@acme/core', version: '1.2.0', main: 'lib/index.js' })}\n`,
+      )
+      scratch.setOrigin('git@github.com:acme/tool.git')
+
+      expect(setUp(scratch)).toStrictEqual({
+        _tag: 'Refused',
+        error: new OutputOutsideDistError('packages/core/lib/index.js'),
+      })
     })
   })
 
