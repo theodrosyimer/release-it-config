@@ -119,10 +119,10 @@ jobs:
           pnpm release --ci
           if [ "$(git rev-parse HEAD)" != "$before" ]; then echo "cut=true" >> "$GITHUB_OUTPUT"; fi
 
-      # --loglevel=debug: when npm refuses the workflow's sign-in, pnpm 12.27 and later print why at this level
-      # alone ("Skipped OIDC: …"), then end on a 404. It prints no token.
       - name: Publish
         if: steps.release.outputs.cut == 'true'
+        # When npm refuses the workflow's sign-in, pnpm 12.27 and later print why ("Skipped OIDC: …")
+        # at the debug level alone, then end on a 404. That level prints no token
         run: pnpm publish --access public --loglevel=debug
 
       - name: Verify Provenance
