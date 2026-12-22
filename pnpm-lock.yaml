@@ -207,8 +207,8 @@ importers:
         specifier: 4.11.1
         version: 4.11.1(@typescript-eslint/utils@8.76.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(oxfmt@0.82.0)(oxlint-tsgolint@7.0.2009)(oxlint@1.97.0(oxlint-tsgolint@7.0.2009))(tailwindcss@4.3.5)(turbo@2.11.17)(typescript@6.0.3)
       '@thyi/test-config':
-        specifier: 0.5.0
-        version: 0.5.0(@fast-check/poisoning@0.3.1)(fast-check@4.9.0)(vitest@5.1.2)
+        specifier: 1.0.1
+        version: 1.0.1(@fast-check/poisoning@0.3.1)(fast-check@4.9.0)(vitest@5.1.2)
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12
@@ -1318,11 +1318,6 @@ packages:
     resolution: {integrity: sha512-Sg9ygmFx04KyEK2gQnzBxiZxFNo8iYpe1gsxEFvM/c38D601BtadctuceKmY+f+9TX8XOguAZKftCXMtMICMDA==}
     engines: {node: '>=24.14.1'}
 
-  '@thyi/contract@1.0.1':
-    resolution: {integrity: sha512-GdAxatQ0i8aD4nOexYGz+NwEDxJKjKsKXCCjG1Den0GZslSehvnEe/6xTAd0iNv7Z9Y80XdLYFZ69YbxSc/IAg==}
-    engines: {node: '>=24.14.1'}
-    hasBin: true
-
   '@thyi/contract@2.1.0':
     resolution: {integrity: sha512-5fufPnRlP0E2cKVqDkvqcGLzywC4M1hBXLRsjWJclbiV8VllMsxJA5sTXt5Vutz3ThT/yu0Ixt0R67k/tJJfag==}
     engines: {node: '>=24.14.1'}
@@ -1348,8 +1343,8 @@ packages:
       typescript:
         optional: true
 
-  '@thyi/test-config@0.5.0':
-    resolution: {integrity: sha512-FrKGNTmPuCNCgE5QEJGl3XSGt2PIxfEdN9ohFXyRClbgSx//MmDsODBWrh2bJZR6Hjpkg9rjqt/BMZmfTfg0BQ==}
+  '@thyi/test-config@1.0.1':
+    resolution: {integrity: sha512-pSQHM804XmqIVgkbHPj312ZWeF3bs7MofymnNQ0vbI0QkqSyCZQkZWf+gZYtyJ49NjfVXlnR/DmX/oHUwaphsA==}
     engines: {node: '>=24.14.1'}
     hasBin: true
     peerDependencies:
@@ -4274,11 +4269,6 @@ snapshots:
     dependencies:
       typescript: 6.0.3
 
-  '@thyi/contract@1.0.1':
-    dependencies:
-      yaml: 2.9.1
-      zod: 4.6.7
-
   '@thyi/contract@2.1.0':
     dependencies:
       yaml: 2.9.1
@@ -4316,11 +4306,11 @@ snapshots:
       - tsrs
       - turbo
 
-  '@thyi/test-config@0.5.0(@fast-check/poisoning@0.3.1)(fast-check@4.9.0)(vitest@5.1.2)':
+  '@thyi/test-config@1.0.1(@fast-check/poisoning@0.3.1)(fast-check@4.9.0)(vitest@5.1.2)':
     dependencies:
       '@fast-check/poisoning': 0.3.1
       '@thyi/affected-files': 0.3.0
-      '@thyi/contract': 1.0.1
+      '@thyi/contract': 2.1.0
       fast-check: 4.9.0
       vitest: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
       yaml: 2.9.1

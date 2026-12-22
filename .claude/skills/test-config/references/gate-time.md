@@ -1,6 +1,6 @@
 # gate time
 
-`pnpm exec test-config gate time <edit|pre-commit>`, at the project's root. The setup writes it as
+`pnpm exec test-config gate time <edit|pre-commit> [--text]`, at the project's root. The setup writes it as
 each gate's script ([project-setup.md](project-setup.md)): `pnpm verify:edit` runs
 `test-config gate time edit` and `pnpm verify:pre-commit`, the pre-commit hook's line,
 `test-config gate time pre-commit`.
@@ -27,7 +27,7 @@ then prints on standard output:
 - The exit code is the steps' own: 0 when they passed, 1 when they failed, the run recorded either
   way. Steps that failed over the timing budget print this answer, its overrun a notice, and exits 1.
 
-A refusal prints `{ "error": { ... } }` on standard error and exits 1:
+A refusal prints `{ "error": { ... } }` on standard output and exits 1:
 
 | `code`                  | When                                                                                      | What to do                                                                                              |
 | ----------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -37,5 +37,4 @@ A refusal prints `{ "error": { ... } }` on standard error and exits 1:
 | `package-json-missing`  | the folder holds no `package.json`                                                        | run it at the project's root                                                                            |
 
 No timing budget, an unknown one, an unknown option or a word after it is the `usage` fault, exit
-code 2, its `fix` naming `test-config gate time edit` and `test-config gate time pre-commit`, or the
-command's form.
+code 2, its `fix` naming the command's form, `test-config gate time <edit|pre-commit> [--text]`.

@@ -1,6 +1,6 @@
 # config schema
 
-`pnpm exec test-config config schema`
+`pnpm exec test-config config schema [--text]`
 
 Prints the JSON Schema of the project's configuration on standard output, exit code 0; reads and
 writes nothing. Read it for what each setting means: the schema is the one place the settings are

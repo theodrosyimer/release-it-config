@@ -3,14 +3,15 @@ name: test-config
 description: >-
   Configure and check a project's test setup with the `test-config` command line: print the
   configuration's JSON Schema, check the settings in force, write the configuration file, time
-  verify:edit or verify:pre-commit against its timing budget, or fix and lint the files the work
-  tree changed. Every answer is JSON; every fault names its fix. Trigger when a project's
+  verify:edit or verify:pre-commit against its timing budget, run a package's full mutation test, or
+  fix and lint the files the work tree changed. Every answer is JSON; every fault names its fix. Trigger when a project's
   test-config configuration is written, changed or doubted (which browsers its React DOM component
   tests run in, its timing budgets), when verify:edit or verify:pre-commit fails with over-budget,
+  when test:mutation fails or names a mutant alive,
   when verify:edit's fixes or its lint of the changed files need running or explaining, or when a
   test-config command answers a fault.
 metadata:
-  version: '0.5.0'
+  version: '1.0.1'
 ---
 
 # test-config
@@ -43,6 +44,12 @@ flag; it never prompts.
 | Action                                                                     | Reference                               |
 | -------------------------------------------------------------------------- | --------------------------------------- |
 | Run `verify:edit` or `verify:pre-commit`'s steps, timed against its budget | [gate-time.md](references/gate-time.md) |
+
+### Run the full mutation test
+
+| Action                                                                             | Reference                                     |
+| ---------------------------------------------------------------------------------- | --------------------------------------------- |
+| Run a package's full mutation test in two passes, and read which mutants are alive | [mutation-run.md](references/mutation-run.md) |
 
 ### Fix and check what the edit changed
 

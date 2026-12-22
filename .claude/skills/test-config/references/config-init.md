@@ -1,6 +1,6 @@
 # config init
 
-`pnpm exec test-config config init [--allow-destructive test-config.config.json]`
+`pnpm exec test-config config init [--allow-destructive test-config.config.json] [--text]`
 
 Writes `test-config.config.json` at the project's root, holding every setting of the preset at its
 value (the budgets' defaults are the contract's, not the preset's), then edit it: its settings are described by `test-config config schema`
@@ -15,7 +15,7 @@ value (the budgets' defaults are the contract's, not the preset's), then edit it
 
 A file the project wrote is the project's: without the flag, the command writes nothing, prints
 `{ "error": { "code": "destructive-action", "paths": ["test-config.config.json"], ... } }` on
-standard error and exits 1. Ask the owner, naming the path, and run the command its `fix` gives
+standard output and exits 1. Ask the owner, naming the path, and run the command its `fix` gives
 only on their yes: `--allow-destructive <path>`, once per path the refusal named.
 
 `package-json-missing` and the `usage` fault are as for `config check`

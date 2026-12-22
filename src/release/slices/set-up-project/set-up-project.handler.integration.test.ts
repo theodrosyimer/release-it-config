@@ -710,7 +710,7 @@ describe(SLICE, () => {
       expect(setUp(scratch)).toStrictEqual({
         _tag: 'Refused',
         error: new MissingTestScriptsError([
-          { name: 'format:check', setUpBy: 'pnpm dlx @thyi/oxc-config setup' },
+          { name: 'format:check', setUpBy: 'pnpm dlx @thyi/oxc-config project setup' },
         ]),
       })
     })
