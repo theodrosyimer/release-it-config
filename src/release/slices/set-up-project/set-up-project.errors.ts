@@ -1,5 +1,5 @@
 /**
- * What `release-it-config setup` refuses: each refusal writes nothing, and is a fault the command
+ * What `release-it-config project setup` refuses: each refusal writes nothing, and is a fault the command
  * line answers, its code, its problem and its fix.
  */
 

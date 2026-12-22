@@ -88,9 +88,9 @@ const byHand = (target: keyof typeof COMMAND_LINE.byHandForTarget): Array<string
   `- ${COMMAND_LINE.byHand.commit}`,
 ]
 
-const SETUP_USAGE = `release-it-config setup [--target <${RELEASE_TARGET_NAMES.join('|')}>] [--after <workflow>] [--text]`
+const SETUP_USAGE = `release-it-config project setup [--target <${RELEASE_TARGET_NAMES.join('|')}>] [--after <workflow>] [--text]`
 
-const PUBLISH_USAGE = 'release-it-config publish [--text]'
+const PUBLISH_USAGE = 'release-it-config package publish [--text]'
 
 const EVERY_USAGE = `${SETUP_USAGE}, or release-it-config skill stamp <version> [--text], or release-it-config vulnerability fix [--text], or ${PUBLISH_USAGE}`
 
@@ -101,7 +101,7 @@ describe('the command line', () => {
       '.github/workflows/main.yml': createCiWorkflowFixture('NPM Package CI'),
     })
 
-    expect(run(scratch, ['setup', '--target', 'npm', '--text'])).toEqual({
+    expect(run(scratch, ['project', 'setup', '--target', 'npm', '--text'])).toEqual({
       status: 0,
       stdout: toOutput([
         'release target: npm',
@@ -124,7 +124,7 @@ describe('the command line', () => {
       '.github/workflows/main.yml': createCiWorkflowFixture('NPM Package CI'),
     })
 
-    run(scratch, ['setup'])
+    run(scratch, ['project', 'setup'])
 
     expect(JSON.parse(scratch.project.readText('package.json') ?? 'null')).toMatchObject({
       devDependencies: {
@@ -142,9 +142,9 @@ describe('the command line', () => {
       '.release-it.json': `${JSON.stringify({ hooks: { 'before:init': ['pnpm validate'] } })}\n`,
       '.github/workflows/main.yml': createCiWorkflowFixture('NPM Package CI'),
     })
-    run(scratch, ['setup'])
+    run(scratch, ['project', 'setup'])
 
-    expect(run(scratch, ['setup', '--text'])).toEqual({
+    expect(run(scratch, ['project', 'setup', '--text'])).toEqual({
       status: 0,
       stdout: toOutput([
         'release target: github-release',
@@ -163,7 +163,7 @@ describe('the command line', () => {
       '.github/workflows/main.yml': createCiWorkflowFixture('NPM Package CI'),
     })
 
-    const { status, stdout, stderr } = run(scratch, ['setup', '--target', 'npm'])
+    const { status, stdout, stderr } = run(scratch, ['project', 'setup', '--target', 'npm'])
 
     expect({ status, stderr, answer: JSON.parse(stdout) }).toEqual({
       status: 0,
@@ -190,7 +190,10 @@ describe('the command line', () => {
     const problem = 'the folder has no package.json, which release-it releases from'
     const fix = 'run the setup at the root of a Node project'
 
-    expect([run(scratch, ['setup']), run(scratch, ['setup', '--text'])]).toEqual([
+    expect([
+      run(scratch, ['project', 'setup']),
+      run(scratch, ['project', 'setup', '--text']),
+    ]).toEqual([
       {
         status: 1,
         stdout: `${JSON.stringify({ error: { code: 'no-package-json', problem, fix } })}\n`,
@@ -209,25 +212,40 @@ describe('the command line', () => {
   it.each([
     ['no command', [], 'no command was given', EVERY_USAGE],
     ['an unknown command', ['deploy'], 'deploy is no command', EVERY_USAGE],
-    ['an unknown option', ['setup', '--force'], 'setup does not take --force', SETUP_USAGE],
-    ['an extra word of setup', ['setup', 'extra'], 'setup does not take extra', SETUP_USAGE],
+    [
+      'an unknown option',
+      ['project', 'setup', '--force'],
+      'project setup does not take --force',
+      SETUP_USAGE,
+    ],
+    [
+      'an extra word of project setup',
+      ['project', 'setup', 'extra'],
+      'project setup does not take extra',
+      SETUP_USAGE,
+    ],
     [
       'an unknown target',
-      ['setup', '--target', 'pypi'],
+      ['project', 'setup', '--target', 'pypi'],
       `pypi is no value of --target, which takes ${RELEASE_TARGET_NAMES.slice(0, -1).join(', ')} or ${RELEASE_TARGET_NAMES.at(-1)}`,
       SETUP_USAGE,
     ],
-    ['a target with no value', ['setup', '--target'], '--target has no value', SETUP_USAGE],
     [
-      'an option publish does not take',
-      ['publish', '--target', 'npm'],
-      'publish does not take --target',
+      'a target with no value',
+      ['project', 'setup', '--target'],
+      '--target has no value',
+      SETUP_USAGE,
+    ],
+    [
+      'an option package publish does not take',
+      ['package', 'publish', '--target', 'npm'],
+      'package publish does not take --target',
       PUBLISH_USAGE,
     ],
     [
-      'an extra word of publish',
-      ['publish', 'extra'],
-      'publish does not take extra',
+      'an extra word of package publish',
+      ['package', 'publish', 'extra'],
+      'package publish does not take extra',
       PUBLISH_USAGE,
     ],
   ])(
@@ -243,11 +261,14 @@ describe('the command line', () => {
     },
   )
 
-  it('publish asks nothing of npm outside a terminal, and refuses where there is no package.json', () => {
+  it('package publish asks nothing of npm outside a terminal, and refuses where there is no package.json', () => {
     const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
     const empty = createScratch({})
 
-    expect([run(scratch, ['publish', '--text']), run(empty, ['publish', '--text'])]).toEqual([
+    expect([
+      run(scratch, ['package', 'publish', '--text']),
+      run(empty, ['package', 'publish', '--text']),
+    ]).toEqual([
       { status: 0, stdout: `npm: ${COMMAND_LINE.npmOutcomes.NotInTerminal}\n`, stderr: '' },
       {
         status: 1,
@@ -337,7 +358,9 @@ exit 0
       '.github/workflows/test.yml': createCiWorkflowFixture('test'),
     })
 
-    expect(run(scratch, ['setup', '--target', 'npm', '--after', 'test', '--text'])).toMatchObject({
+    expect(
+      run(scratch, ['project', 'setup', '--target', 'npm', '--after', 'test', '--text']),
+    ).toMatchObject({
       status: 0,
       stdout: expect.stringMatching(
         /^release target: npm\nthe release runs after the CI workflow "test" passes on main\n/,
@@ -499,7 +522,7 @@ describe(SLICE, () => {
       const { cli, folder } = packOwnPackage()
 
       try {
-        const { status, stderr } = spawnSync(process.execPath, [cli, 'setup'], {
+        const { status, stderr } = spawnSync(process.execPath, [cli, 'project', 'setup'], {
           cwd: scratch.root,
           encoding: 'utf8',
         })

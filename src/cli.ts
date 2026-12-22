@@ -143,7 +143,7 @@ const root = process.cwd()
 const project = new NodeProject(root)
 
 await answerCommandLine(COMMAND_LINE, process.argv.slice(2), {
-  publish: () => {
+  'package publish': () => {
     const answer = new PublishToNpmHandler(
       project,
       new GitCliRepository(root),
@@ -197,7 +197,7 @@ await answerCommandLine(COMMAND_LINE, process.argv.slice(2), {
       ],
     }
   },
-  setup: async ({ options }) => {
+  'project setup': async ({ options }) => {
     const { target, after } = setupOptionsSchema.parse(options)
     const answer = new SetUpProjectHandler(
       project,

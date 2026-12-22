@@ -9,18 +9,18 @@ share, and the command that sets a project up with it, once.
 At the project's root:
 
 ```sh
-pnpm dlx @thyi/release-it-config setup
+pnpm dlx @thyi/release-it-config project setup
 ```
 
 By default, a release is a GitHub release and nothing else. I name where the package is published,
 on every run, so nothing gets published by surprise:
 
-| Command                          | What a release does                                           |
-| -------------------------------- | ------------------------------------------------------------- |
-| `setup`                          | GitHub release; also the VS Code Marketplace for an extension |
-| `setup --target npm`             | GitHub release, and npm                                       |
-| `setup --target github-packages` | GitHub release, and GitHub Packages, for my private tools     |
-| `setup --target github-release`  | GitHub release alone, to stop publishing                      |
+| Command                                  | What a release does                                           |
+| ---------------------------------------- | ------------------------------------------------------------- |
+| `project setup`                          | GitHub release; also the VS Code Marketplace for an extension |
+| `project setup --target npm`             | GitHub release, and npm                                       |
+| `project setup --target github-packages` | GitHub release, and GitHub Packages, for my private tools     |
+| `project setup --target github-release`  | GitHub release alone, to stop publishing                      |
 
 The setup writes:
 

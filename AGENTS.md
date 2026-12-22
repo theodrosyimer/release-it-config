@@ -6,7 +6,7 @@ yet (`plan.md`'s), what a session leaves for the next (`handoff.md`'s), or histo
 
 `@thyi/release-it-config`: the one-time setup that configures release-it in every one of the
 owner's projects: a shared `.release-it.json`, and the command line a project uses,
-`release-it-config setup` (once), then `release-it-config publish` (`pnpm release:first-publish`,
+`release-it-config project setup` (once), then `release-it-config package publish` (`pnpm release:first-publish`,
 a first publish to npm by hand). What a project can do with it is its contract reference,
 [docs/contract-reference.md](docs/contract-reference.md).
 
@@ -69,9 +69,9 @@ From the repository's root: `pnpm install`, `pnpm check` (types, unit tests, int
 `pnpm lint` fix); the repository formats and lints with `@thyi/oxc-config`'s presets, set up by
 `oxc-config project setup` (`oxfmt.config.ts`, `oxlint.config.ts`). The command sets up the folder it runs in, so run it
 in the project, never here:
-`node --conditions=@repo/source ~/dev/projects/personal/release-it-config/src/cli.ts setup`
-(`publish` likewise). This repository publishes by hand with its own
-`pnpm release:first-publish`, which builds, then runs `node dist/cli.js publish --text`. The
+`node --conditions=@repo/source ~/dev/projects/personal/release-it-config/src/cli.ts project setup`
+(`package publish` likewise). This repository publishes by hand with its own
+`pnpm release:first-publish`, which builds, then runs `node dist/cli.js package publish --text`. The
 pre-commit hook runs the contract check, the format check and test-config's `pnpm verify:pre-commit`
 (types, lint, unit tests, and the mutation tests of what changed). The integration tests, nearly
 all of this repository's tests, run in CI: run `pnpm check` before a push. With
@@ -111,7 +111,7 @@ its files are the owner's baseline, changed only by the owner's word.
 - **Every project that publishes to npm can publish by hand with `pnpm release:first-publish`**
   (owner, 2026-12-10: "make the script setup add the release script in package.json so that i
   can publish manually ... so that every project has it"): the setup writes it, running
-  `release-it-config publish`; `release` stays release-it, which the release workflow runs. When
+  `release-it-config package publish`; `release` stays release-it, which the release workflow runs. When
   in the process to run it is documented step by step (owner: "the process step by step demands
   it"): `docs/npm-first-publish-and-trusted-publisher.md`, "When to run it, step by step".
 - **A monorepo's packages share one version, the root's** (owner, 2026-12-10: "One version for

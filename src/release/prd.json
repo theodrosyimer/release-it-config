@@ -45,7 +45,7 @@
                 "A package @acme/tool at version 1.2.0 with the tag v1.2.0, a build script, and the CI workflow NPM Package CI",
                 "The setup is release 0.1.0, with release-it 21.1.3 and @release-it/conventional-changelog 12.0.2"
               ],
-              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": {
                 "entity": ".release-it.json extends ./node_modules/@thyi/release-it-config with the guard hook first; release.yml is the owner's template run after NPM Package CI: permissions: {} for the workflow, a job that runs only for a successful CI run of a push to this repository's main and releases only the commit that run tested, with id-token: write, its Build Package step and its Publish step, its strings in single quotes as the owner's oxfmt prints YAML; package.json gains release, release:dry and release:first-publish and the exact devDependencies @release-it/conventional-changelog 12.0.2, @thyi/release-it-config 0.1.0 and release-it 21.1.3; the steps by hand name the trusted publisher"
               }
@@ -55,7 +55,7 @@
               "given": [
                 "A single package with a CI workflow, whose trusted publisher npm refuses when the release workflow publishes"
               ],
-              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": {
                 "entity": "release.yml's Publish step runs pnpm publish --access public --loglevel=debug, so its log gives npm's reason: pnpm 12.27 and later print it at that level alone, and end on a bare 404 without it"
               }
@@ -65,7 +65,7 @@
               "given": [
                 "A package or a monorepo set up for npm, its repository public when it releases"
               ],
-              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": {
                 "entity": "release.yml's Publish step publishes with --provenance: when pnpm cannot make the provenance, it stops there and nothing reaches npm"
               }
@@ -75,7 +75,7 @@
               "given": [
                 "A package or a monorepo set up for npm, its repository private when it releases"
               ],
-              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": {
                 "entity": "release.yml's Publish step publishes without --provenance, and prints that npm makes no provenance for a private repository"
               }
@@ -85,7 +85,7 @@
               "given": [
                 "A package with the scripts format:check, lint:check, build, ts:check, test:unit, test:architecture, test:integration and test:e2e, as @thyi/test-config and @thyi/oxc-config write them, and no workflow in .github/workflows"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": ".github/workflows/main.yml written from my CI template, its first line saying the setup wrote it: static runs format:check, lint:check, ts:check and test:architecture, compile builds and uploads the compiled output; unit-tests runs test:unit, and integration-tests runs test:integration and test:e2e on main and on pull requests into main, each waiting for compile, downloading its output and running with TEST_COMPILED_OUTPUT=1; each job's timeout-minutes and the budget job's seconds come from @thyi/test-config's BUDGETS.ci; release.yml runs after NPM Package CI and downloads the compiled output it uploaded"
               }
@@ -93,7 +93,7 @@
             {
               "scenario": "A package that depends on React",
               "given": ["The same package, with test:component"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": "main.yml's unit-tests also runs test:component; without that script, it holds no component step"
               }
@@ -101,7 +101,7 @@
             {
               "scenario": "A package that mutates",
               "given": ["The same package, with test:mutation"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": "main.yml runs test:mutation in mutation-tests, on main and on pull requests into main; without that script, it holds no mutation-tests job"
               }
@@ -109,7 +109,7 @@
             {
               "scenario": "A package that records its contract",
               "given": ["The same package, with a contract.json and @thyi/contract installed"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": "main.yml's static checks also run pnpm exec contract reference check"
               }
@@ -119,7 +119,7 @@
               "given": [
                 "The same package, with no contract.json, or with one and no @thyi/contract to check it"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": { "entity": "main.yml holds no contract step" }
             },
             {
@@ -127,7 +127,7 @@
               "given": [
                 "A package with no CI workflow of its own, a check:own script beside the scripts test-config and oxc-config write"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": "main.yml's static checks also run pnpm check:own; vulnerability-fix.yml, written beside it, runs release-it-config vulnerability fix each day, and main.yml takes the workflow_dispatch that starts it, on which the integration and mutation tests run too"
               }
@@ -135,7 +135,7 @@
             {
               "scenario": "A single package with no build script",
               "given": ["The same package, with no build script"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": "main.yml holds no compile job, and no job waits for one or downloads anything: the tests run on the source, which is what the package ships; release.yml neither builds nor downloads"
               }
@@ -143,7 +143,7 @@
             {
               "scenario": "A test script missing",
               "given": ["The same package, with no test:unit and no workflow"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": { "error": "MissingTestScriptsError" }
             },
             {
@@ -151,7 +151,7 @@
               "given": [
                 "The same package, set up by test-config without fitness: no test:architecture, which test-config's contract writes only when fitness set the project up"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": "main.yml written without the test:architecture step, every other step kept; the setup run again once the script is there writes it"
               }
@@ -159,7 +159,7 @@
             {
               "scenario": "test-config sets up its own CI",
               "given": ["The package @thyi/test-config, built, with no CI workflow"],
-              "when": "The owner runs release-it-config setup at its root",
+              "when": "The owner runs release-it-config project setup at its root",
               "then": {
                 "entity": "The CI workflow is written from the package's own list of test scripts"
               }
@@ -167,7 +167,7 @@
             {
               "scenario": "A check of oxc-config missing",
               "given": ["The same package, with no format:check and no workflow"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": { "error": "MissingTestScriptsError" }
             },
             {
@@ -175,7 +175,7 @@
               "given": [
                 "A package the setup already set up, its main.yml written by the setup, a test:mutation script added since"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": "main.yml written again from my template, now with mutation-tests; run once more, the setup writes nothing"
               }
@@ -185,7 +185,7 @@
               "given": [
                 "A package the setup already set up, its main.yml's actions/checkout moved since by Renovate to another digest, commented v7.0.1"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": "main.yml keeps actions/checkout at the project's digest and comment, in every job"
               }
@@ -195,7 +195,7 @@
               "given": [
                 "A package with no workflow, whose node_modules holds no @thyi/test-config"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": { "error": "TestConfigMissingError" }
             },
             {
@@ -203,7 +203,7 @@
               "given": [
                 "A pnpm and Turborepo monorepo set up by oxc-config, fitness and test-config, whose root has a build script, a package with test:component, and no workflow in .github/workflows"
               ],
-              "when": "The owner runs release-it-config setup at the monorepo's root",
+              "when": "The owner runs release-it-config project setup at the monorepo's root",
               "then": {
                 "entity": "main.yml written from my CI template, its jobs and budgets a single package's: static runs the root's format:check and lint:check, turbo run ts:check, and fitness project check when the root holds fitness.config.json; unit-tests runs turbo run test:unit, and test:component when a package has it; integration-tests runs turbo run test:integration, then test:e2e; release.yml runs after it. A monorepo test-config has not set up is refused as a single package is"
               }
@@ -211,7 +211,7 @@
             {
               "scenario": "A monorepo's compiled output",
               "given": ["The same monorepo"],
-              "when": "The owner runs release-it-config setup at the monorepo's root",
+              "when": "The owner runs release-it-config project setup at the monorepo's root",
               "then": {
                 "entity": "compile runs the root's build once and uploads every package's dist in one archive; the test jobs unpack it and run turbo with --only, so nothing is built again, and --env-mode=loose, so each package gets TEST_COMPILED_OUTPUT; release.yml unpacks the same archive"
               }
@@ -219,7 +219,7 @@
             {
               "scenario": "A monorepo whose packages mutate",
               "given": ["The same monorepo, two of its packages with test:mutation"],
-              "when": "The owner runs release-it-config setup at the monorepo's root",
+              "when": "The owner runs release-it-config project setup at the monorepo's root",
               "then": {
                 "entity": "mutation-tests is one job per package that has test:mutation, in parallel, one's failure never stopping another; with no such package, main.yml holds no mutation job"
               }
@@ -227,7 +227,7 @@
             {
               "scenario": "A monorepo with no build script",
               "given": ["The same monorepo, its root with no build script"],
-              "when": "The owner runs release-it-config setup at the monorepo's root",
+              "when": "The owner runs release-it-config project setup at the monorepo's root",
               "then": {
                 "entity": "main.yml holds no compile job, the tests run on the source, and release.yml downloads nothing"
               }
@@ -235,7 +235,7 @@
             {
               "scenario": "A VS Code extension",
               "given": ["A package with engines.vscode and a package script"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": ".release-it.json extends the vscode-marketplace layer; release.yml grants contents: write alone, holds no npm step, and gives the release step VSCE_PAT; the steps by hand name the VSCE_PAT secret"
               }
@@ -243,7 +243,7 @@
             {
               "scenario": "A private project",
               "given": ["A package.json with private true"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": "the target is github-release: release.yml grants contents: write alone and holds no npm step"
               }
@@ -253,7 +253,7 @@
               "given": [
                 "A package.json with publishConfig access public, not private, with no engines.vscode"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": "the target is github-release: npm is opt-in, so release.yml grants contents: write alone and holds no npm step"
               }
@@ -261,13 +261,13 @@
             {
               "scenario": "A project set up for npm before",
               "given": ["A project the setup already set up with --target npm"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": { "error": "TargetMissingError" }
             },
             {
               "scenario": "A project set up for npm before, set up again for the GitHub release",
               "given": ["A project the setup already set up with --target npm"],
-              "when": "The owner runs release-it-config setup --target github-release at the project's root",
+              "when": "The owner runs release-it-config project setup --target github-release at the project's root",
               "then": {
                 "entity": "release.yml rewritten with no npm step; package.json loses release:first-publish; .release-it.json unchanged; the answer says npm keeps the versions published and their trusted publisher, which the setup never changes"
               }
@@ -277,7 +277,7 @@
               "given": [
                 "A package the setup already set up with no --target, its release the GitHub release alone"
               ],
-              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": {
                 "entity": "release.yml rewritten with the npm steps and id-token: write; package.json gains release:first-publish; npm is handled as for a new npm package"
               }
@@ -287,7 +287,7 @@
               "given": [
                 "The package @acme/tool, its main dist/index.js, its types dist/index.d.ts, its exports' default ./dist/index.js and its bin tool dist/cli.js, with no files field"
               ],
-              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": {
                 "entity": "package.json gains files: [dist], the folders its entry points sit in, so npm publishes those and nothing else of the repository"
               }
@@ -297,7 +297,7 @@
               "given": [
                 "The package @acme/tool, its main dist/index.js and its files [dist, templates]"
               ],
-              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": { "entity": "files kept as the project wrote it" }
             },
             {
@@ -305,7 +305,7 @@
               "given": [
                 "The package @acme/tool with no main, types, exports or bin, and no files field"
               ],
-              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": {
                 "entity": "no files written: nothing tells which files the package needs, so npm's own rules decide"
               }
@@ -315,7 +315,7 @@
               "given": [
                 "The package @acme/tool, its origin acme/tool on GitHub, with no repository, homepage or bugs field"
               ],
-              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": {
                 "entity": "package.json gains repository { type: git, url: git+https://github.com/acme/tool.git }, homepage https://github.com/acme/tool#readme and bugs { url: https://github.com/acme/tool/issues }: npm's trusted publishing checks repository.url against the repository the release workflow runs in"
               }
@@ -325,7 +325,7 @@
               "given": [
                 "The package @acme/tool, its origin acme/tool on GitHub, with its own repository, homepage and bugs"
               ],
-              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": { "entity": "the three fields kept as the project wrote them" }
             },
             {
@@ -333,7 +333,7 @@
               "given": [
                 "The package @acme/tool, which npm does not hold, with a build script, at its tag v1.2.0 with a clean tree, its origin acme/tool on GitHub"
               ],
-              "when": "The owner runs release-it-config setup --target npm from a terminal at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm from a terminal at the project's root",
               "then": {
                 "entity": "the release built and published by hand, then release.yml added as @acme/tool's trusted publisher for acme/tool, each waiting for the owner's two-factor approval"
               }
@@ -341,7 +341,7 @@
             {
               "scenario": "A new npm package with no release",
               "given": ["The package @acme/tool, which npm does not hold, with no tag"],
-              "when": "The owner runs release-it-config setup --target npm from a terminal at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm from a terminal at the project's root",
               "then": {
                 "entity": "nothing published: the answer says to run the setup again after the first release"
               }
@@ -351,7 +351,7 @@
               "given": [
                 "The package @acme/tool, which npm does not hold, tagged v1.2.0, a file changed since"
               ],
-              "when": "The owner runs release-it-config setup --target npm from a terminal at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm from a terminal at the project's root",
               "then": {
                 "entity": "nothing published: the answer names the tag to run the setup again from, with a clean tree"
               }
@@ -361,7 +361,7 @@
               "given": [
                 "The package @acme/tool, which npm does not hold, at its tag v1.2.0 with a clean tree, its origin acme/tool on GitHub; GIT_DIR and GIT_INDEX_FILE name another repository, as they do in a git hook another repository runs"
               ],
-              "when": "The owner runs release-it-config setup --target npm from a terminal at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm from a terminal at the project's root",
               "then": {
                 "entity": "the project's own repository read, never the one the environment names: the release published by hand, then release.yml added as the trusted publisher"
               }
@@ -371,7 +371,7 @@
               "given": [
                 "The package @acme/tool, whose latest release npm holds, its origin acme/tool on GitHub"
               ],
-              "when": "The owner runs release-it-config setup --target npm from a terminal at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm from a terminal at the project's root",
               "then": { "entity": "the trusted publisher added alone, nothing published" }
             },
             {
@@ -379,7 +379,7 @@
               "given": [
                 "A project the setup already set up with --target npm, whose latest release npm holds"
               ],
-              "when": "The owner runs release-it-config setup --target npm from a terminal at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm from a terminal at the project's root",
               "then": { "entity": "nothing done on npm" }
             },
             {
@@ -387,7 +387,7 @@
               "given": [
                 "A project the setup already set up with --target npm, which npm holds at 1.1.0, at its tag v1.2.0 with a clean tree"
               ],
-              "when": "The owner runs release-it-config setup --target npm from a terminal at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm from a terminal at the project's root",
               "then": {
                 "entity": "the release published by hand, then release.yml added as the trusted publisher"
               }
@@ -395,7 +395,7 @@
             {
               "scenario": "The npm target outside a terminal",
               "given": ["The package @acme/tool at its release"],
-              "when": "The owner's script runs release-it-config setup --target npm with no terminal",
+              "when": "The owner's script runs release-it-config project setup --target npm with no terminal",
               "then": {
                 "entity": "the files written, and nothing asked of npm: its two-factor prompt could not reach the owner"
               }
@@ -405,7 +405,7 @@
               "given": [
                 "The package @acme/tool, which npm does not hold, at its release, and npm refusing the publish"
               ],
-              "when": "The owner runs release-it-config setup --target npm from a terminal at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm from a terminal at the project's root",
               "then": {
                 "entity": "the files written, no trusted publisher added, and the answer names the publish as the step that failed"
               }
@@ -415,7 +415,7 @@
               "given": [
                 "The package @acme/tool at its release, and the owner signed out of npm, refusing to sign in"
               ],
-              "when": "The owner runs release-it-config setup --target npm from a terminal at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm from a terminal at the project's root",
               "then": {
                 "entity": "the files written, nothing published and no trusted publisher added; the answer names the sign-in as the step that failed"
               }
@@ -423,13 +423,13 @@
             {
               "scenario": "An npm package with no GitHub repository",
               "given": ["The package @acme/tool at its release, with no origin"],
-              "when": "The owner runs release-it-config setup --target npm from a terminal at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm from a terminal at the project's root",
               "then": { "entity": "nothing done on npm: no workflow can be its trusted publisher" }
             },
             {
               "scenario": "The npm target and no package name",
               "given": ["A package.json with a version and no name"],
-              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": { "error": "NoPackageNameError" }
             },
             {
@@ -437,7 +437,7 @@
               "given": [
                 "A CI workflow whose steps run pnpm install --frozen-lockfile, pnpm i --frozen-lockfile, and pnpm install --frozen-lockfile --prefer-offline"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": "the first two steps run pnpm ci; the one with another flag, and the rest of the file, as they were"
               }
@@ -445,7 +445,7 @@
             {
               "scenario": "A project with no .nvmrc",
               "given": ["A project with no .nvmrc, the setup shipping v26.15.0"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": ".nvmrc written with v26.15.0, which the release workflow sets Node up from"
               }
@@ -453,7 +453,7 @@
             {
               "scenario": "A project with its own .nvmrc",
               "given": ["A project whose .nvmrc holds v26.14.0"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": { "entity": ".nvmrc kept at v26.14.0" }
             },
             {
@@ -461,13 +461,13 @@
               "given": [
                 "A package.json whose packageManager is pnpm@10.33.0, the setup shipping pnpm@12.11.2"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": { "entity": "packageManager moved to the setup's own pnpm@12.11.2" }
             },
             {
               "scenario": "A package.json with no packageManager",
               "given": ["A package.json with no packageManager, the setup shipping pnpm@12.11.2"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": { "entity": "packageManager set to the setup's own pnpm@12.11.2" }
             },
             {
@@ -475,7 +475,7 @@
               "given": [
                 "A package.json whose packageManager is pnpm@12.28.0, the setup shipping pnpm@12.11.2"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": { "entity": "packageManager kept at pnpm@12.28.0" }
             },
             {
@@ -484,7 +484,7 @@
                 "The setup packed with pnpm pack, whose package.json holds no packageManager",
                 "A package.json with no packageManager"
               ],
-              "when": "The owner runs the packed release-it-config setup at the project's root",
+              "when": "The owner runs the packed release-it-config project setup at the project's root",
               "then": {
                 "entity": "packageManager set to the pnpm of the setup's source package.json"
               }
@@ -492,7 +492,7 @@
             {
               "scenario": "A project on another package manager",
               "given": ["A package.json whose packageManager is yarn@4.5.0"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": { "error": "OtherPackageManagerError" }
             },
             {
@@ -500,7 +500,7 @@
               "given": [
                 "A pnpm monorepo: a private root at 1.2.0, the public packages @acme/core and @acme/hours, the private app @acme/web"
               ],
-              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": {
                 "entity": ".release-it.json's after:bump gives every workspace package the root's version; release.yml publishes with pnpm -r publish --access public --loglevel=debug; the answer names @acme/core and @acme/hours"
               }
@@ -510,13 +510,13 @@
               "given": [
                 "A pnpm monorepo: a private root at 1.2.0, the public packages @acme/core and @acme/hours, the private app @acme/web, set up with --target npm"
               ],
-              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": { "entity": "the target stays npm, the same two packages, nothing written" }
             },
             {
               "scenario": "A monorepo whose packages are all private",
               "given": ["The same monorepo, every package private"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": "the target is github-release, one GitHub release for the repository, no after:bump hook"
               }
@@ -524,7 +524,7 @@
             {
               "scenario": "The npm target where nothing would publish",
               "given": ["The same monorepo, every package private"],
-              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": { "error": "NothingToPublishError" }
             },
             {
@@ -532,7 +532,7 @@
               "given": [
                 "A pnpm monorepo: a private root at 1.2.0, the public packages @acme/core and @acme/hours, the private app @acme/web, which npm holds none of, tagged v1.2.0 with a clean tree, its origin acme/tool on GitHub"
               ],
-              "when": "The owner runs release-it-config setup --target npm from a terminal at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm from a terminal at the project's root",
               "then": {
                 "entity": "the workspace published once with pnpm -r publish, then each package's trusted publisher added, each step waiting for the owner's two-factor approval"
               }
@@ -540,7 +540,7 @@
             {
               "scenario": "The target named on the command line",
               "given": ["A package.json that is not private, which reads as github-release"],
-              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": { "entity": "release.yml holds the Publish step and id-token: write" }
             },
             {
@@ -548,7 +548,7 @@
               "given": [
                 "An npm package with a build script and oxfmt and oxlint among its devDependencies, its CI workflow its own"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": "release.yml builds the package in a Build Package step, since its CI uploads no compiled output to download, asks no actions: read, and runs no format, lint or other check of the project: the CI run it follows checked the commit it releases"
               }
@@ -556,7 +556,7 @@
             {
               "scenario": "A project with no build script",
               "given": ["An npm package whose package.json has no build script"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": "release.yml holds no Build Package step and downloads no compiled output, and asks no actions: read"
               }
@@ -566,7 +566,7 @@
               "given": [
                 "A CI workflow that pins actions/checkout at another digest, commented v7.0.1"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": "release.yml uses actions/checkout at the project's digest and comment"
               }
@@ -576,7 +576,7 @@
               "given": [
                 "A .release-it.json whose before:init runs an echo, git pull and pnpm exec renovate-config-validator --strict default.json"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": ".release-it.json keeps the validator after the guard hook, and drops the echo and git pull"
               }
@@ -586,7 +586,7 @@
               "given": [
                 "An npm package with prettier among its devDependencies and no .prettierignore"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": { "entity": ".prettierignore written, holding CHANGELOG.md" }
             },
             {
@@ -594,7 +594,7 @@
               "given": [
                 "An npm package with an oxfmt.config.ts and prettier among its dependencies, as a library it uses, and no .prettierignore"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": "no .prettierignore written: oxfmt formats the project, and its configuration keeps CHANGELOG.md out"
               }
@@ -602,7 +602,7 @@
             {
               "scenario": "A project with an oxfmt configuration",
               "given": ["A .oxfmtrc.json whose ignorePatterns lists dist"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": ".oxfmtrc.json keeps dist and gains CHANGELOG.md in its ignorePatterns"
               }
@@ -612,7 +612,7 @@
               "given": [
                 "An oxfmt.config.ts as oxc-config project setup writes it: with no ignorePatterns, with them on one line, or across lines with comments"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": "oxfmt.config.ts keeps what it held and gains CHANGELOG.md in its ignorePatterns; it and release.yml are written as the preset's oxfmt --check accepts them, release.yml's strings in single quotes"
               }
@@ -622,7 +622,7 @@
               "given": [
                 "An npm package with a .oxfmtrc.json whose ignorePatterns lists dist, as @thyi/oxc-config has, and no check of its own before a release"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": "oxfmt --check accepts .release-it.json and .oxfmtrc.json as written: an array that fits in oxfmt's 100 columns is on one line"
               }
@@ -630,7 +630,7 @@
             {
               "scenario": "A project whose oxfmt prints at 80 columns",
               "given": ["An npm package whose .oxfmtrc.json sets printWidth to 80"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": "oxfmt --check accepts .release-it.json as written: the guard hook's 86-column line puts its array across lines"
               }
@@ -640,7 +640,7 @@
               "given": [
                 "An npm package with oxfmt installed and an oxfmt.config.ts extending @thyi/oxc-config's preset, whose objectWrap is collapse and whose sortPackageJson is on, its origin on GitHub"
               ],
-              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": {
                 "entity": "every file the setup writes is printed by the project's own oxfmt, so oxfmt --check accepts .release-it.json and package.json as written; a second run writes nothing"
               }
@@ -648,73 +648,73 @@
             {
               "scenario": "A project already set up",
               "given": ["A project the setup already set up"],
-              "when": "The owner runs release-it-config setup at the project's root again",
+              "when": "The owner runs release-it-config project setup at the project's root again",
               "then": { "entity": "nothing written" }
             },
             {
               "scenario": "A package.json at its latest tag's version",
               "given": ["A package.json at 1.2.0 whose latest tag is 1.2.0, without v"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": { "entity": "the project set up" }
             },
             {
               "scenario": "A package.json behind its latest tag",
               "given": ["A package.json at 0.0.0 whose latest tag is v1.2.0"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": { "error": "VersionBehindTagError" }
             },
             {
               "scenario": "No package.json",
               "given": ["A project that holds no package.json"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": { "error": "NoPackageJsonError" }
             },
             {
               "scenario": "A release-it key in package.json",
               "given": ["A package.json with a release-it key"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": { "error": "OtherReleaseConfigurationError" }
             },
             {
               "scenario": "Another release-it configuration file",
               "given": ["A project that holds .release-it.yaml"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": { "error": "OtherReleaseConfigurationError" }
             },
             {
               "scenario": "The Verdaccio target",
               "given": ["A package.json at its latest tag's version"],
-              "when": "The owner runs release-it-config setup --target verdaccio at the project's root",
+              "when": "The owner runs release-it-config project setup --target verdaccio at the project's root",
               "then": { "error": "VerdaccioTargetError" }
             },
             {
               "scenario": "The npm target and another registry",
               "given": ["A package.json whose publishConfig.registry is https://npm.example.com"],
-              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": { "error": "OtherRegistryError" }
             },
             {
               "scenario": "A VS Code extension with no package script",
               "given": ["A package with engines.vscode and no package script"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": { "error": "MissingPackageScriptError" }
             },
             {
               "scenario": "Several CI workflows and no --after",
               "given": ["Two workflows that run on push and on pull requests, lint and test"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": { "error": "SeveralCiWorkflowsError" }
             },
             {
               "scenario": "Several CI workflows and an --after",
               "given": ["Two workflows that run on push and on pull requests, lint and test"],
-              "when": "The owner runs release-it-config setup --after test at the project's root",
+              "when": "The owner runs release-it-config project setup --after test at the project's root",
               "then": { "entity": "release.yml runs after test" }
             },
             {
               "scenario": "An --after that names no workflow",
               "given": ["One CI workflow, NPM Package CI"],
-              "when": "The owner runs release-it-config setup --after deploy at the project's root",
+              "when": "The owner runs release-it-config project setup --after deploy at the project's root",
               "then": { "error": "UnknownCiWorkflowError" }
             },
             {
@@ -722,7 +722,7 @@
               "given": [
                 ".githooks/pre-commit, .githooks/commit-msg and commitlint.config.mjs as release-it-config's setup wrote them before 2.0.0, and prepare pointing git at .githooks"
               ],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
                 "entity": "the hooks, the commitlint configuration and prepare left as they are: a project's git hooks are oxc-config project setup's, which replaces the ones this setup wrote"
               }
@@ -752,7 +752,7 @@
               "given": [
                 "A package @theodrosyimer/contract at version 0.2.0 with the tag v0.2.0, a build script, the CI workflow NPM Package CI, and its origin github.com/theodrosyimer/contract"
               ],
-              "when": "The owner runs release-it-config setup --target github-packages at the project's root",
+              "when": "The owner runs release-it-config project setup --target github-packages at the project's root",
               "then": {
                 "entity": "release.yml is the owner's template run after NPM Package CI, with packages: write and no id-token, publishing to https://npm.pkg.github.com with GITHUB_TOKEN, its publish marked as zizmor's ignored use-trusted-publishing, since GitHub Packages has no trusted publishing; package.json gains publishConfig.registry https://npm.pkg.github.com, release and release:dry, and no release:first-publish; the answer names every file written"
               }
@@ -762,25 +762,25 @@
               "given": [
                 "A package @thyi/contract whose origin is github.com/theodrosyimer/contract"
               ],
-              "when": "The owner runs release-it-config setup --target github-packages at the project's root",
+              "when": "The owner runs release-it-config project setup --target github-packages at the project's root",
               "then": { "error": "PackageScopeError" }
             },
             {
               "scenario": "A GitHub Packages package with no GitHub repository",
               "given": ["The package @theodrosyimer/contract with no origin"],
-              "when": "The owner runs release-it-config setup --target github-packages at the project's root",
+              "when": "The owner runs release-it-config project setup --target github-packages at the project's root",
               "then": { "error": "NoGithubRepositoryError" }
             },
             {
               "scenario": "A project that publishes, set up again with no --target",
               "given": ["A project the setup already set up with --target github-packages"],
-              "when": "The owner runs release-it-config setup at the project's root",
+              "when": "The owner runs release-it-config project setup at the project's root",
               "then": { "error": "TargetMissingError" }
             },
             {
               "scenario": "A project set up for GitHub Packages, set up again for the GitHub release",
               "given": ["A project the setup already set up with --target github-packages"],
-              "when": "The owner runs release-it-config setup --target github-release at the project's root",
+              "when": "The owner runs release-it-config project setup --target github-release at the project's root",
               "then": {
                 "entity": "release.yml rewritten with no publish step; package.json loses publishConfig.registry; .release-it.json unchanged"
               }
@@ -790,7 +790,7 @@
               "given": [
                 "A pnpm monorepo whose origin is github.com/theodrosyimer/tools: a private root at 1.2.0, the public packages @theodrosyimer/core and @theodrosyimer/hours, the private app @theodrosyimer/web"
               ],
-              "when": "The owner runs release-it-config setup --target github-packages at the project's root",
+              "when": "The owner runs release-it-config project setup --target github-packages at the project's root",
               "then": {
                 "entity": ".release-it.json's after:bump gives every workspace package the root's version; release.yml publishes with pnpm -r publish to https://npm.pkg.github.com; each public package's publishConfig.registry names it; the answer names @theodrosyimer/core and @theodrosyimer/hours"
               }
@@ -828,7 +828,7 @@
               "given": [
                 "The package @acme/tool, which npm does not hold, with a build script, at its tag v1.2.0 with a clean tree, its origin acme/tool on GitHub"
               ],
-              "when": "The owner runs release-it-config publish from a terminal at the package's root",
+              "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": {
                 "entity": "the owner signed in, the release built and published, then release.yml added as the trusted publisher for acme/tool, then 0.0.0-stage unpublished when npm lists it; no file written"
               }
@@ -838,7 +838,7 @@
               "given": [
                 "The package @acme/tool, whose latest release npm holds, its origin acme/tool on GitHub"
               ],
-              "when": "The owner runs release-it-config publish from a terminal at the package's root",
+              "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": { "entity": "the trusted publisher added alone, nothing published" }
             },
             {
@@ -846,7 +846,7 @@
               "given": [
                 "The package @acme/tool, with a build script, which npm holds at 1.1.0, at its tag v1.2.0 with a clean tree: the release workflow could not publish that release"
               ],
-              "when": "The owner runs release-it-config publish from a terminal at the package's root",
+              "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": {
                 "entity": "the release built and published, then release.yml added as the trusted publisher"
               }
@@ -856,7 +856,7 @@
               "given": [
                 "The package @acme/tool, which npm holds at 1.1.0, tagged v1.2.0, a file changed since"
               ],
-              "when": "The owner runs release-it-config publish from a terminal at the package's root",
+              "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": {
                 "entity": "nothing published: the answer names the tag to run it again from, with a clean tree"
               }
@@ -866,7 +866,7 @@
               "given": [
                 "The package @acme/tool, which npm holds at 1.1.0, its package.json at 1.2.0 and no tag"
               ],
-              "when": "The owner runs release-it-config publish from a terminal at the package's root",
+              "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": {
                 "entity": "the trusted publisher added alone, nothing published: there is no release to publish"
               }
@@ -874,7 +874,7 @@
             {
               "scenario": "The owner publishes a package with npm's stage placeholder",
               "given": ["The package @acme/tool, which npm holds, listing 0.0.0-stage and 1.2.0"],
-              "when": "The owner runs release-it-config publish from a terminal at the package's root",
+              "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": { "entity": "the trusted publisher added, then 0.0.0-stage unpublished" }
             },
             {
@@ -882,7 +882,7 @@
               "given": [
                 "The package @acme/tool, which npm holds, listing 0.0.0-stage, and npm refusing the unpublish"
               ],
-              "when": "The owner runs release-it-config publish from a terminal at the package's root",
+              "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": {
                 "entity": "the trusted publisher added; the answer names the placeholder's removal as the step that failed"
               }
@@ -892,7 +892,7 @@
               "given": [
                 "The package @acme/tool, which npm does not hold, at its tag v1.2.0 with a clean tree, npm listing no version but 0.0.0-stage, or none at all, right after its publish"
               ],
-              "when": "The owner runs release-it-config publish from a terminal at the package's root",
+              "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": {
                 "entity": "the release published and the trusted publisher added, exit 0; 0.0.0-stage left alone, since it is the only version npm lists; the answer says npm does not list the release yet and to run the command again in some minutes"
               }
@@ -902,7 +902,7 @@
               "given": [
                 "The package @acme/tool, which npm holds, listing 0.0.0-stage and 1.2.0, its trusted publisher added by an earlier run"
               ],
-              "when": "The owner runs release-it-config publish from a terminal at the package's root again",
+              "when": "The owner runs release-it-config package publish from a terminal at the package's root again",
               "then": {
                 "entity": "npm's 409 on the trusted publisher that exists already is no failure: 0.0.0-stage unpublished, exit 0; any other refusal still stops the command at that step"
               }
@@ -912,7 +912,7 @@
               "given": [
                 "A pnpm monorepo: a private root at 1.2.0, the public packages @acme/core and @acme/hours, the private app @acme/web, which npm holds none of, tagged v1.2.0 with a clean tree, its origin acme/tool on GitHub"
               ],
-              "when": "The owner runs release-it-config publish from a terminal at the monorepo's root",
+              "when": "The owner runs release-it-config package publish from a terminal at the monorepo's root",
               "then": {
                 "entity": "the workspace published once with pnpm -r publish, then each package's trusted publisher added"
               }
@@ -922,7 +922,7 @@
               "given": [
                 "The package @acme/tool, which npm does not hold, tagged v1.2.0, main at a later commit, and the tag checked out with a clean tree, on no branch"
               ],
-              "when": "The owner runs release-it-config publish from a terminal at the package's root",
+              "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": {
                 "entity": "the release published from its tag, then release.yml added as the trusted publisher; a monorepo's packages likewise"
               }
@@ -932,7 +932,7 @@
               "given": [
                 "The package @acme/tool, which npm does not hold, tagged v1.2.0, a file changed since"
               ],
-              "when": "The owner runs release-it-config publish from a terminal at the package's root",
+              "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": {
                 "entity": "nothing published: the answer names the tag to run it again from, with a clean tree"
               }
@@ -940,19 +940,19 @@
             {
               "scenario": "The owner publishes outside a terminal",
               "given": ["The package @acme/tool at its release"],
-              "when": "The owner's script runs release-it-config publish with no terminal",
+              "when": "The owner's script runs release-it-config package publish with no terminal",
               "then": { "entity": "nothing asked of npm" }
             },
             {
               "scenario": "The owner publishes where there is no package.json",
               "given": ["A folder with no package.json"],
-              "when": "The owner runs release-it-config publish from a terminal at the package's root",
+              "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": { "error": "NoPackageJsonError" }
             },
             {
               "scenario": "The owner publishes a package with no name",
               "given": ["A package.json with a version and no name"],
-              "when": "The owner runs release-it-config publish from a terminal at the package's root",
+              "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": { "error": "NoPackageNameError" }
             }
           ]

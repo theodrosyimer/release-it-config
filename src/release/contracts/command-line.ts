@@ -1,7 +1,7 @@
 /**
  * The command line's words: its options, its commands and their usage, made by `defineCommandLine`
  * from the options each command takes, the faults they answer, what each command does in detail, and
- * what you do by hand after `release-it-config setup`. The CLI (`src/cli.ts`) reads
+ * what you do by hand after `release-it-config project setup`. The CLI (`src/cli.ts`) reads
  * them from here, and the contract records them, so the contract reference and the program cannot
  * say different things.
  */
@@ -25,7 +25,7 @@ export const COMMAND_LINE = {
       },
     },
     commands: {
-      setup: {
+      'project setup': {
         options: ['target', 'after'],
         description:
           'Sets a project up for its releases, once, from its root. It is safe to run again: it only writes what changed. When the project cannot release with it, it writes nothing and says why (`faults`). Answers `{ target, chainedAfter, written, keptChecks, monorepoPackages, packageManager, nodeVersion, npm, byHand }`, each only when it applies. When a step on npm fails, the project is set up all the same: `npm` then holds the step, its problem and its fix, and the exit status is 1.',
@@ -39,7 +39,7 @@ export const COMMAND_LINE = {
         description:
           'Fixes the vulnerable dependencies of my dependencies that Renovate cannot update, with pnpm overrides. The workflow `vulnerability-fix.yml` runs it each day; run anywhere else, it still pushes to the repository. It runs the CI on the overrides, on a branch, and moves `main` to the ones it passed. Answers `{ outcome, message, fixed, removed, failed }` (`vulnerabilityOutcomes`): the packages it fixed, the entries it removed, and the packages whose fix the CI failed. When the CI passes none, the exit status is 1.',
       },
-      publish: {
+      'package publish': {
         description:
           "Publishes to npm the latest release npm does not hold: a package's first, which the release workflow cannot do, or one npm refused to the workflow. It runs as `pnpm release:first-publish`, from a terminal, at the project's root, and writes no file. Without a terminal it asks nothing of npm. Answers `{ npm }`, what was done there (`npmOutcomes`); a step that failed holds its problem and its fix, and the exit status is 1.",
       },
@@ -122,9 +122,9 @@ export const COMMAND_LINE = {
       },
     },
   }),
-  run: 'pnpm dlx @thyi/release-it-config setup',
+  run: 'pnpm dlx @thyi/release-it-config project setup',
   inDetail: {
-    setup: {
+    'project setup': {
       publishing: {
         optIn:
           'With no `--target`, a project makes a GitHub release and nothing else; an extension (`engines.vscode` in package.json) also goes to the VS Code Marketplace.',
@@ -134,7 +134,7 @@ export const COMMAND_LINE = {
         monorepo:
           "Every workspace package that is not private is published, at the root's version, with `pnpm -r publish --access public`. When all are private, the repository makes one GitHub release.",
         firstPublish:
-          'With `--target npm`, from a terminal, it also does what `publish` does: on the run that opts in, or while npm does not hold the latest release.',
+          'With `--target npm`, from a terminal, it also does what `package publish` does: on the run that opts in, or while npm does not hold the latest release.',
       },
       writes: {
         '.release-it.json':
@@ -183,7 +183,7 @@ export const COMMAND_LINE = {
         'When the CI fails with every fix together, each package is tried on top of the ones that passed.',
       commit: 'One `chore` commit, which cuts no release.',
     },
-    publish: {
+    'package publish': {
       steps: {
         '1 sign in': '`pnpm login`, when `pnpm whoami` fails.',
         '2 publish':
@@ -221,9 +221,9 @@ export const COMMAND_LINE = {
         'Shows what the next release would be, and changes nothing. It is a script of its own because pnpm drops a `--dry-run` typed after `pnpm release`.',
     },
     'release:first-publish': {
-      command: 'release-it-config publish --text',
+      command: 'release-it-config package publish --text',
       description:
-        'For npm: publishes by hand the release npm does not hold, the first one included (`inDetail.publish`).',
+        'For npm: publishes by hand the release npm does not hold, the first one included (`inDetail`, `package publish`).',
     },
   },
   monorepoPublishes:

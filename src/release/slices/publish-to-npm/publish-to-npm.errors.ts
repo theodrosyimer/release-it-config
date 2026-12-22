@@ -1,4 +1,4 @@
-/** What `release-it-config publish` refuses, as a fault it answers: each asks nothing of npm. */
+/** What `release-it-config package publish` refuses, as a fault it answers: each asks nothing of npm. */
 export class NoPackageJsonError {
   readonly _tag = 'NoPackageJsonError'
   readonly code = 'no-package-json'

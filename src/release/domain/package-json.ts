@@ -205,6 +205,9 @@ const getPublishConfig = (
   return Object.keys(rest).length > 0 ? { publishConfig: rest } : { publishConfig: undefined }
 }
 
+/** The first-publish script the setup writes: `release-it-config publish` before version 6. */
+const FIRST_PUBLISH_BY_SETUP = /^release-it-config (?:package )?publish\b/
+
 export const addReleaseSetup = (
   { fields, raw }: ProjectPackageJson,
   versions: ReleaseVersions,
@@ -221,9 +224,7 @@ export const addReleaseSetup = (
   const projectScripts = Object.fromEntries(
     Object.entries(fields.scripts ?? {}).filter(
       ([name, command]) =>
-        publishesToNpm ||
-        name !== 'release:first-publish' ||
-        !command.startsWith('release-it-config publish'),
+        publishesToNpm || name !== 'release:first-publish' || !FIRST_PUBLISH_BY_SETUP.test(command),
     ),
   )
   const publishedFiles = publishes && raw['files'] === undefined ? getPublishedFiles(fields) : []

@@ -15,15 +15,15 @@ Only that step fails. The tag and the GitHub release are made before it.
 ## When to run it, step by step
 
 `pnpm release:first-publish` does everything below in one command. The setup adds it to every
-project that publishes to npm, as `release-it-config publish --text`. In this repository it is `pnpm build
-&& node dist/cli.js publish`.
+project that publishes to npm, as `release-it-config package publish --text`. In this repository it is `pnpm build
+&& node dist/cli.js package publish`.
 
 ### A new package
 
 1. At the project's root, set it up for npm:
 
    ```sh
-   pnpm dlx @thyi/release-it-config setup --target npm
+   pnpm dlx @thyi/release-it-config project setup --target npm
    ```
 
 2. Run `pnpm install`, commit what the setup wrote, and push.

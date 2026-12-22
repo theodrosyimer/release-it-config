@@ -15,9 +15,15 @@ import type { TestConfigContract } from '#/release/slices/set-up-project/test-co
 /** The name my CI template gives the workflow, the one the release's `workflow_run` names. */
 export const CI_WORKFLOW_NAME = 'NPM Package CI'
 
-/** The first line of a CI workflow the setup wrote: a workflow without it is the project's own. */
+/** The first line of a CI workflow the setup writes: a workflow without it is the project's own. */
 export const CI_WORKFLOW_MARKER =
-  '# Written by `release-it-config setup` from my CI template: run the setup again to change it.'
+  '# Written by `release-it-config project setup` from my CI template: run the setup again to change it.'
+
+/** The versions before 6 named the command `setup`: the workflows they wrote are the setup's too. */
+const WRITTEN_BY_SETUP = /^# Written by `release-it-config (?:project )?setup` from my CI template/
+
+export const isWrittenBySetup = (workflowText: string): boolean =>
+  WRITTEN_BY_SETUP.test(workflowText)
 
 export type CiWorkflowOptions = {
   /** My CI template, templates/npm-registry/pnpm11+-oxc/main.yml. */

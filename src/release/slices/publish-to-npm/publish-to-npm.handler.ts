@@ -1,5 +1,5 @@
 /**
- * `release-it-config publish`, which a project runs as `pnpm release:first-publish`: from a
+ * `release-it-config package publish`, which a project runs as `pnpm release:first-publish`: from a
  * terminal, signs the owner in, publishes the latest release when npm does not hold it (from that
  * release's clean commit), then adds the release workflow as its trusted publisher, each stopping
  * for the owner's two-factor approval. When npm holds that release, it adds the trusted publisher

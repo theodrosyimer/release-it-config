@@ -1,4 +1,4 @@
-# Written by `release-it-config setup` from my CI template: run the setup again to change it.
+# Written by `release-it-config project setup` from my CI template: run the setup again to change it.
 # CI for every library and command line I release with release-it-config, the same in each. It
 # follows the rules of my CD pipeline that hold for any project (deploy-platform's
 # infra/pipeline/AGENTS.md and the CD security stage map):

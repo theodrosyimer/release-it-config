@@ -1,7 +1,7 @@
 {
   "name": "@thyi/release-it-config",
   "version": "5.2.0",
-  "description": "The owner's shared release-it configuration, and the one-time setup that makes a project release with it: pnpm dlx @thyi/release-it-config setup.",
+  "description": "The owner's shared release-it configuration, and the one-time setup that makes a project release with it: pnpm dlx @thyi/release-it-config project setup.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/theodrosyimer/release-it-config.git"
@@ -52,7 +52,7 @@
     "prepare": "git config core.hooksPath .githooks",
     "release": "release-it",
     "release:dry": "release-it --dry-run",
-    "release:first-publish": "pnpm build && node dist/cli.js publish --text",
+    "release:first-publish": "pnpm build && node dist/cli.js package publish --text",
     "ts:check": "node node_modules/ts7/bin/tsc --noEmit",
     "format": "oxfmt",
     "format:check": "oxfmt --check",

@@ -47,10 +47,10 @@ import {
   getPublishedPackageNames,
 } from '#/release/domain/workspace.port'
 import {
-  CI_WORKFLOW_MARKER,
   CI_WORKFLOW_NAME,
   createCiWorkflow,
   findMissingScripts,
+  isWrittenBySetup,
 } from '#/release/slices/set-up-project/ci-workflow'
 import {
   addToOxfmtConfigurationModule,
@@ -324,9 +324,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
       ...this.getFormatterIgnores(packageJson),
       ...workflows
         .filter(
-          (workflow) =>
-            workflow.path !== RELEASE_WORKFLOW_PATH &&
-            !workflow.text.startsWith(CI_WORKFLOW_MARKER),
+          (workflow) => workflow.path !== RELEASE_WORKFLOW_PATH && !isWrittenBySetup(workflow.text),
         )
         .map((workflow): [string, string] => [workflow.path, useCleanInstall(workflow.text)]),
       ...(writtenCiWorkflow === undefined
@@ -491,7 +489,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
       return named.name
     }
     const ciWorkflows = workflows.filter(
-      (workflow) => workflow.isCi && !workflow.text.startsWith(CI_WORKFLOW_MARKER),
+      (workflow) => workflow.isCi && !isWrittenBySetup(workflow.text),
     )
     const [only, ...others] = ciWorkflows
 

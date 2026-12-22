@@ -302,7 +302,7 @@ describe(SLICE, () => {
           build: 'tsc',
           release: 'release-it',
           'release:dry': 'release-it --dry-run',
-          'release:first-publish': 'release-it-config publish --text',
+          'release:first-publish': 'release-it-config package publish --text',
         },
         devDependencies: {
           '@release-it/conventional-changelog': '12.0.2',
@@ -741,6 +741,20 @@ describe(SLICE, () => {
         last: [],
       })
     })
+
+    it('knows the first line versions before 6 wrote, and writes the new one', () => {
+      const scratch = createTestedPackage()
+      setUp(scratch)
+      const written = scratch.project.readText('.github/workflows/main.yml') ?? ''
+      scratch.project.writeText(
+        '.github/workflows/main.yml',
+        written.replace('release-it-config project setup', 'release-it-config setup'),
+      )
+
+      setUp(scratch)
+
+      expect(scratch.project.readText('.github/workflows/main.yml')).toBe(written)
+    })
   })
 
   describe('Scenario: The CI workflow the setup wrote pins newer action digests', () => {
@@ -1098,7 +1112,7 @@ describe(SLICE, () => {
       expect(job.permissions).toEqual({ contents: 'write', 'id-token': 'write' })
       expect(stepNames).toEqual(expect.arrayContaining(NPM_STEPS))
       expect(readJson(scratch, 'package.json')).toMatchObject({
-        scripts: { 'release:first-publish': 'release-it-config publish --text' },
+        scripts: { 'release:first-publish': 'release-it-config package publish --text' },
       })
     })
   })
@@ -1666,7 +1680,7 @@ describe(SLICE, () => {
         'pnpm -r publish --access public --loglevel=debug',
       )
       expect(readJson(scratch, 'package.json')).toMatchObject({
-        scripts: { 'release:first-publish': 'release-it-config publish --text' },
+        scripts: { 'release:first-publish': 'release-it-config package publish --text' },
       })
     })
   })

@@ -1,5 +1,5 @@
 /**
- * `release-it-config publish`'s scenarios (src/release/prd.json), each in a scratch project on the
+ * `release-it-config package publish`'s scenarios (src/release/prd.json), each in a scratch project on the
  * real disk and with real git, npm faked: its Given written as files, its When run through the
  * handler.
  */

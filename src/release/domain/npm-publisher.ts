@@ -1,6 +1,6 @@
 /**
  * The first publish and the trusted publisher on npm, shared by the setup and by
- * `release-it-config publish`, for one package or for every published package of a monorepo: the
+ * `release-it-config package publish`, for one package or for every published package of a monorepo: the
  * packages whose latest release npm does not hold, a first one or one it refused to the release
  * workflow, have it published by hand from that release's clean commit, then the release workflow
  * becomes each package's trusted publisher, each step stopping for the owner's two-factor approval
