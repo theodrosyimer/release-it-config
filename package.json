@@ -71,7 +71,7 @@
     "verify:pre-commit:run": "pnpm run --sequential --no-bail \"/^(ts:check|lint:check|test:unit)$/\" && pnpm test:mutation:incremental"
   },
   "dependencies": {
-    "@thyi/contract": "2.1.0",
+    "@thyi/command-line": "0.1.0",
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
@@ -82,6 +82,7 @@
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/typescript-checker": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
+    "@thyi/contract": "2.1.0",
     "@thyi/oxc-config": "4.11.1",
     "@thyi/test-config": "1.0.1",
     "@types/node": "26.6.12",

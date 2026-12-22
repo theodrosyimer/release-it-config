@@ -53,11 +53,12 @@ a first publish to npm by hand). What a project can do with it is its contract r
   reference generate --staged`, which writes and stages the page, then `contract reference check`, which the
   CI workflow runs too. `contract project setup`'s workflow, which regenerates the page on a Renovate
   branch, is not here and nothing needs it: its GitHub App is optional.
-- **The command line is described once, with `@thyi/contract`**: `defineCommandLine` makes each
+- **The command line is described once, with `@thyi/command-line`**: `defineCommandLine` makes each
   command's usage from its options, and `answerCommandLine` reads a run's words from that same
   definition and prints its answer: one line of JSON, `{ "error": { code, problem, fix } }` for a
   refusal, or lines for a person with `--text` (owner, 2026-12-22). No usage is written by hand. What a command does beyond that is
-  `COMMAND_LINE.inDetail`. `@thyi/contract` is a dependency, since the published command runs it.
+  `COMMAND_LINE.inDetail`. `@thyi/command-line` is a dependency, since the published command runs it;
+  `@thyi/contract`, which only records and checks the contract, is a development one.
 - **The published package.json names only files the package ships**: `publishConfig` holds
   `exports` and `imports` naming `dist/` alone, which pnpm writes in place of the ones naming
   `src/` under `@repo/source`; a test reads them from the packed package.

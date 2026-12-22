@@ -5,7 +5,7 @@
  * them from here, and the contract records them, so the contract reference and the program cannot
  * say different things.
  */
-import { defineCommandLine } from '@thyi/contract'
+import { defineCommandLine } from '@thyi/command-line'
 
 import { RELEASE_TARGET_NAMES } from '#/release/contracts/release-targets'
 

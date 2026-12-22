@@ -2,14 +2,14 @@
 /**
  * The command line, run at the project's root: the folder it runs in is the project. Its commands,
  * its options and its faults are `COMMAND_LINE` (`release/contracts/command-line.ts`), which the
- * contract records: written once, there. `@thyi/contract`'s `answerCommandLine` reads its words from
+ * contract records: written once, there. `@thyi/command-line`'s `answerCommandLine` reads its words from
  * that same definition and prints what each command answers: one line of JSON, or lines for a
  * person with `--text`. The versions it writes are its own package's: its version, and the
  * release-it and changelog plugin it releases itself with.
  */
 import { readFileSync } from 'node:fs'
 
-import { type Answer, answerCommandLine } from '@thyi/contract'
+import { type Answer, answerCommandLine } from '@thyi/command-line'
 import { z } from 'zod'
 
 import { COMMAND_LINE } from '#/release/contracts/command-line'
