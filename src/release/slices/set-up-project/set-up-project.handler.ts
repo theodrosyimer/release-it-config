@@ -150,7 +150,7 @@ const findPublishingTarget = (
   const release = workflows.find(
     (workflow) =>
       workflow.path === RELEASE_WORKFLOW_PATH &&
-      /^\s*run:\s*pnpm (?:-r )?publish\b/m.test(workflow.text),
+      /^\s*(?:run:\s*)?pnpm (?:-r )?publish\b/m.test(workflow.text),
   )
 
   if (release === undefined) return undefined

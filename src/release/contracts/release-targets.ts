@@ -7,7 +7,7 @@
 export const RELEASE_TARGETS = {
   npm: {
     description:
-      "npm's public registry, after the GitHub release. The workflow publishes with `pnpm publish --access public`, without a token, because npm trusts it (OIDC trusted publishing). The first publish is by hand (`commandLine.commands.publish`).",
+      "npm's public registry, after the GitHub release. The workflow publishes with `pnpm publish --access public`, without a token, because npm trusts it (OIDC trusted publishing). From a public repository it publishes with the package's provenance, or not at all; npm makes none for a private one. The first publish is by hand (`commandLine.commands.publish`).",
     readFrom: 'Never read: I name it with `--target npm`, on every run.',
   },
   'vscode-marketplace': {

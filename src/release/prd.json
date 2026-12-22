@@ -29,7 +29,7 @@
             "actor-and-permission": "The npm target outside a terminal: npm's two-factor approval is the owner's alone; An npm package with no GitHub repository; The owner does not sign in to npm",
             "duplicate-command": "A project already set up",
             "concurrent-commands": "n/a — the setup runs once, by one person, in one folder",
-            "rule-combination": "A release configuration with the project's own check, A release after the project's own CI workflow, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook, A project set up for the GitHub release, set up again for npm, An npm package with no files field, An npm package with its own files field, A project that formats with oxfmt and depends on prettier, An npm package with no repository field, An npm package with its own repository field, A project whose git hooks the setup wrote before, The release's commit types, A project formatted by its own oxfmt, A package that depends on React, A package that mutates, A package that records its contract, A package that records no contract, The CI template's scripts, The CI workflow the setup wrote pins newer action digests",
+            "rule-combination": "A release configuration with the project's own check, A release after the project's own CI workflow, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook, A project set up for the GitHub release, set up again for npm, An npm package with no files field, An npm package with its own files field, A project that formats with oxfmt and depends on prettier, An npm package with no repository field, An npm package with its own repository field, A project whose git hooks the setup wrote before, The release's commit types, A project formatted by its own oxfmt, A package that depends on React, A package that mutates, A package that records its contract, A package that records no contract, A release from a public repository, A release from a private repository, The CI template's scripts, The CI workflow the setup wrote pins newer action digests",
             "invalid-input": "An --after that names no workflow; an unknown target or option is a usage error of the command line",
             "format-at-the-boundary": "n/a in Gherkin — a package.json or a workflow its schema refuses is refused at the boundary"
           },
@@ -58,6 +58,26 @@
               "when": "The owner runs release-it-config setup --target npm at the project's root",
               "then": {
                 "entity": "release.yml's Publish step runs pnpm publish --access public --loglevel=debug, so its log gives npm's reason: pnpm 12.27 and later print it at that level alone, and end on a bare 404 without it"
+              }
+            },
+            {
+              "scenario": "A release from a public repository",
+              "given": [
+                "A package or a monorepo set up for npm, its repository public when it releases"
+              ],
+              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "then": {
+                "entity": "release.yml's Publish step publishes with --provenance: when pnpm cannot make the provenance, it stops there and nothing reaches npm"
+              }
+            },
+            {
+              "scenario": "A release from a private repository",
+              "given": [
+                "A package or a monorepo set up for npm, its repository private when it releases"
+              ],
+              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "then": {
+                "entity": "release.yml's Publish step publishes without --provenance, and prints that npm makes no provenance for a private repository"
               }
             },
             {
@@ -440,7 +460,7 @@
               ],
               "when": "The owner runs release-it-config setup --target npm at the project's root",
               "then": {
-                "entity": ".release-it.json's after:bump gives every workspace package the root's version; release.yml publishes with pnpm -r publish --access public --loglevel=debug and verifies each package; the answer names @acme/core and @acme/hours"
+                "entity": ".release-it.json's after:bump gives every workspace package the root's version; release.yml publishes with pnpm -r publish --access public --loglevel=debug; the answer names @acme/core and @acme/hours"
               }
             },
             {

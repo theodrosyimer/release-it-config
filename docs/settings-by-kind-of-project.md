@@ -48,10 +48,18 @@ makes a release, and `chore` for every other update, a development tool included
 catalog is always a `chore`, whatever it holds (its dependency type is `pnpm.catalog.default`).
 
 **The workflow publishes only after a release.** Its release step reports `cut=true` when release-it
-made a commit, and `Publish` and `Verify Provenance` run only then. Without this, `pnpm publish`
+made a commit, and `Publish` runs only then. Without this, `pnpm publish`
 would send a version the registry already has, and fail. I checked it in a scratch repository: a
 `chore(deps)` commit made no tag and no output, a `fix(deps)` commit made the tag `1.0.1`,
 `package.json` at `1.0.1`, and `cut=true`.
+
+**A package is published with its provenance, or not at all.** Provenance is npm's signed proof of
+the repository and the commit a package was built from. In a public repository the workflow asks for
+it (`--provenance`), so when pnpm cannot make it, the publish stops and nothing reaches npm. Without
+the flag, pnpm only warns, then publishes. npm makes none for a private repository
+([npm's page](https://docs.npmjs.com/trusted-publishers)), so there the workflow leaves the flag out
+and says so. It reads the repository's visibility at each release: once public, the next release has
+its provenance. I measured both on 2026-12-22 with pnpm 12.11.2 and 12.30.1, against a local registry.
 
 ## Which version a release starts from, and the form of its tag
 

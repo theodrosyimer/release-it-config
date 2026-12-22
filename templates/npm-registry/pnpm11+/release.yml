@@ -121,13 +121,16 @@ jobs:
 
       - name: Publish
         if: steps.release.outputs.cut == 'true'
+        env:
+          PRIVATE_REPOSITORY: ${{ github.event.repository.private }}
         # When npm refuses the workflow's sign-in, pnpm 12.27 and later print why ("Skipped OIDC: …")
         # at the debug level alone, then end on a 404. That level prints no token
-        run: pnpm publish --access public --loglevel=debug
-
-      - name: Verify Provenance
-        if: steps.release.outputs.cut == 'true'
+        # Asked for by name, a provenance pnpm cannot make stops the publish; left out, pnpm would
+        # publish without it and only warn. npm makes none for a private repository
         run: |
-          PACKAGE_NAME=$(node -p "require('./package.json').name")
-          echo "✅ Package published with automatic provenance"
-          echo "🔍 Verify at: https://npmjs.com/package/$PACKAGE_NAME"
+          if [ "$PRIVATE_REPOSITORY" = "true" ]; then
+            echo "npm makes no provenance for a private repository: publishing without it"
+            pnpm publish --access public --loglevel=debug
+          else
+            pnpm publish --access public --loglevel=debug --provenance
+          fi

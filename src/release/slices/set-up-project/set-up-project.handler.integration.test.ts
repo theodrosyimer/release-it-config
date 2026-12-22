@@ -192,7 +192,22 @@ const readWorkflow = (scratch: ScratchProject) => {
 const readJson = (scratch: ScratchProject, path: string): unknown =>
   JSON.parse(scratch.project.readText(path) ?? 'null')
 
-const NPM_STEPS = ['Verify NPM CLI for Trusted Publishing', 'Publish', 'Verify Provenance']
+/** What release.yml's Publish step prints and runs, `pnpm` answering with the words it is given. */
+const runPublishStep = (scratch: ScratchProject, isPrivate: boolean): Array<string> => {
+  const publish = readWorkflow(scratch).job.steps.find((step) => step.name === 'Publish')
+  expect(publish?.env).toMatchObject({
+    PRIVATE_REPOSITORY: '${{ github.event.repository.private }}',
+  })
+  const { stdout } = spawnSync(
+    'bash',
+    ['-e', '-c', `pnpm() { echo "pnpm $*"; }\n${publish?.run ?? ''}`],
+    { env: { ...process.env, PRIVATE_REPOSITORY: String(isPrivate) }, encoding: 'utf8' },
+  )
+
+  return stdout.trimEnd().split('\n')
+}
+
+const NPM_STEPS = ['Verify NPM CLI for Trusted Publishing', 'Publish']
 
 describe(SLICE, () => {
   describe('Scenario: The owner sets up an npm package', () => {
@@ -1271,6 +1286,41 @@ describe(SLICE, () => {
     })
   })
 
+  describe('Scenario: A release from a public repository', () => {
+    it('publishes the package with its provenance', () => {
+      const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
+
+      setUp(scratch, { target: 'npm' })
+
+      expect(runPublishStep(scratch, false)).toStrictEqual([
+        'pnpm publish --access public --loglevel=debug --provenance',
+      ])
+    })
+
+    it("publishes a monorepo's packages with theirs", () => {
+      const scratch = createScratch(createMonorepoFilesFixture())
+
+      setUp(scratch, { target: 'npm' })
+
+      expect(runPublishStep(scratch, false)).toStrictEqual([
+        'pnpm -r publish --access public --loglevel=debug --provenance',
+      ])
+    })
+  })
+
+  describe('Scenario: A release from a private repository', () => {
+    it('publishes the package without provenance, and says why', () => {
+      const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
+
+      setUp(scratch, { target: 'npm' })
+
+      expect(runPublishStep(scratch, true)).toStrictEqual([
+        'npm makes no provenance for a private repository: publishing without it',
+        'pnpm publish --access public --loglevel=debug',
+      ])
+    })
+  })
+
   describe("Scenario: npm refuses the release workflow's sign-in", () => {
     it("publishes at pnpm's debug level, the only one that prints npm's reason", () => {
       const scratch = createScratch({
@@ -1280,10 +1330,10 @@ describe(SLICE, () => {
 
       setUp(scratch, { target: 'npm' })
 
-      const { job } = readWorkflow(scratch)
-      expect(job.steps.find((step) => step.name === 'Publish')?.run).toBe(
-        'pnpm publish --access public --loglevel=debug',
-      )
+      for (const isPrivate of [true, false])
+        expect(runPublishStep(scratch, isPrivate).at(-1)).toMatch(
+          /^pnpm publish --access public --loglevel=debug/,
+        )
     })
   })
 
@@ -1301,12 +1351,8 @@ describe(SLICE, () => {
       expect(readJson(scratch, '.release-it.json')).toMatchObject({
         hooks: { 'after:bump': ['pnpm -r exec npm pkg set version=${version}'] },
       })
-      const { job } = readWorkflow(scratch)
-      expect(job.steps.find((step) => step.name === 'Publish')?.run).toBe(
+      expect(runPublishStep(scratch, true).at(-1)).toBe(
         'pnpm -r publish --access public --loglevel=debug',
-      )
-      expect(job.steps.find((step) => step.name === 'Verify Provenance')?.run).toMatch(
-        /^pnpm -r exec node -e /,
       )
       expect(readJson(scratch, 'package.json')).toMatchObject({
         scripts: { 'release:first-publish': 'release-it-config publish' },
@@ -1878,11 +1924,9 @@ describe(SLICE, () => {
         registry: installNode?.with?.['registry-url'],
         publish: { run: publish?.run, token: publish?.env?.['NODE_AUTH_TOKEN'] },
         trustedPublishing: stepNames.filter((name) =>
-          [
-            'Upgrade to Latest NPM CLI',
-            'Verify NPM CLI for Trusted Publishing',
-            'Verify Provenance',
-          ].includes(String(name)),
+          ['Upgrade to Latest NPM CLI', 'Verify NPM CLI for Trusted Publishing'].includes(
+            String(name),
+          ),
         ),
         publishConfig: packageJson.publishConfig,
         firstPublish: packageJson.scripts['release:first-publish'],

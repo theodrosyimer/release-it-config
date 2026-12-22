@@ -121,7 +121,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
 ## Release targets
 
 - **npm**:
-  - **description**: npm's public registry, after the GitHub release. The workflow publishes with `pnpm publish --access public`, without a token, because npm trusts it (OIDC trusted publishing). The first publish is by hand (`commandLine.commands.publish`).
+  - **description**: npm's public registry, after the GitHub release. The workflow publishes with `pnpm publish --access public`, without a token, because npm trusts it (OIDC trusted publishing). From a public repository it publishes with the package's provenance, or not at all; npm makes none for a private one. The first publish is by hand (`commandLine.commands.publish`).
   - **readFrom**: Never read: I name it with `--target npm`, on every run.
 - **vscode-marketplace**:
   - **description**: The VS Code Marketplace. release-it builds the extension with the project's `package` script, attaches every `*.vsix` to the GitHub release, then publishes with `vsce publish` and the secret `VSCE_PAT`.

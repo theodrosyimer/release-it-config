@@ -36,15 +36,6 @@ export type ReleaseWorkflowOptions = {
   isMonorepo: boolean
 }
 
-/**
- * The publish of a monorepo: every workspace package that is not private, the root left out, at the
- * template's log level.
- */
-const MONOREPO_PUBLISH = 'pnpm -r publish --access public --loglevel=debug'
-
-/** The provenance line of a monorepo: one per published workspace package. */
-const MONOREPO_PROVENANCE = `pnpm -r exec node -e "const p = require('./package.json'); if (!p.private) console.log('🔍 Verify at: https://npmjs.com/package/' + p.name)"`
-
 const JOB = 'release-and-publish'
 
 const STEP = {
@@ -53,7 +44,6 @@ const STEP = {
   download: 'Download compiled output',
   release: 'Release and Publish',
   publish: 'Publish',
-  verifyProvenance: 'Verify Provenance',
 } as const
 
 const NON_NPM_PERMISSIONS_COMMENT =
@@ -112,7 +102,7 @@ const removeNpm = (job: YAMLMap): void => {
   getMap(findStep(job, STEP.installNode).get('with'), `${STEP.installNode}'s with`).delete(
     'registry-url',
   )
-  removeSteps(job, [STEP.verifyNpm, STEP.publish, STEP.verifyProvenance])
+  removeSteps(job, [STEP.verifyNpm, STEP.publish])
 }
 
 /** The step that builds the package, in the place of the compiled output's download. */
@@ -139,9 +129,11 @@ const buildInPlace = (document: Document, job: YAMLMap, hasBuildScript: boolean)
   steps.items.splice(download, 1, ...(hasBuildScript ? [build] : []))
 }
 
+/** The template's publish, for every workspace package that is not private, the root left out. */
 const publishWorkspace = (document: Document, job: YAMLMap): void => {
-  findStep(job, STEP.publish).set('run', document.createNode(MONOREPO_PUBLISH))
-  findStep(job, STEP.verifyProvenance).set('run', document.createNode(MONOREPO_PROVENANCE))
+  const publish = findStep(job, STEP.publish)
+  const run = String(publish.get('run')).replaceAll('pnpm publish', 'pnpm -r publish')
+  publish.set('run', document.createNode(run))
 }
 
 const GITHUB_PACKAGES_PERMISSIONS_COMMENT =
@@ -162,7 +154,7 @@ const publishToGithubPackages = (document: Document, job: YAMLMap, isMonorepo: b
     'registry-url',
     document.createNode(GITHUB_PACKAGES_REGISTRY_URL),
   )
-  removeSteps(job, [STEP.verifyNpm, STEP.verifyProvenance])
+  removeSteps(job, [STEP.verifyNpm])
   const publish = findStep(job, STEP.publish)
   publish.set('run', document.createNode(isMonorepo ? 'pnpm -r publish' : 'pnpm publish'))
   publish.set('env', document.createNode({ NODE_AUTH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }))
