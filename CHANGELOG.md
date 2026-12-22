@@ -1,5 +1,17 @@
 # Changelog
 
+## [6.0.0](https://github.com/theodrosyimer/release-it-config/compare/5.2.0...6.0.0) (2026-12-22)
+
+### ⚠ BREAKING CHANGES
+
+* `setup` and `publish` answer a usage error. Run
+  `pnpm dlx @thyi/release-it-config project setup` again in a project: it
+  writes the new command into its release:first-publish script.
+
+### ✨ Features
+
+* name every command by a noun and a verb ([30b452b](https://github.com/theodrosyimer/release-it-config/commit/30b452b633eb5dd537a1c3c4c88621ddd9ab783f))
+
 ## [5.2.0](https://github.com/theodrosyimer/release-it-config/compare/5.1.0...5.2.0) (2026-12-22)
 
 ### ✨ Features
