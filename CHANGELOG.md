@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.3.2](https://github.com/theodrosyimer/release-it-config/compare/4.3.1...4.3.2) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* publish with provenance or not at all ([b00b570](https://github.com/theodrosyimer/release-it-config/commit/b00b5705457a8c8659666749b0305457721b1fe5))
+
 ## [4.3.1](https://github.com/theodrosyimer/release-it-config/compare/4.3.0...4.3.1) (2026-12-22)
 
 ### 🐛 Bug Fixes
