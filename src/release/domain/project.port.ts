@@ -6,4 +6,6 @@ export interface ProjectPort {
   writeText: (path: string, text: string) => void
   /** The names of the files in a folder, none when the folder does not exist. */
   listFiles: (folder: string) => Array<string>
+  /** The names of everything in a folder, none when the folder does not exist. */
+  listNames: (folder: string) => Array<string>
 }

@@ -25,6 +25,7 @@ import {
   type SetUpNpmOutcome,
   SetUpProjectHandler,
 } from '#/release/slices/set-up-project/set-up-project.handler'
+import { StampSkillsHandler } from '#/release/slices/stamp-skills/stamp-skills.handler'
 
 /** What the command prints, where, and the code it exits with. */
 type Outcome = { code: number; lines: Array<string>; stream: 'stdout' | 'stderr' }
@@ -125,6 +126,21 @@ const runPublish = (root: string): Outcome => {
   }
 }
 
+const runSkillStamp = (root: string, version: string): Outcome => {
+  const answer = new StampSkillsHandler(new NodeProject(root)).execute({ version })
+
+  if (answer._tag === 'Refused') return { code: 1, lines: [answer.error.message], stream: 'stderr' }
+
+  return {
+    code: 0,
+    lines:
+      answer.written.length > 0
+        ? answer.written.map((path) => `stamped ${path} with ${version}`)
+        : [`stamped nothing: every skill is at ${version}`],
+    stream: 'stdout',
+  }
+}
+
 const run = async (): Promise<Outcome> => {
   const given = readCommandWords(COMMAND_LINE, process.argv.slice(2))
 
@@ -137,6 +153,8 @@ const run = async (): Promise<Outcome> => {
   const root = process.cwd()
 
   if (given.command === 'publish') return runPublish(root)
+
+  if (given.command === 'skill stamp') return runSkillStamp(root, String(given.words['version']))
   const { target, after } = setupOptionsSchema.parse(given.options)
   const answer = new SetUpProjectHandler(
     new NodeProject(root),

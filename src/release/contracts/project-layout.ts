@@ -67,6 +67,11 @@ export const PROJECT_LAYOUT = {
     path: 'pnpm-workspace.yaml',
     description: 'Its `packages` patterns make a project a monorepo, and name its packages.',
   },
+  skillsFolder: {
+    path: 'skills',
+    description:
+      "The skills the package ships, one folder each. At each release, every `SKILL.md` there takes the package's new version as its `metadata.version`, in the release commit.",
+  },
   nodeVersion: {
     path: '.nvmrc',
     description:
@@ -84,4 +89,5 @@ export const OXFMT_CONFIGURATION_PATH = PROJECT_LAYOUT.oxfmtConfiguration.path
 export const OXFMT_CONFIGURATION_MODULE_PATH = PROJECT_LAYOUT.oxfmtConfigurationModule.path
 export const PRETTIER_IGNORE_PATH = PROJECT_LAYOUT.prettierIgnore.path
 export const CHANGELOG_PATH = PROJECT_LAYOUT.changelog.path
+export const SKILLS_FOLDER_PATH = PROJECT_LAYOUT.skillsFolder.path
 export const NODE_VERSION_PATH = PROJECT_LAYOUT.nodeVersion.path

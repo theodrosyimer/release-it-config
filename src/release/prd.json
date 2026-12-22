@@ -864,6 +864,100 @@
               "then": { "error": "NoPackageNameError" }
             }
           ]
+        },
+        {
+          "id": "release-it-config/release/stamp-skills",
+          "name": "Give a package's skills its new version",
+          "sliceType": "state-change",
+          "complexity": "crud",
+          "priority": "P0",
+          "status": "done",
+          "actor": "owner",
+          "endpoint": "n/a — a command of the CLI, run by the shared configuration's after:bump hook",
+          "definitionOfDone": ["baseline"],
+          "applicationComponents": ["application", "infrastructure"],
+          "edgeCases": {
+            "broken-rule": "A SKILL.md with no front matter",
+            "state-variant": "The release of a package that ships skills, A skill that carries no version, A skill whose metadata holds no version",
+            "boundary": "n/a — nothing it reads is measured against a limit",
+            "zero-one-many": "A package that ships no skill (zero), The release of a package that ships skills (many); one skill is the other scenarios'",
+            "before-at-after-deadline": "n/a — it depends on no date or time",
+            "actor-and-permission": "n/a — it writes the package's own files, whoever runs the release",
+            "duplicate-command": "Skills already at the release's version",
+            "concurrent-commands": "n/a — run once, by the release, in one folder",
+            "rule-combination": "A folder of skills that is no skill",
+            "invalid-input": "n/a — no version, or a second word, is a usage error of the command line",
+            "format-at-the-boundary": "n/a in Gherkin — the version is release-it's own, a semantic version"
+          },
+          "minimalDataSchema": { "version": "string()" },
+          "acceptanceCriteria": [
+            {
+              "scenario": "The release of a package that ships skills",
+              "given": [
+                "skills/tool/SKILL.md and skills/tool-setup/SKILL.md, each with metadata.version '1.2.0' in its front matter"
+              ],
+              "when": "The release runs release-it-config skill stamp 1.3.0 at the package's root, after release-it bumped package.json to 1.3.0",
+              "then": {
+                "entity": "both carry metadata.version '1.3.0', every other byte as it was; the answer names both files"
+              }
+            },
+            {
+              "scenario": "A skill that carries no version",
+              "given": ["skills/tool/SKILL.md, its front matter holding a name and a description"],
+              "when": "The release runs release-it-config skill stamp 1.3.0 at the package's root, after release-it bumped package.json to 1.3.0",
+              "then": {
+                "entity": "its front matter ends with metadata.version '1.3.0', every other byte as it was"
+              }
+            },
+            {
+              "scenario": "A skill whose metadata holds no version",
+              "given": ["skills/tool/SKILL.md, its metadata holding an author"],
+              "when": "The release runs release-it-config skill stamp 1.3.0 at the package's root, after release-it bumped package.json to 1.3.0",
+              "then": {
+                "entity": "its metadata holds version '1.3.0' beside the author, every other byte as it was"
+              }
+            },
+            {
+              "scenario": "A package that ships no skill",
+              "given": ["A package with no skills folder"],
+              "when": "The release runs release-it-config skill stamp 1.3.0 at the package's root, after release-it bumped package.json to 1.3.0",
+              "then": { "entity": "nothing written" }
+            },
+            {
+              "scenario": "Skills already at the release's version",
+              "given": ["skills/tool/SKILL.md with metadata.version '1.3.0'"],
+              "when": "The release runs release-it-config skill stamp 1.3.0 at the package's root, after release-it bumped package.json to 1.3.0",
+              "then": { "entity": "nothing written" }
+            },
+            {
+              "scenario": "A folder of skills that is no skill",
+              "given": [
+                "skills/shared/, holding no SKILL.md, beside skills/tool/SKILL.md with metadata.version '1.2.0'"
+              ],
+              "when": "The release runs release-it-config skill stamp 1.3.0 at the package's root, after release-it bumped package.json to 1.3.0",
+              "then": {
+                "entity": "skills/tool/SKILL.md carries metadata.version '1.3.0', skills/shared/ left alone"
+              }
+            },
+            {
+              "scenario": "A SKILL.md with no front matter",
+              "given": [
+                "skills/a-tool/SKILL.md with metadata.version '1.2.0', and skills/tool/SKILL.md holding only a heading"
+              ],
+              "when": "The release runs release-it-config skill stamp 1.3.0 at the package's root, after release-it bumped package.json to 1.3.0",
+              "then": { "error": "SkillFrontMatterMissingError" }
+            },
+            {
+              "scenario": "A release that extends the shared configuration",
+              "given": [
+                "A project whose .release-it.json extends this package's, with skills/tool/SKILL.md at metadata.version '1.2.0'"
+              ],
+              "when": "The owner runs release-it for 1.3.0",
+              "then": {
+                "entity": "the release commit holds package.json at 1.3.0 and skills/tool/SKILL.md at metadata.version '1.3.0'"
+              }
+            }
+          ]
         }
       ]
     }

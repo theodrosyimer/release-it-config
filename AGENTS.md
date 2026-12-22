@@ -15,7 +15,7 @@ a first publish to npm by hand). What a project can do with it is its contract r
 | The work not done yet, and its order                                                          | `plan.md`, local only                                                                              |
 | What the last session left                                                                    | `handoff.md`, local only                                                                           |
 | What a project can do with the setup, generated from the recorded contract                    | [docs/contract-reference.md](docs/contract-reference.md)                                           |
-| The command line's blueprint: its two slices and their scenarios                              | [src/release/prd.json](src/release/prd.json)                                                       |
+| The command line's blueprint: its slices and their scenarios                                  | [src/release/prd.json](src/release/prd.json)                                                       |
 | The command line's words: its commands, options, output, exit codes                           | [src/release/contracts/command-line.ts](src/release/contracts/command-line.ts)                     |
 | The shared configuration                                                                      | [.release-it.json](.release-it.json), and the VS Code layer `targets/vscode-marketplace/`          |
 | The owner's release and CI workflows, the baseline of every library and command line          | [templates/npm-registry/](templates/npm-registry/): `pnpm11+/release.yml`, `pnpm11+-oxc/main.yml`  |
@@ -36,7 +36,8 @@ a first publish to npm by hand). What a project can do with it is its contract r
 - **The code is laid out as claude-code's `rules/code-architecture.md` says**, the module being
   `src/release/`: `contracts/` (the public contract), `domain/` (what both slices share: the
   ports, package.json's and the workspace's reading, the npm steps in `npm-publisher.ts`),
-  `infrastructure/` (the disk, git, npm, the pnpm workspace), `slices/set-up-project/` and `slices/publish-to-npm/`; `src/cli.ts` is the
+  `infrastructure/` (the disk, git, npm, the pnpm workspace), `slices/set-up-project/`,
+  `slices/publish-to-npm/` and `slices/stamp-skills/`; `src/cli.ts` is the
   command line, `src/index.ts` the contract only.
 - **The command line runs as npm publishes it**: `pnpm pack` and `pnpm publish` leave
   `packageManager` and `prepare` out of the package.json they write (pnpm 12.11.2), so the setup's
@@ -153,6 +154,14 @@ its files are the owner's baseline, changed only by the owner's word.
 - **No `git.tagName`** (owner, 2026-12-10): each project keeps the form its tags have; a form its
   tags lack makes the changelog repeat every past release (measured:
   `docs/settings-by-kind-of-project.md`, "Which version a release starts from").
+- **A skill a package ships carries its package's version** (owner, 2026-12-20, 2026-12-22: "so
+  that skills follow the package version"): the shared `.release-it.json`'s `after:bump` runs
+  `release-it-config skill stamp ${version}` in every project that has a `skills/` folder, so
+  Renovate's update of this package brings it with no new setup run. release-it runs a project's own
+  `after:bump` too, before the shared one (measured with 21.1.3, 2026-12-22). The command is the
+  bare name: `pnpm release` puts `node_modules/.bin` on the path, and `pnpm exec` could install
+  first, since the bump has just changed `package.json`. This repository extends nothing and does
+  not link its own command, so a `skills/` folder here would stop its release.
 - **A release only when a consumer gets something new**: a `feat`, `fix`, `perf`, `revert` or a
   breaking change cuts one; the commit types carry their `effect`, and the release workflow
   publishes only when release-it cut a release (`docs/settings-by-kind-of-project.md`, "When a

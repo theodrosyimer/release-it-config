@@ -5,6 +5,7 @@
  */
 import { spawnSync } from 'node:child_process'
 import {
+  chmodSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -14,13 +15,14 @@ import {
   symlinkSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { delimiter, dirname, join, resolve } from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
 import { COMMAND_LINE } from '#/release/contracts/command-line'
 import { RELEASE_TARGET_NAMES } from '#/release/contracts/release-targets'
+import { stripRepositoryVariables } from '#/release/infrastructure/git/strip-repository-variables'
 import {
   type ScratchProject,
   createCiWorkflowFixture,
@@ -84,6 +86,8 @@ const byHand = (target: keyof typeof COMMAND_LINE.byHandForTarget): Array<string
 const SETUP_USAGE = `release-it-config setup [--target <${RELEASE_TARGET_NAMES.join('|')}>] [--after <workflow>]`
 
 const PUBLISH_USAGE = 'release-it-config publish'
+
+const EVERY_USAGE = `${SETUP_USAGE} | release-it-config skill stamp <version> | ${PUBLISH_USAGE}`
 
 describe('the command line', () => {
   it('exits with 0 when it sets the project up for the target named, printing what it wrote, then the steps by hand', () => {
@@ -167,8 +171,8 @@ describe('the command line', () => {
   })
 
   it.each([
-    ['no command', [], 'no command was given', `${SETUP_USAGE} | ${PUBLISH_USAGE}`],
-    ['an unknown command', ['deploy'], 'deploy is no command', `${SETUP_USAGE} | ${PUBLISH_USAGE}`],
+    ['no command', [], 'no command was given', EVERY_USAGE],
+    ['an unknown command', ['deploy'], 'deploy is no command', EVERY_USAGE],
     ['an unknown option', ['setup', '--force'], 'setup does not take --force', SETUP_USAGE],
     ['an extra word of setup', ['setup', 'extra'], 'setup does not take extra', SETUP_USAGE],
     [
@@ -214,6 +218,25 @@ describe('the command line', () => {
         stdout: '',
         stderr:
           'no package.json: run `release-it-config publish` at the root of the package to publish\n',
+      },
+    ])
+  })
+
+  it('skill stamp prints each skill it stamped, says when there is none, and exits with 1 on a refusal', () => {
+    const skill = createScratch({ 'skills/tool/SKILL.md': '---\nname: tool\n---\n' })
+    const refused = createScratch({ 'skills/tool/SKILL.md': '# Tool\n' })
+
+    expect([
+      run(skill, ['skill', 'stamp', '1.3.0']),
+      run(createScratch({}), ['skill', 'stamp', '1.3.0']),
+      run(refused, ['skill', 'stamp', '1.3.0']),
+    ]).toEqual([
+      { status: 0, stdout: 'stamped skills/tool/SKILL.md with 1.3.0\n', stderr: '' },
+      { status: 0, stdout: 'stamped nothing: every skill is at 1.3.0\n', stderr: '' },
+      {
+        status: 1,
+        stdout: '',
+        stderr: expect.stringMatching(/^skills\/tool\/SKILL\.md has no front matter/),
       },
     ])
   })
@@ -282,6 +305,79 @@ const packOwnPackage = (): {
 
   return { cli: join(packed, 'dist', 'cli.js'), folder, manifest }
 }
+
+describe('release-it-config/release/stamp-skills', () => {
+  describe('Scenario: A release that extends the shared configuration', () => {
+    it("commits the skill at the release's version, with package.json", () => {
+      const scratch = createScratch({
+        'package.json': createPackageJsonFixture({ packageManager: undefined }),
+        '.gitignore': 'node_modules/\n',
+        '.release-it.json': JSON.stringify({
+          extends: './node_modules/@thyi/release-it-config',
+          git: { push: false },
+          github: { release: false },
+        }),
+        'skills/tool/SKILL.md': "---\nname: tool\nmetadata:\n  version: '1.2.0'\n---\n",
+        // The command as an install links it, run from its source
+        'node_modules/.bin/release-it-config': `#!/bin/sh\nexec '${process.execPath}' --conditions=@repo/source '${CLI}' "$@"\n`,
+      })
+      chmodSync(join(scratch.root, 'node_modules/.bin/release-it-config'), 0o755)
+
+      for (const [name, target] of [
+        ['@thyi/release-it-config', OWN_ROOT],
+        [
+          '@release-it/conventional-changelog',
+          join(OWN_ROOT, 'node_modules/@release-it/conventional-changelog'),
+        ],
+      ] as const) {
+        const link = join(scratch.root, 'node_modules', name)
+        mkdirSync(dirname(link), { recursive: true })
+        symlinkSync(target, link)
+      }
+      scratch.tag('1.2.0')
+      const environment = {
+        ...stripRepositoryVariables(process.env),
+        PATH: [join(scratch.root, 'node_modules/.bin'), process.env['PATH']].join(delimiter),
+        GIT_AUTHOR_NAME: 'scratch',
+        GIT_AUTHOR_EMAIL: 'scratch@example.invalid',
+        GIT_COMMITTER_NAME: 'scratch',
+        GIT_COMMITTER_EMAIL: 'scratch@example.invalid',
+        GIT_CONFIG_COUNT: '2',
+        GIT_CONFIG_KEY_0: 'commit.gpgsign',
+        GIT_CONFIG_VALUE_0: 'false',
+        GIT_CONFIG_KEY_1: 'tag.gpgsign',
+        GIT_CONFIG_VALUE_1: 'false',
+      }
+
+      const release = spawnSync(
+        process.execPath,
+        [join(OWN_ROOT, 'node_modules/release-it/bin/release-it.js'), '1.3.0', '--ci'],
+        { cwd: scratch.root, encoding: 'utf8', env: environment },
+      )
+      const show = (path: string): string =>
+        spawnSync('git', ['show', `1.3.0:${path}`], {
+          cwd: scratch.root,
+          encoding: 'utf8',
+          env: environment,
+        }).stdout
+
+      expect(
+        {
+          status: release.status,
+          version: z
+            .object({ version: z.string() })
+            .parse(JSON.parse(show('package.json') || '{"version":"no release"}')).version,
+          skill: show('skills/tool/SKILL.md'),
+        },
+        `${release.stdout}${release.stderr}`,
+      ).toEqual({
+        status: 0,
+        version: '1.3.0',
+        skill: "---\nname: tool\nmetadata:\n  version: '1.3.0'\n---\n",
+      })
+    }, 60_000)
+  })
+})
 
 describe('the published manifest', () => {
   it('names only files the package ships, so it loads in a project that selects @repo/source', () => {

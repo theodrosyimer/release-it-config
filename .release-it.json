@@ -8,6 +8,7 @@
   },
   "github": { "release": true, "releaseName": "v${version}" },
   "npm": { "publish": false },
+  "hooks": { "after:bump": ["test ! -d skills || release-it-config skill stamp ${version}"] },
   "plugins": {
     "@release-it/conventional-changelog": {
       "infile": "CHANGELOG.md",

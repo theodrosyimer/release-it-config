@@ -48,7 +48,9 @@ A monorepo needs its own CI workflow.
 1. CI checks, tests and builds the commit.
 2. When it passes on `main`, the release workflow looks at the commits since the last release. A
    `feat`, `fix`, `perf`, `revert` or breaking change makes a new release; anything else makes none.
-3. The new version gets its changelog, its tag and its GitHub release, then it is published.
+3. The new version gets its changelog, its tag and its GitHub release, then it is published. When the
+   package ships skills (`skills/<name>/SKILL.md`), each one takes the new version too, in the same
+   commit.
 
 In a monorepo, every public package is published at the same version, the root's.
 

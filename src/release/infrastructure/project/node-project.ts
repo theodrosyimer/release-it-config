@@ -33,4 +33,12 @@ export class NodeProject implements ProjectPort {
       .map((entry) => entry.name)
       .sort()
   }
+
+  listNames(folder: string): Array<string> {
+    const path = join(this.root, folder)
+
+    if (!existsSync(path)) return []
+
+    return readdirSync(path).sort()
+  }
 }

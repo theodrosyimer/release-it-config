@@ -30,6 +30,11 @@ export const COMMAND_LINE = {
         description:
           'Sets a project up for its releases, once, from its root. It is safe to run again: it only writes what changed. When the project cannot release with it, it writes nothing and says why (`refusals`).',
       },
+      'skill stamp': {
+        word: { name: 'version' },
+        description:
+          'Gives every skill the package ships (`skills/<name>/SKILL.md`) this version, as its `metadata.version`, and changes nothing else in it. The shared configuration runs it at each release, after release-it moves package.json to the new version, so the release commit holds both. Does nothing in a package with no skill, and refuses a `SKILL.md` with no front matter, which stops the release.',
+      },
       publish: {
         description:
           "Publishes to npm the latest release npm does not hold: a package's first, which the release workflow cannot do, or one npm refused to the workflow. It runs as `pnpm release:first-publish`, from a terminal, at the project's root, and writes no file. Without a terminal it asks nothing of npm.",
