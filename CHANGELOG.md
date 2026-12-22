@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.2.0](https://github.com/theodrosyimer/release-it-config/compare/4.1.0...4.2.0) (2026-12-22)
+
+### ✨ Features
+
+* test the compiled output in CI ([b16ea0f](https://github.com/theodrosyimer/release-it-config/commit/b16ea0ff464425d7dfd5e3f4f39056458d6fafc2))
+
 ## [4.1.0](https://github.com/theodrosyimer/release-it-config/compare/4.0.1...4.1.0) (2026-12-22)
 
 ### ✨ Features
