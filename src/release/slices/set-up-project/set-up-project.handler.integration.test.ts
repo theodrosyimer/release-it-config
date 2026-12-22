@@ -416,6 +416,18 @@ describe(SLICE, () => {
       expect(text.substring(0, text.indexOf('\n'))).toBe(CI_WORKFLOW_MARKER)
     })
 
+    it('runs once for a commit: on a push to main, or in its pull request', () => {
+      const scratch = createTestedPackage()
+
+      setUp(scratch)
+
+      expect(readCiWorkflow(scratch)['on']).toStrictEqual({
+        push: { branches: ['main'] },
+        pull_request: { branches: ['**'] },
+        workflow_dispatch: null,
+      })
+    })
+
     it("holds each job and the whole run to test-config's CI budget", () => {
       const scratch = createTestedPackage()
 

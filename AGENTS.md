@@ -162,6 +162,10 @@ its files are the owner's baseline, changed only by the owner's word.
   publishes the same files, downloaded from the run. The mutation tests and a React package's
   component tests run on the source, and so does every test of a package with no build, whose
   source is what it ships.
+- **The CI runs once for a commit** (owner, 2026-12-22): on a push to `main`, or in its pull request,
+  never on both. In a private repository GitHub Actions is paid by the minute, each job rounded up, and
+  Renovate rebases every open pull request at each push to `main`: push there once, with everything
+  ready.
 - **Every project gets its release workflow from the setup**: releases run only in CI, and npm's
   trusted publishing accepts a publish only from the workflow file named on npmjs.com (owner,
   2026-12-10, on `docs/settings-by-kind-of-project.md`, "Where a release can go").

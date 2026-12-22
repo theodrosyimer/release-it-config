@@ -87,7 +87,7 @@
               ],
               "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
-                "entity": ".github/workflows/main.yml written from my CI template, its first line saying the setup wrote it: static runs format:check, lint:check, ts:check and test:architecture, compile builds and uploads the compiled output; unit-tests runs test:unit, and integration-tests runs test:integration and test:e2e on main and on pull requests into main, each waiting for compile, downloading its output and running with TEST_COMPILED_OUTPUT=1; each job's timeout-minutes and the budget job's seconds come from @thyi/test-config's BUDGETS.ci; release.yml runs after NPM Package CI and downloads the compiled output it uploaded"
+                "entity": ".github/workflows/main.yml written from my CI template, its first line saying the setup wrote it: it runs once for a commit, on a push to main or in its pull request; static runs format:check, lint:check, ts:check and test:architecture, compile builds and uploads the compiled output; unit-tests runs test:unit, and integration-tests runs test:integration and test:e2e on main and on pull requests into main, each waiting for compile, downloading its output and running with TEST_COMPILED_OUTPUT=1; each job's timeout-minutes and the budget job's seconds come from @thyi/test-config's BUDGETS.ci; release.yml runs after NPM Package CI and downloads the compiled output it uploaded"
               }
             },
             {

@@ -20,8 +20,10 @@
 name: NPM Package CI
 
 on:
+  # Once for a commit: a branch is checked by its pull request alone. Run on its push too, each
+  # Renovate update ran everything twice, and a private repository pays for each run
   push:
-    branches: ["**"] # Universal coverage
+    branches: ["main"]
   pull_request:
     branches: ["**"]
   workflow_dispatch: # The daily vulnerability fix, on its branch, before main moves to it
