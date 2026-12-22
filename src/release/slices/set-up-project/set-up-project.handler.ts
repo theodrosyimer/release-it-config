@@ -18,6 +18,7 @@ import {
   PRETTIER_IGNORE_PATH,
   RELEASE_CONFIGURATION_PATH,
   RELEASE_WORKFLOW_PATH,
+  VULNERABILITY_FIX_WORKFLOW_PATH,
 } from '#/release/contracts/project-layout'
 import {
   GITHUB_PACKAGES_REGISTRY_URL,
@@ -99,6 +100,8 @@ export type SetUpProjectInput = {
   template: string
   /** My CI workflow, as the package ships it: written for a single package with none. */
   ciTemplate: string
+  /** My daily vulnerability fix, as the package ships it: written where the CI it starts is. */
+  vulnerabilityFixTemplate: string
   /** The contract of the @thyi/test-config the project installs; none when it installs none. */
   testConfig: TestConfigContract | undefined
   versions: ReleaseVersions
@@ -193,6 +196,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     after,
     template,
     ciTemplate,
+    vulnerabilityFixTemplate,
     testConfig,
     versions,
     interactive = false,
@@ -325,6 +329,14 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
             !workflow.text.startsWith(CI_WORKFLOW_MARKER),
         )
         .map((workflow): [string, string] => [workflow.path, useCleanInstall(workflow.text)]),
+      ...(writtenCiWorkflow === undefined
+        ? []
+        : [
+            [
+              VULNERABILITY_FIX_WORKFLOW_PATH,
+              usePins(vulnerabilityFixTemplate, getActionPins(workflows)),
+            ] as const,
+          ]),
     ])
 
     const npmPlan =
@@ -454,7 +466,9 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
           testConfig,
           scripts,
           monorepo,
-          recordsContract: this.project.readText(CONTRACT_FILE_PATH) !== undefined,
+          recordsContract:
+            this.project.readText(CONTRACT_FILE_PATH) !== undefined &&
+            hasDependency(packageJson, '@thyi/contract'),
         })
   }
 

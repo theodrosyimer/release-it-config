@@ -27,6 +27,8 @@ The setup writes:
 - `.release-it.json`, which extends the configuration of this package;
 - `.github/workflows/release.yml`, my release workflow;
 - `.github/workflows/main.yml`, my CI workflow, when the project has none;
+- `.github/workflows/vulnerability-fix.yml`, beside my CI workflow, which fixes vulnerable
+  dependencies each day;
 - the release scripts and release-it's development dependencies in `package.json`.
 
 I can run it again at any time: it only writes what changed.
@@ -46,6 +48,9 @@ In a monorepo, the same jobs run over every package. The packages are built once
 build, and each package with mutation tests gets a job of its own. When I add such a package, I run the
 setup again.
 
+A check only this project has goes in a script named `check:own`: my CI workflow runs it with the
+others.
+
 ## What happens on a push
 
 1. CI checks, tests and builds the commit.
@@ -56,6 +61,22 @@ setup again.
    commit.
 
 In a monorepo, every public package is published at the same version, the root's.
+
+## Vulnerable dependencies
+
+Renovate updates the dependencies my `package.json` names, and refreshes the lock file each night. It
+does nothing for a vulnerable package deeper down, when no version my dependencies ask for is fixed.
+Only a pnpm override reaches that one.
+
+So each day, `vulnerability-fix.yml` runs `release-it-config vulnerability fix`:
+
+1. It writes the overrides that fix what has a fix, and removes the ones it wrote that nothing needs
+   any more. It never touches an override I wrote.
+2. It runs CI on them, on a branch. When CI fails, it tries each package again, one by one.
+3. It moves `main` to the ones that passed. When none does, `main` stays as it is and the run fails.
+
+It leaves alone what my package brings to its users: an override stays in my repository, so they
+would keep the vulnerable version. GitHub's alert stays open until the dependency itself is updated.
 
 ## The first publish to npm
 

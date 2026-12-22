@@ -12,6 +12,7 @@ import {
   CONTRACT_FILE_PATH,
   PACKAGE_JSON_PATH,
   RELEASE_WORKFLOW_PATH,
+  VULNERABILITY_FIX_WORKFLOW_PATH,
 } from '#/release/contracts/project-layout'
 import { parsePackageJson } from '#/release/domain/package-json'
 import { OxfmtFormatter } from '#/release/infrastructure/formatter/oxfmt-formatter'
@@ -19,6 +20,7 @@ import { NodeProject } from '#/release/infrastructure/project/node-project'
 import {
   createCiWorkflowTemplateFixture,
   createReleaseWorkflowTemplateFixture,
+  createVulnerabilityFixTemplateFixture,
 } from '#/release/infrastructure/project/scratch-project.fixture'
 import { readTestConfigContract } from '#/release/infrastructure/test-config/read-test-config-contract'
 import { CI_WORKFLOW_NAME, createCiWorkflow } from '#/release/slices/set-up-project/ci-workflow'
@@ -52,6 +54,17 @@ it('runs the CI workflow the setup writes', async () => {
   await expect(new OxfmtFormatter(ROOT).format(CI_WORKFLOW_PATH, workflow)).toMatchFileSnapshot(
     resolve(ROOT, CI_WORKFLOW_PATH),
   )
+})
+
+it('fixes its vulnerabilities each day with the workflow the setup writes, from its own source', async () => {
+  const workflow = usePins(
+    createVulnerabilityFixTemplateFixture(),
+    getActionPins(readProjectWorkflows(new NodeProject(ROOT))),
+  ).replace('pnpm exec release-it-config', 'node --conditions=@repo/source src/cli.ts')
+
+  await expect(
+    new OxfmtFormatter(ROOT).format(VULNERABILITY_FIX_WORKFLOW_PATH, workflow),
+  ).toMatchFileSnapshot(resolve(ROOT, VULNERABILITY_FIX_WORKFLOW_PATH))
 })
 
 it('releases with the workflow the setup writes, after its own CI workflow', async () => {

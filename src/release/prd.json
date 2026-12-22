@@ -29,7 +29,7 @@
             "actor-and-permission": "The npm target outside a terminal: npm's two-factor approval is the owner's alone; An npm package with no GitHub repository; The owner does not sign in to npm",
             "duplicate-command": "A project already set up",
             "concurrent-commands": "n/a — the setup runs once, by one person, in one folder",
-            "rule-combination": "A release configuration with the project's own check, A release after the project's own CI workflow, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook, A project set up for the GitHub release, set up again for npm, An npm package with no files field, An npm package with its own files field, A project that formats with oxfmt and depends on prettier, An npm package with no repository field, An npm package with its own repository field, A project whose git hooks the setup wrote before, The release's commit types, A project formatted by its own oxfmt, A package that depends on React, A package that mutates, A package that records its contract, A package that records no contract, A release from a public repository, A release from a private repository, The CI template's scripts, The CI workflow the setup wrote pins newer action digests",
+            "rule-combination": "A release configuration with the project's own check, A release after the project's own CI workflow, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook, A project set up for the GitHub release, set up again for npm, An npm package with no files field, An npm package with its own files field, A project that formats with oxfmt and depends on prettier, An npm package with no repository field, An npm package with its own repository field, A project whose git hooks the setup wrote before, The release's commit types, A project formatted by its own oxfmt, A package that depends on React, A package that mutates, A package that records its contract, A package that records no contract, A release from a public repository, A release from a private repository, The CI template's scripts, The CI workflow the setup wrote pins newer action digests, A project with checks of its own",
             "invalid-input": "An --after that names no workflow; an unknown target or option is a usage error of the command line",
             "format-at-the-boundary": "n/a in Gherkin — a package.json or a workflow its schema refuses is refused at the boundary"
           },
@@ -108,7 +108,7 @@
             },
             {
               "scenario": "A package that records its contract",
-              "given": ["The same package, with a contract.json"],
+              "given": ["The same package, with a contract.json and @thyi/contract installed"],
               "when": "The owner runs release-it-config setup at the project's root",
               "then": {
                 "entity": "main.yml's static checks also run pnpm exec contract reference check"
@@ -116,9 +116,21 @@
             },
             {
               "scenario": "A package that records no contract",
-              "given": ["The same package, with no contract.json"],
+              "given": [
+                "The same package, with no contract.json, or with one and no @thyi/contract to check it"
+              ],
               "when": "The owner runs release-it-config setup at the project's root",
               "then": { "entity": "main.yml holds no contract step" }
+            },
+            {
+              "scenario": "A project with checks of its own",
+              "given": [
+                "A package with no CI workflow of its own, a check:own script beside the scripts test-config and oxc-config write"
+              ],
+              "when": "The owner runs release-it-config setup at the project's root",
+              "then": {
+                "entity": "main.yml's static checks also run pnpm check:own; vulnerability-fix.yml, written beside it, runs release-it-config vulnerability fix each day, and main.yml takes the workflow_dispatch that starts it, on which the integration and mutation tests run too"
+              }
             },
             {
               "scenario": "A single package with no build script",
@@ -732,7 +744,7 @@
               ],
               "when": "The scripts the template's steps run are compared with the contract's",
               "then": {
-                "entity": "every one is a script of test-config's TEST_SCRIPTS or CALLED_SCRIPTS, but build and pnpm ci: a step whose script the contract does not hold would be neither refused nor left out"
+                "entity": "every one is a script of test-config's TEST_SCRIPTS or CALLED_SCRIPTS, but build, check:own and pnpm ci: a step whose script the contract does not hold would be neither refused nor left out"
               }
             },
             {
@@ -1036,6 +1048,136 @@
               "then": {
                 "entity": "the release commit holds package.json at 1.3.0 and skills/tool/SKILL.md at metadata.version '1.3.0'"
               }
+            }
+          ]
+        },
+        {
+          "id": "release-it-config/release/fix-vulnerabilities",
+          "name": "Fix the vulnerabilities in the dependencies of a project's dependencies",
+          "sliceType": "state-change",
+          "complexity": "crud",
+          "priority": "P0",
+          "status": "done",
+          "actor": "the daily workflow",
+          "endpoint": "n/a — a command of the CLI, run each day by vulnerability-fix.yml",
+          "definitionOfDone": ["baseline"],
+          "applicationComponents": ["application", "infrastructure"],
+          "edgeCases": {
+            "broken-rule": "No fix passes the CI, The vulnerability check can't be read",
+            "state-variant": "An override is no longer needed, The owner wrote an override, A vulnerability has no fix yet",
+            "boundary": "n/a — nothing it reads is measured against a limit",
+            "zero-one-many": "Nothing is vulnerable (zero), The fixes pass the CI (one), One fix breaks the CI (many)",
+            "before-at-after-deadline": "n/a — a fix younger than the release age is pnpm's to allow, in minimumReleaseAgeExclude",
+            "actor-and-permission": "n/a — the workflow that runs it is granted what it needs",
+            "duplicate-command": "Nothing is vulnerable: a second run finds what the first one fixed",
+            "concurrent-commands": "main moved while the CI ran",
+            "rule-combination": "A direct dependency is vulnerable, A vulnerable package is shipped to users",
+            "invalid-input": "n/a — the command takes no word and no option of its own",
+            "format-at-the-boundary": "n/a in Gherkin — an audit its schema refuses is The vulnerability check can't be read's"
+          },
+          "minimalDataSchema": {},
+          "acceptanceCriteria": [
+            {
+              "scenario": "The fixes pass the CI",
+              "given": [
+                "qs, a dependency of a development tool, is vulnerable and has a fix",
+                "The CI passes with it"
+              ],
+              "when": "The daily workflow runs release-it-config vulnerability fix",
+              "then": {
+                "entity": "main holds one chore commit: qs's override in pnpm-workspace.yaml, the lock file resolved with it, and the override listed in .github/vulnerability-overrides.json; the answer names qs"
+              }
+            },
+            {
+              "scenario": "No fix passes the CI",
+              "given": [
+                "qs and minimatch are vulnerable, and the CI fails with each of their fixes"
+              ],
+              "when": "The daily workflow runs release-it-config vulnerability fix",
+              "then": {
+                "entity": "main untouched; the answer names both, and the exit status is 1"
+              }
+            },
+            {
+              "scenario": "One fix breaks the CI",
+              "given": [
+                "qs, minimatch and tar are vulnerable",
+                "The CI fails with minimatch's fix and passes with the two others"
+              ],
+              "when": "The daily workflow runs release-it-config vulnerability fix",
+              "then": {
+                "entity": "main holds the overrides of qs and tar, which the CI passed together; the answer names minimatch as the one that failed"
+              }
+            },
+            {
+              "scenario": "An override is no longer needed",
+              "given": [
+                "An earlier run wrote overrides for qs and tar",
+                "The version of qs its parent asks for has no vulnerability any more"
+              ],
+              "when": "The daily workflow runs release-it-config vulnerability fix",
+              "then": {
+                "entity": "main holds tar's override as it was, and none for qs, in pnpm-workspace.yaml and in the list"
+              }
+            },
+            {
+              "scenario": "The owner wrote an override",
+              "given": [
+                "pnpm-workspace.yaml holds the owner's own override and its comment, and one an earlier run wrote that nothing needs any more",
+                "qs is vulnerable"
+              ],
+              "when": "The daily workflow runs release-it-config vulnerability fix",
+              "then": {
+                "entity": "main holds the owner's override and its comment as they were, beside qs's override"
+              }
+            },
+            {
+              "scenario": "Nothing is vulnerable",
+              "given": [
+                "A project with no vulnerable dependency and no override of an earlier run"
+              ],
+              "when": "The daily workflow runs release-it-config vulnerability fix",
+              "then": { "entity": "no file changed, no CI run started" }
+            },
+            {
+              "scenario": "A vulnerability has no fix yet",
+              "given": ["extract-zip is vulnerable with no fixed version, and qs has one"],
+              "when": "The daily workflow runs release-it-config vulnerability fix",
+              "then": { "entity": "main holds qs's override alone" }
+            },
+            {
+              "scenario": "A direct dependency is vulnerable",
+              "given": [
+                "package.json names minimist, which is vulnerable, and qs is a vulnerable dependency of a tool"
+              ],
+              "when": "The daily workflow runs release-it-config vulnerability fix",
+              "then": { "entity": "main holds qs's override alone: Renovate updates minimist" }
+            },
+            {
+              "scenario": "A vulnerable package is shipped to users",
+              "given": [
+                "zod is a vulnerable dependency of a package the project ships, and qs one of a development tool"
+              ],
+              "when": "The daily workflow runs release-it-config vulnerability fix",
+              "then": {
+                "entity": "main holds qs's override alone: an override never reaches who installs the package, so GitHub's alert on zod stays open"
+              }
+            },
+            {
+              "scenario": "main moved while the CI ran",
+              "given": [
+                "qs is vulnerable, the CI passes with its fix, and a commit reached main meanwhile"
+              ],
+              "when": "The daily workflow runs release-it-config vulnerability fix",
+              "then": {
+                "entity": "nothing pushed to main: the other commit stays its last, and the answer says the next run starts over"
+              }
+            },
+            {
+              "scenario": "The vulnerability check can't be read",
+              "given": ["The registry answers no audit"],
+              "when": "The daily workflow runs release-it-config vulnerability fix",
+              "then": { "error": "AuditUnreadableError" }
             }
           ]
         }

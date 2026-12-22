@@ -24,6 +24,7 @@ on:
     branches: ["**"] # Universal coverage
   pull_request:
     branches: ["**"]
+  workflow_dispatch: # The daily vulnerability fix, on its branch, before main moves to it
 
 permissions: {}
 
@@ -73,13 +74,17 @@ jobs:
       - name: Type check
         run: pnpm ts:check
 
-      # A package that records its contract (a contract.json at the root): its record is described,
-      # and its reference is the one the record generates
+      # A package that records its contract (a contract.json at the root, @thyi/contract installed):
+      # its record is described, and its reference is the one the record generates
       - name: Contract reference
         run: pnpm exec contract reference check
 
       - name: Fitness functions
         run: pnpm test:architecture
+
+      # A project with checks no other has, in a script of its own
+      - name: The project's own checks
+        run: pnpm check:own
 
   # FIRST RESULT, with static: no database, no network, no process started. On the compiled output,
   # the files the release publishes.
@@ -214,7 +219,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: compile
-    if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
+    if: github.ref == 'refs/heads/main' || github.base_ref == 'main' || github.event_name == 'workflow_dispatch'
     env:
       TEST_COMPILED_OUTPUT: 1
 
@@ -257,7 +262,7 @@ jobs:
     name: Mutation tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
+    if: github.ref == 'refs/heads/main' || github.base_ref == 'main' || github.event_name == 'workflow_dispatch'
 
     permissions:
       contents: read

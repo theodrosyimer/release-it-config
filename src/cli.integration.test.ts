@@ -92,7 +92,7 @@ const SETUP_USAGE = `release-it-config setup [--target <${RELEASE_TARGET_NAMES.j
 
 const PUBLISH_USAGE = 'release-it-config publish [--text]'
 
-const EVERY_USAGE = `${SETUP_USAGE}, or release-it-config skill stamp <version> [--text], or ${PUBLISH_USAGE}`
+const EVERY_USAGE = `${SETUP_USAGE}, or release-it-config skill stamp <version> [--text], or release-it-config vulnerability fix [--text], or ${PUBLISH_USAGE}`
 
 describe('the command line', () => {
   it('exits with 0 when it sets the project up for the target named, printing what it wrote, then the steps by hand', () => {
@@ -278,6 +278,57 @@ describe('the command line', () => {
       },
     ])
   })
+
+  it.each([
+    ['NonePassed', 'failure', 1, 'failed: qs\n'],
+    ['Landed', 'success', 0, 'fixed: qs\n'],
+  ] as const)(
+    'vulnerability fix prints %s when the CI run ends in %s, and exits with %i',
+    (outcome, conclusion, status, line) => {
+      const scratch = createScratch({
+        'package.json': createPackageJsonFixture(),
+        'pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
+        'pnpm-workspace.yaml': 'minimumReleaseAge: 4320\n',
+        // What `pnpm audit` and `gh` answer, one vulnerable package and one CI run over
+        'bin/pnpm': `#!/bin/sh
+case "$*" in
+  *--fix*) printf 'overrides:\\n  qs@<6.16.1: ^6.16.1\\n' >> pnpm-workspace.yaml ;;
+  *) echo '{ "advisories": {} }' ;;
+esac
+`,
+        'bin/gh': `#!/bin/sh
+[ "$1" = run ] && echo '[{ "status": "completed", "conclusion": "${conclusion}" }]'
+exit 0
+`,
+      })
+      chmodSync(join(scratch.root, 'bin/pnpm'), 0o755)
+      chmodSync(join(scratch.root, 'bin/gh'), 0o755)
+      scratch.tag('v1.2.0')
+      const origin = createScratch({})
+      const environment = {
+        ...stripRepositoryVariables(process.env),
+        PATH: [join(scratch.root, 'bin'), process.env['PATH']].join(delimiter),
+        GIT_AUTHOR_NAME: 'scratch',
+        GIT_AUTHOR_EMAIL: 'scratch@example.invalid',
+        GIT_COMMITTER_NAME: 'scratch',
+        GIT_COMMITTER_EMAIL: 'scratch@example.invalid',
+        GIT_CONFIG_COUNT: '1',
+        GIT_CONFIG_KEY_0: 'commit.gpgsign',
+        GIT_CONFIG_VALUE_0: 'false',
+      }
+      const options = { cwd: scratch.root, encoding: 'utf8', env: environment } as const
+      spawnSync('git', ['init', '--quiet', '--bare', origin.root], options)
+      scratch.setOrigin(origin.root)
+      spawnSync('git', ['push', '--quiet', 'origin', 'main'], options)
+
+      const fix = spawnSync(process.execPath, [...CLI, 'vulnerability', 'fix', '--text'], options)
+
+      expect({ status: fix.status, stdout: fix.stdout }, fix.stderr).toEqual({
+        status,
+        stdout: `${COMMAND_LINE.vulnerabilityOutcomes[outcome]}\n${line}`,
+      })
+    },
+  )
 
   it('takes --target and --after', () => {
     const scratch = createScratch({

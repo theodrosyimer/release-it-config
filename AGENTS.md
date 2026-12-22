@@ -10,19 +10,19 @@ owner's projects: a shared `.release-it.json`, and the command line a project us
 a first publish to npm by hand). What a project can do with it is its contract reference,
 [docs/contract-reference.md](docs/contract-reference.md).
 
-| What                                                                                          | Where                                                                                              |
-| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| The work not done yet, and its order                                                          | `plan.md`, local only                                                                              |
-| What the last session left                                                                    | `handoff.md`, local only                                                                           |
-| What a project can do with the setup, generated from the recorded contract                    | [docs/contract-reference.md](docs/contract-reference.md)                                           |
-| The command line's blueprint: its slices and their scenarios                                  | [src/release/prd.json](src/release/prd.json)                                                       |
-| The command line's words: its commands, options, answers and faults                           | [src/release/contracts/command-line.ts](src/release/contracts/command-line.ts)                     |
-| The shared configuration                                                                      | [.release-it.json](.release-it.json), and the VS Code layer `targets/vscode-marketplace/`          |
-| The owner's release and CI workflows, the baseline of every library and command line          | [templates/npm-registry/](templates/npm-registry/): `pnpm11+/release.yml`, `pnpm11+-oxc/main.yml`  |
-| The older project templates' release setup (release-it 15, an npm token)                      | [templates/npm-token-release-it-15/](templates/npm-token-release-it-15/)                           |
-| Which settings are shared, which differ by kind of project, and why                           | [docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md)                         |
-| A new npm package's first publish, and when to run `pnpm release:first-publish`, step by step | [docs/npm-first-publish-and-trusted-publisher.md](docs/npm-first-publish-and-trusted-publisher.md) |
-| How the contract is recorded and shown                                                        | claude-code's `rules/package-contract-and-its-reference.md`, through `@thyi/contract`              |
+| What                                                                                          | Where                                                                                                                              |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| The work not done yet, and its order                                                          | `plan.md`, local only                                                                                                              |
+| What the last session left                                                                    | `handoff.md`, local only                                                                                                           |
+| What a project can do with the setup, generated from the recorded contract                    | [docs/contract-reference.md](docs/contract-reference.md)                                                                           |
+| The command line's blueprint: its slices and their scenarios                                  | [src/release/prd.json](src/release/prd.json)                                                                                       |
+| The command line's words: its commands, options, answers and faults                           | [src/release/contracts/command-line.ts](src/release/contracts/command-line.ts)                                                     |
+| The shared configuration                                                                      | [.release-it.json](.release-it.json), and the VS Code layer `targets/vscode-marketplace/`                                          |
+| The owner's release and CI workflows, the baseline of every library and command line          | [templates/npm-registry/](templates/npm-registry/): `pnpm11+/release.yml`, `pnpm11+/vulnerability-fix.yml`, `pnpm11+-oxc/main.yml` |
+| The older project templates' release setup (release-it 15, an npm token)                      | [templates/npm-token-release-it-15/](templates/npm-token-release-it-15/)                                                           |
+| Which settings are shared, which differ by kind of project, and why                           | [docs/settings-by-kind-of-project.md](docs/settings-by-kind-of-project.md)                                                         |
+| A new npm package's first publish, and when to run `pnpm release:first-publish`, step by step | [docs/npm-first-publish-and-trusted-publisher.md](docs/npm-first-publish-and-trusted-publisher.md)                                 |
+| How the contract is recorded and shown                                                        | claude-code's `rules/package-contract-and-its-reference.md`, through `@thyi/contract`                                              |
 
 ## How the command line is built
 
@@ -37,7 +37,7 @@ a first publish to npm by hand). What a project can do with it is its contract r
   `src/release/`: `contracts/` (the public contract), `domain/` (what both slices share: the
   ports, package.json's and the workspace's reading, the npm steps in `npm-publisher.ts`),
   `infrastructure/` (the disk, git, npm, the pnpm workspace), `slices/set-up-project/`,
-  `slices/publish-to-npm/` and `slices/stamp-skills/`; `src/cli.ts` is the
+  `slices/publish-to-npm/`, `slices/stamp-skills/` and `slices/fix-vulnerabilities/`; `src/cli.ts` is the
   command line, `src/index.ts` the contract only.
 - **The command line runs as npm publishes it**: `pnpm pack` and `pnpm publish` leave
   `packageManager` and `prepare` out of the package.json they write (pnpm 12.11.2), so the setup's
@@ -81,7 +81,7 @@ its files are the owner's baseline, changed only by the owner's word.
 ## Always true
 
 - **This repository runs the CI and release workflows its setup writes** (owner, 2026-12-22: "move
-  release-it-config itself onto the new workflow"): `.github/workflows/main.yml` and `release.yml`
+  release-it-config itself onto the new workflow"): `.github/workflows/main.yml`, `release.yml` and `vulnerability-fix.yml`
   are never edited by hand. After a change of a template or of the setup,
   `pnpm test:integration src/architecture/own-workflows.integration.test.ts --update` writes them
   again; without it, those tests fail. The setup itself never runs here: it would replace the
@@ -214,6 +214,16 @@ its files are the owner's baseline, changed only by the owner's word.
   compares `.release-it.json`'s types with that list.
 - **Dependency updates are Renovate's, never a session's** (owner, 2026-12-10: "dont bother
   with that it's the job of renovate!"), a security alert GitHub reports on a push included.
+- **A vulnerability Renovate cannot fix is the daily workflow's** (owner, 2026-12-17: "i want to work
+  for transitive dependencies too", "this must remove the overrides!"; 2026-12-22): Renovate fixes one
+  whose fix a parent's range holds, or a newer parent; `release-it-config vulnerability fix` overrides
+  the others. `main` only moves to a commit the CI passed, and `GITHUB_TOKEN` is enough for it, with no
+  GitHub App: it starts the CI through `workflow_dispatch`, which my CI template takes for that.
+  A direct dependency is left to Renovate, and what the project ships is never overridden, since an
+  override does not reach who installs it and would only close GitHub's alert. The overrides it wrote
+  are listed in `.github/vulnerability-overrides.json`; any other is the owner's, never touched.
+- **A project's own check is its `check:own` script** (owner, 2026-12-22), which the CI template runs;
+  never a step added to a workflow the setup writes.
 - **CI installs with `pnpm ci`, never `pnpm install --frozen-lockfile`** (owner, 2026-12-10:
   "use pnpm ci instead off pnpm install --frozen..."): the setup rewrites the project's workflows
   so.

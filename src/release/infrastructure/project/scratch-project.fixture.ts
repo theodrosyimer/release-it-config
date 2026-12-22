@@ -94,6 +94,13 @@ const REPOSITORY_ROOT = resolve(import.meta.dirname, '../../../..')
 export const createReleaseWorkflowTemplateFixture = (): string =>
   readFileSync(join(REPOSITORY_ROOT, 'templates/npm-registry/pnpm11+/release.yml'), 'utf8')
 
+/** My daily vulnerability fix's template, as the package ships it. */
+export const createVulnerabilityFixTemplateFixture = (): string =>
+  readFileSync(
+    join(REPOSITORY_ROOT, 'templates/npm-registry/pnpm11+/vulnerability-fix.yml'),
+    'utf8',
+  )
+
 /** My CI template, as the package ships it. */
 export const createCiWorkflowTemplateFixture = (): string =>
   readFileSync(join(REPOSITORY_ROOT, 'templates/npm-registry/pnpm11+-oxc/main.yml'), 'utf8')

@@ -18,6 +18,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { z } from 'zod'
 
+import { VULNERABILITY_FIX_WORKFLOW_PATH } from '#/release/contracts/project-layout'
 import { OxfmtFormatter } from '#/release/infrastructure/formatter/oxfmt-formatter'
 import { GitCliRepository } from '#/release/infrastructure/git/git-cli-repository'
 import { NpmRegistryFake } from '#/release/infrastructure/npm/npm-registry.fake'
@@ -30,6 +31,7 @@ import {
   createPackageJsonFixture,
   createReleaseWorkflowTemplateFixture,
   createScratchProjectFixture,
+  createVulnerabilityFixTemplateFixture,
 } from '#/release/infrastructure/project/scratch-project.fixture'
 import { CI_WORKFLOW_MARKER } from '#/release/slices/set-up-project/ci-workflow'
 import {
@@ -123,6 +125,7 @@ const setUp = (
   ).execute({
     template: createReleaseWorkflowTemplateFixture(),
     ciTemplate: createCiWorkflowTemplateFixture(),
+    vulnerabilityFixTemplate: createVulnerabilityFixTemplateFixture(),
     testConfig: TEST_CONFIG,
     versions: VERSIONS,
     ...input,
@@ -476,7 +479,7 @@ describe(SLICE, () => {
         budgetNeeds: jobs['budget']?.needs,
       }).toStrictEqual({
         runs: ['pnpm ci', 'pnpm test:mutation'],
-        if: "github.ref == 'refs/heads/main' || github.base_ref == 'main'",
+        if: "github.ref == 'refs/heads/main' || github.base_ref == 'main' || github.event_name == 'workflow_dispatch'",
         budgetNeeds: [
           'static',
           'unit-tests',
@@ -505,6 +508,10 @@ describe(SLICE, () => {
     it('checks the contract reference in the static checks', () => {
       const scratch = createTestedPackage(TESTED_SCRIPTS, {
         'contract.json': '{ "packages": ["."], "pending": [] }\n',
+        'package.json': createPackageJsonFixture({
+          scripts: TESTED_SCRIPTS,
+          devDependencies: { '@thyi/contract': '2.1.0' },
+        }),
       })
 
       setUp(scratch)
@@ -521,6 +528,18 @@ describe(SLICE, () => {
   })
 
   describe('Scenario: A package that records no contract', () => {
+    it('holds no contract step for a contract.json with no @thyi/contract to check it', () => {
+      const scratch = createTestedPackage(TESTED_SCRIPTS, {
+        'contract.json': '{ "packages": ["."], "pending": [] }\n',
+      })
+
+      setUp(scratch)
+
+      expect(getRuns(readCiWorkflow(scratch).jobs['static'])).not.toContain(
+        'pnpm exec contract reference check',
+      )
+    })
+
     it('holds no contract step', () => {
       const scratch = createTestedPackage()
 
@@ -531,6 +550,76 @@ describe(SLICE, () => {
           .flatMap(getRuns)
           .filter((run) => run.includes('contract')),
       ).toStrictEqual([])
+    })
+  })
+
+  describe('Scenario: A project with checks of its own', () => {
+    it('runs them last in the static checks', () => {
+      const scratch = createTestedPackage({
+        ...TESTED_SCRIPTS,
+        'check:own': 'eslint --print-config',
+      })
+
+      setUp(scratch)
+
+      expect(getRuns(readCiWorkflow(scratch).jobs['static']).at(-1)).toBe('pnpm check:own')
+    })
+
+    it('takes a run started by hand, with its integration and mutation tests', () => {
+      const scratch = createTestedPackage({ ...TESTED_SCRIPTS, 'test:mutation': 'stryker run' })
+
+      setUp(scratch)
+
+      const { on, jobs } = z
+        .looseObject({
+          on: z.record(z.string(), z.unknown()),
+          jobs: z.record(z.string(), ciJobSchema),
+        })
+        .parse(parse(scratch.project.readText('.github/workflows/main.yml') ?? ''))
+      const condition =
+        "github.ref == 'refs/heads/main' || github.base_ref == 'main' || github.event_name == 'workflow_dispatch'"
+      expect({
+        events: Object.keys(on),
+        integration: jobs['integration-tests']?.['if'],
+        mutation: jobs['mutation-tests']?.['if'],
+      }).toStrictEqual({
+        events: ['push', 'pull_request', 'workflow_dispatch'],
+        integration: condition,
+        mutation: condition,
+      })
+    })
+
+    it('writes the daily vulnerability fix beside its CI', () => {
+      const scratch = createTestedPackage()
+
+      const answer = setUp(scratch)
+
+      const workflow = z
+        .looseObject({ jobs: z.record(z.string(), z.looseObject({ steps: z.array(stepSchema) })) })
+        .safeParse(parse(scratch.project.readText('.github/workflows/vulnerability-fix.yml') ?? ''))
+      expect({
+        written:
+          answer._tag === 'SetUp' && answer.written.includes(VULNERABILITY_FIX_WORKFLOW_PATH),
+        last: workflow.data?.jobs['vulnerability-fix']?.steps.at(-1)?.run,
+      }).toStrictEqual({
+        written: true,
+        last: 'pnpm exec release-it-config vulnerability fix --text',
+      })
+    })
+
+    it('writes nothing the second time, and pins what the project pins', () => {
+      const scratch = createTestedPackage()
+      setUp(scratch)
+      const path = '.github/workflows/vulnerability-fix.yml'
+      const pinned = (scratch.project.readText(path) ?? '').replace(
+        /actions\/checkout@.*/,
+        `actions/checkout@${'a'.repeat(40)} # v7.0.1`,
+      )
+      scratch.project.writeText(path, pinned)
+
+      setUp(scratch)
+
+      expect(scratch.project.readText(path)).toBe(pinned)
     })
   })
 
@@ -1382,7 +1471,7 @@ describe(SLICE, () => {
   })
 
   describe("Scenario: The CI template's scripts", () => {
-    it("are test-config's or oxc-config's, but build and pnpm ci", () => {
+    it("are test-config's or oxc-config's, but build, check:own and pnpm ci", () => {
       const runs = Object.values(
         z
           .looseObject({ jobs: z.record(z.string(), ciJobSchema) })
@@ -1397,7 +1486,7 @@ describe(SLICE, () => {
       expect({
         unknown: scripts.filter((script) => !known.has(script)),
         found: scripts.length,
-      }).toStrictEqual({ unknown: ['ci', 'ci', 'ci', 'build', 'ci', 'ci'], found: 15 })
+      }).toStrictEqual({ unknown: ['ci', 'check:own', 'ci', 'ci', 'build', 'ci', 'ci'], found: 16 })
     })
   })
 

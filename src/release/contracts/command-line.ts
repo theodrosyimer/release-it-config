@@ -35,6 +35,10 @@ export const COMMAND_LINE = {
         description:
           'Gives every skill the package ships (`skills/<name>/SKILL.md`) this version, as its `metadata.version`, and changes nothing else in it. The shared configuration runs it at each release, after release-it moves package.json to the new version, so the release commit holds both. Does nothing in a package with no skill, and refuses a `SKILL.md` with no front matter, which stops the release. Answers `{ version, written }`, the skills it changed.',
       },
+      'vulnerability fix': {
+        description:
+          'Fixes the vulnerable dependencies of my dependencies that Renovate cannot update, with pnpm overrides. The workflow `vulnerability-fix.yml` runs it each day; run anywhere else, it still pushes to the repository. It runs the CI on the overrides, on a branch, and moves `main` to the ones it passed. Answers `{ outcome, message, fixed, removed, failed }` (`vulnerabilityOutcomes`): the packages it fixed, the entries it removed, and the packages whose fix the CI failed. When the CI passes none, the exit status is 1.',
+      },
       publish: {
         description:
           "Publishes to npm the latest release npm does not hold: a package's first, which the release workflow cannot do, or one npm refused to the workflow. It runs as `pnpm release:first-publish`, from a terminal, at the project's root, and writes no file. Without a terminal it asks nothing of npm. Answers `{ npm }`, what was done there (`npmOutcomes`); a step that failed holds its problem and its fix, and the exit status is 1.",
@@ -112,6 +116,10 @@ export const COMMAND_LINE = {
         problem: 'A `SKILL.md` has no front matter to hold its version. It stops the release.',
         fix: 'write its front matter between two --- lines at the top of the file',
       },
+      'audit-unreadable': {
+        problem: "pnpm could not read the vulnerabilities: npm's registry did not answer.",
+        fix: 'read what `pnpm audit --json` answers, then run the workflow again',
+      },
     },
   }),
   run: 'pnpm dlx @thyi/release-it-config setup',
@@ -134,7 +142,9 @@ export const COMMAND_LINE = {
         '.github/workflows/release.yml':
           "My release workflow. It runs only after CI passes on a push to this repository's own `main`, never for a pull request or a fork, and releases only the commit CI tested, without checking it again. It publishes the files CI built; when the CI workflow is not mine, it builds them itself.",
         '.github/workflows/main.yml':
-          "My CI workflow, for a project that has none, a single package or a monorepo. It runs the scripts the project's own `@thyi/test-config` lists, read from its installed copy, and `@thyi/oxc-config`'s checks. The component tests, the mutation tests and the build are there only when the project has the script, and `contract reference check` only when it has a `contract.json`. Each job stops at test-config's CI budget.",
+          "My CI workflow, for a project that has none, a single package or a monorepo. It runs the scripts the project's own `@thyi/test-config` lists, read from its installed copy, and `@thyi/oxc-config`'s checks. The component tests, the mutation tests and the build are there only when the project has the script, and `contract reference check` only when it has a `contract.json` and installs `@thyi/contract`. A check only one project has goes in its `check:own` script, which the static checks run too. Each job stops at test-config's CI budget.",
+        '.github/workflows/vulnerability-fix.yml':
+          'Runs `vulnerability fix` each day. Written only beside my CI workflow, which it starts on its branch.',
         'package.json, scripts':
           '`release` and `release:dry`; for npm, `release:first-publish` too (`packageScripts`).',
         'package.json, devDependencies':
@@ -159,6 +169,20 @@ export const COMMAND_LINE = {
       formatting:
         "Every file is printed by the project's own oxfmt when it is installed (`node_modules/.bin/oxfmt`), so its format check passes, whatever its configuration.",
     },
+    'vulnerability fix': {
+      leavesOut: {
+        direct: 'A vulnerable package that a package.json names itself: Renovate updates it.',
+        shipped:
+          "A vulnerable package that my package brings to who installs it: an override stays in my repository, so it would only close GitHub's alert.",
+        noFix: 'A vulnerability with no fixed version yet.',
+        own: 'An override I wrote: it is never changed nor removed.',
+      },
+      removes:
+        'An override it wrote, once the versions the parents ask for are no longer vulnerable. `.github/vulnerability-overrides.json` lists the ones it wrote.',
+      oneByOne:
+        'When the CI fails with every fix together, each package is tried on top of the ones that passed.',
+      commit: 'One `chore` commit, which cuts no release.',
+    },
     publish: {
       steps: {
         '1 sign in': '`pnpm login`, when `pnpm whoami` fails.',
@@ -174,6 +198,12 @@ export const COMMAND_LINE = {
       monorepo:
         'Publishes every public workspace package in one `pnpm -r publish`, then registers the trusted publisher of each one.',
     },
+  },
+  vulnerabilityOutcomes: {
+    NothingToFix: 'nothing to fix, and no override to remove',
+    Landed: 'main holds the overrides the CI passed',
+    NonePassed: 'the CI passed no fix: main is as it was',
+    MainMoved: 'main moved while the CI ran: nothing was pushed, and the next run starts over',
   },
   byHand: {
     install: "Run `pnpm install`: package.json gained release-it's development dependencies.",

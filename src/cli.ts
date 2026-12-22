@@ -17,10 +17,13 @@ import { RELEASE_TARGET_NAMES } from '#/release/contracts/release-targets'
 import type { ReleaseVersions } from '#/release/domain/package-json'
 import { OxfmtFormatter } from '#/release/infrastructure/formatter/oxfmt-formatter'
 import { GitCliRepository } from '#/release/infrastructure/git/git-cli-repository'
+import { GitHubCiRunner } from '#/release/infrastructure/github/github-ci-runner'
 import { PnpmNpmRegistry } from '#/release/infrastructure/npm/pnpm-npm-registry'
+import { PnpmDependencyAudit } from '#/release/infrastructure/pnpm/pnpm-dependency-audit'
 import { PnpmWorkspace } from '#/release/infrastructure/pnpm/pnpm-workspace'
 import { NodeProject } from '#/release/infrastructure/project/node-project'
 import { readTestConfigContract } from '#/release/infrastructure/test-config/read-test-config-contract'
+import { FixVulnerabilitiesHandler } from '#/release/slices/fix-vulnerabilities/fix-vulnerabilities.handler'
 import { PublishToNpmHandler } from '#/release/slices/publish-to-npm/publish-to-npm.handler'
 import {
   type SetUpNpmOutcome,
@@ -64,6 +67,9 @@ const readOwnVersions = (): ReleaseVersions => {
 }
 
 const readOwnTemplate = (): string => readOwnFile('templates/npm-registry/pnpm11+/release.yml')
+
+const readOwnVulnerabilityFixTemplate = (): string =>
+  readOwnFile('templates/npm-registry/pnpm11+/vulnerability-fix.yml')
 
 const readOwnCiTemplate = (): string => readOwnFile('templates/npm-registry/pnpm11+-oxc/main.yml')
 
@@ -168,6 +174,29 @@ await answerCommandLine(COMMAND_LINE, process.argv.slice(2), {
           : [`stamped nothing: every skill is at ${version}`],
     }
   },
+  'vulnerability fix': () => {
+    const answer = new FixVulnerabilitiesHandler(
+      project,
+      new PnpmDependencyAudit(root),
+      new GitHubCiRunner(root),
+      new OxfmtFormatter(root),
+    ).execute()
+
+    if (answer._tag === 'Refused') return refuse(answer.error)
+    const { _tag: outcome, ...packages } = answer
+    const message = COMMAND_LINE.vulnerabilityOutcomes[outcome]
+
+    return {
+      _tag: outcome === 'NonePassed' ? 'Stopped' : 'Done',
+      value: { outcome, message, ...packages },
+      text: [
+        message,
+        ...Object.entries(packages).flatMap(([what, names]) =>
+          names.map((name) => `${what}: ${name}`),
+        ),
+      ],
+    }
+  },
   setup: async ({ options }) => {
     const { target, after } = setupOptionsSchema.parse(options)
     const answer = new SetUpProjectHandler(
@@ -181,6 +210,7 @@ await answerCommandLine(COMMAND_LINE, process.argv.slice(2), {
       after,
       template: readOwnTemplate(),
       ciTemplate: readOwnCiTemplate(),
+      vulnerabilityFixTemplate: readOwnVulnerabilityFixTemplate(),
       testConfig: await readTestConfigContract(root),
       versions: readOwnVersions(),
       interactive: isInTerminal(),

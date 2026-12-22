@@ -42,7 +42,7 @@ export const PROJECT_LAYOUT = {
   contractFile: {
     path: 'contract.json',
     description:
-      "`@thyi/contract`'s. When it exists, the CI workflow the setup writes also runs `contract reference check`.",
+      "`@thyi/contract`'s. When it exists and the project installs `@thyi/contract`, the CI workflow the setup writes also runs `contract reference check`.",
   },
   fitnessConfiguration: {
     path: 'fitness.config.json',
@@ -75,7 +75,22 @@ export const PROJECT_LAYOUT = {
   },
   workspace: {
     path: 'pnpm-workspace.yaml',
-    description: 'Its `packages` patterns make a project a monorepo, and name its packages.',
+    description:
+      'Its `packages` patterns make a project a monorepo, and name its packages. `vulnerability fix` writes its `overrides` there, and the fixes younger than the release age in `minimumReleaseAgeExclude`.',
+  },
+  lockFile: {
+    path: 'pnpm-lock.yaml',
+    description: "pnpm's lock file, which `vulnerability fix` resolves again with its overrides.",
+  },
+  vulnerabilityFixWorkflow: {
+    path: '.github/workflows/vulnerability-fix.yml',
+    description:
+      'Runs `vulnerability fix` each day. The setup writes it where it writes the CI workflow, which it starts.',
+  },
+  vulnerabilityOverrides: {
+    path: '.github/vulnerability-overrides.json',
+    description:
+      'The overrides `vulnerability fix` wrote: it removes those once nothing needs them, and never touches yours.',
   },
   skillsFolder: {
     path: 'skills',
@@ -103,3 +118,7 @@ export const PRETTIER_IGNORE_PATH = PROJECT_LAYOUT.prettierIgnore.path
 export const CHANGELOG_PATH = PROJECT_LAYOUT.changelog.path
 export const SKILLS_FOLDER_PATH = PROJECT_LAYOUT.skillsFolder.path
 export const NODE_VERSION_PATH = PROJECT_LAYOUT.nodeVersion.path
+export const WORKSPACE_PATH = PROJECT_LAYOUT.workspace.path
+export const LOCK_FILE_PATH = PROJECT_LAYOUT.lockFile.path
+export const VULNERABILITY_FIX_WORKFLOW_PATH = PROJECT_LAYOUT.vulnerabilityFixWorkflow.path
+export const VULNERABILITY_OVERRIDES_PATH = PROJECT_LAYOUT.vulnerabilityOverrides.path
