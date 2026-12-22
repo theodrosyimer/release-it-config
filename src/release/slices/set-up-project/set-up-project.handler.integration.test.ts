@@ -773,7 +773,7 @@ describe(SLICE, () => {
     })
   })
 
-  describe("Scenario: A single package that holds fitness's copy", () => {
+  describe('Scenario: A single package whose only workspace folder is the fitness functions', () => {
     it('writes the workflows of the same package without the copy', () => {
       const alone = createTestedPackage()
       const withCopy = createTestedPackage(TESTED_SCRIPTS, {
