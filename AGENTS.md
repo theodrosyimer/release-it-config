@@ -48,12 +48,15 @@ a first publish to npm by hand). What a project can do with it is its contract r
   the command line asks nothing of npm outside a terminal.
 - **The contract is recorded**: after a deliberate change of `src/release/contracts/`, run
   `pnpm contract:record`, then `contract generate` writes `docs/contract-reference.md`; the
-  stability test fails on a change nobody recorded. Until `@thyi/contract` is published, run it
-  from its source: `node --conditions=@repo/source ~/dev/projects/oss/contract/src/cli.ts generate`
-  (then `check`). `contract setup`'s workflow, which regenerates the page on a Renovate branch,
-  comes once `@thyi/contract` is a development dependency and its GitHub App's `APP_CLIENT_ID`
-  and `APP_PRIVATE_KEY` exist: without them it fails on every Renovate branch, and Renovate never
-  merges a branch with a failed check.
+  stability test fails on a change nobody recorded. The pre-commit hook runs `pnpm exec contract
+  generate --staged`, which writes and stages the page, then `contract check`, which `validate.yml`
+  runs too. `contract setup`'s workflow, which regenerates the page on a Renovate branch, comes
+  once its GitHub App's `APP_CLIENT_ID` and `APP_PRIVATE_KEY` exist: without them it fails on
+  every Renovate branch, and Renovate never merges a branch with a failed check.
+- **The command line is described once, with `@thyi/contract`**: `defineCommandLine` makes each
+  command's usage from its options, and `readCommandWords` reads a run's words from that same
+  definition, so no usage is written by hand. What a command does beyond that is
+  `COMMAND_LINE.inDetail`. `@thyi/contract` is a dependency, since the published command runs it.
 - **The published package.json names only files the package ships**: `publishConfig` holds
   `exports` and `imports` naming `dist/` alone, which pnpm writes in place of the ones naming
   `src/` under `@repo/source`; a test reads them from the packed package.
@@ -68,7 +71,7 @@ in the project, never here:
 `node --conditions=@repo/source ~/dev/projects/personal/release-it-config/src/cli.ts setup`
 (`publish` likewise). This repository publishes by hand with its own
 `pnpm release:first-publish`, which builds, then runs `node dist/cli.js publish`. The
-pre-commit hook runs the format check, the lint check and `pnpm check`, as `validate.yml` does. `templates/` is kept out of the format:
+pre-commit hook runs the contract check, the format check, the lint check and `pnpm check`, as `validate.yml` does. `templates/` is kept out of the format:
 its files are the owner's baseline, changed only by the owner's word.
 
 ## Always true

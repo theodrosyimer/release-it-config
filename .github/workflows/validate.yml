@@ -1,5 +1,6 @@
 # Checks the setup command on every push and pull request: the format, the
-# lint, the types and the tests, then the build the package publishes.
+# lint, the contract reference, the types and the tests, then the build the
+# package publishes.
 # Action refs are pinned to full commit SHAs (immutable), never tags
 # (mutable — a repointed tag is the tj-actions/changed-files attack).
 # Renovate (helpers:pinGitHubActionDigests via config:best-practices)
@@ -31,6 +32,8 @@ jobs:
         run: pnpm format:check
       - name: Lint (oxlint)
         run: pnpm lint:check
+      - name: Check the contract reference against its record
+        run: pnpm exec contract check
       - name: Type check and test the setup command
         run: pnpm check
       - name: Build the setup command

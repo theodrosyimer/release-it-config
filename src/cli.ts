@@ -2,16 +2,17 @@
 /**
  * The command line, run at the project's root: the folder it runs in is the project. Its command,
  * its options, its output and its exit codes are `COMMAND_LINE` (`release/contracts/command-line.ts`),
- * which the contract records: written once, there. The versions it writes are its own package's:
+ * which the contract records: written once, there. It reads its words with `@thyi/contract`'s
+ * `readCommandWords`, from that same definition. The versions it writes are its own package's:
  * its version, and the release-it and changelog plugin it releases itself with.
  */
 import { readFileSync } from 'node:fs'
-import { parseArgs } from 'node:util'
 
+import { readCommandWords } from '@thyi/contract'
 import { z } from 'zod'
 
 import { COMMAND_LINE } from '#/release/contracts/command-line'
-import { RELEASE_TARGET_NAMES, type ReleaseTarget } from '#/release/contracts/release-targets'
+import { RELEASE_TARGET_NAMES } from '#/release/contracts/release-targets'
 import type { ReleaseVersions } from '#/release/domain/package-json'
 import { OxfmtFormatter } from '#/release/infrastructure/formatter/oxfmt-formatter'
 import { GitCliRepository } from '#/release/infrastructure/git/git-cli-repository'
@@ -25,12 +26,8 @@ import {
   SetUpProjectHandler,
 } from '#/release/slices/set-up-project/set-up-project.handler'
 
-const USAGE = `usage: ${COMMAND_LINE.program} setup ${COMMAND_LINE.commands.setup.arguments} | publish`
-
 /** What the command prints, where, and the code it exits with. */
 type Outcome = { code: number; lines: Array<string>; stream: 'stdout' | 'stderr' }
-
-const USAGE_ERROR = { code: 2, lines: [USAGE], stream: 'stderr' } as const satisfies Outcome
 
 /** This package's own files: `src/cli.ts` and `dist/cli.js` both sit one folder below its root. */
 const readOwnFile = (path: string): string =>
@@ -71,42 +68,11 @@ const readOwnTemplate = (): string => readOwnFile('templates/npm-registry/pnpm11
 
 const readOwnCiTemplate = (): string => readOwnFile('templates/npm-registry/pnpm11+-oxc/main.yml')
 
-const targetSchema = z.enum(RELEASE_TARGET_NAMES)
-
-/** The words given, or none when they are no command's. */
-type Words =
-  | { command: 'setup'; target: ReleaseTarget | undefined; after: string | undefined }
-  | { command: 'publish' }
-
-const parseWords = (): Words | undefined => {
-  const parsed = (() => {
-    try {
-      return parseArgs({
-        allowPositionals: true,
-        options: { target: { type: 'string' }, after: { type: 'string' } },
-      })
-    } catch {
-      return undefined
-    }
-  })()
-
-  if (parsed === undefined) return undefined
-  const [command, ...extra] = parsed.positionals
-
-  if (extra.length > 0) return undefined
-
-  if (command === 'publish')
-    return Object.keys(parsed.values).length === 0 ? { command: 'publish' } : undefined
-
-  if (command !== 'setup') return undefined
-  const target = targetSchema.optional().safeParse(parsed.values.target)
-
-  if (!target.success) return undefined
-
-  if (parsed.values.after?.length === 0) return undefined
-
-  return { command: 'setup', target: target.data, after: parsed.values.after }
-}
+/** The setup's options as `readCommandWords` gives them, which has refused every other value. */
+const setupOptionsSchema = z.object({
+  target: z.enum(RELEASE_TARGET_NAMES).optional(),
+  after: z.string().optional(),
+})
 
 /** What was done on npm, one line, from the command line's words. */
 const describeNpm = (npm: SetUpNpmOutcome): string => {
@@ -160,13 +126,18 @@ const runPublish = (root: string): Outcome => {
 }
 
 const run = async (): Promise<Outcome> => {
-  const words = parseWords()
+  const given = readCommandWords(COMMAND_LINE, process.argv.slice(2))
 
-  if (words === undefined) return USAGE_ERROR
-
+  if (given._tag === 'UsageProblem')
+    return {
+      code: 2,
+      lines: [given.problem, `usage: ${given.usage.join(' | ')}`],
+      stream: 'stderr',
+    }
   const root = process.cwd()
 
-  if (words.command === 'publish') return runPublish(root)
+  if (given.command === 'publish') return runPublish(root)
+  const { target, after } = setupOptionsSchema.parse(given.options)
   const answer = new SetUpProjectHandler(
     new NodeProject(root),
     new GitCliRepository(root),
@@ -174,8 +145,8 @@ const run = async (): Promise<Outcome> => {
     new PnpmWorkspace(root),
     new OxfmtFormatter(root),
   ).execute({
-    target: words.target,
-    after: words.after,
+    target,
+    after,
     template: readOwnTemplate(),
     ciTemplate: readOwnCiTemplate(),
     testConfig: await readTestConfigContract(root),

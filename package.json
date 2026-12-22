@@ -61,6 +61,7 @@
     "lint:check": "oxlint --type-aware --type-check --max-warnings=0"
   },
   "dependencies": {
+    "@thyi/contract": "1.0.1",
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },

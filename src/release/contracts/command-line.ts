@@ -1,19 +1,44 @@
 /**
- * The command line's words: its command, its options, its output, its exit codes, and what you
- * do by hand after `release-it-config setup`. The CLI (`src/cli.ts`) reads them from here,
- * and the contract records them, so the contract reference and the program cannot say different
- * things.
+ * The command line's words: its options, its commands and their usage, made by `defineCommandLine`
+ * from the options each command takes, what each command does in detail, its output, its exit
+ * codes, and what you do by hand after `release-it-config setup`. The CLI (`src/cli.ts`) reads
+ * them from here, and the contract records them, so the contract reference and the program cannot
+ * say different things.
  */
+import { defineCommandLine } from '@thyi/contract'
+
 import { RELEASE_TARGET_NAMES } from '#/release/contracts/release-targets'
 
 export const COMMAND_LINE = {
-  program: 'release-it-config',
+  ...defineCommandLine({
+    program: 'release-it-config',
+    options: {
+      target: {
+        values: RELEASE_TARGET_NAMES,
+        description:
+          'Where a release goes, one of `RELEASE_TARGET_NAMES` (`releaseTargets`). Publishing to a registry is always named here, never guessed.',
+      },
+      after: {
+        value: 'workflow',
+        description:
+          'The CI workflow the release waits for, by its name, when the project has several.',
+      },
+    },
+    commands: {
+      setup: {
+        options: ['target', 'after'],
+        description:
+          'Sets a project up for its releases, once, from its root. It is safe to run again: it only writes what changed. When the project cannot release with it, it writes nothing and says why (`refusals`).',
+      },
+      publish: {
+        description:
+          "Does a package's first publish to npm, which the release workflow cannot do. It runs as `pnpm release:first-publish`, from a terminal, at the project's root, and writes no file. Without a terminal it asks nothing of npm.",
+      },
+    },
+  }),
   run: 'pnpm dlx @thyi/release-it-config setup',
-  commands: {
+  inDetail: {
     setup: {
-      arguments: `[--target <${RELEASE_TARGET_NAMES.join('|')}>] [--after <workflow>]`,
-      description:
-        'Sets a project up for its releases, once, from its root. It is safe to run again: it only writes what changed. When the project cannot release with it, it writes nothing and says why (`refusals`).',
       publishing: {
         optIn:
           'With no `--target`, a project makes a GitHub release and nothing else; an extension (`engines.vscode` in package.json) also goes to the VS Code Marketplace.',
@@ -57,9 +82,6 @@ export const COMMAND_LINE = {
         "Every file is printed by the project's own oxfmt when it is installed (`node_modules/.bin/oxfmt`), so its format check passes, whatever its configuration.",
     },
     publish: {
-      arguments: '',
-      description:
-        "Does a package's first publish to npm, which the release workflow cannot do. It runs as `pnpm release:first-publish`, from a terminal, at the project's root, and writes no file. Without a terminal it asks nothing of npm.",
       steps: {
         '1 sign in': '`pnpm login`, when `pnpm whoami` fails.',
         '2 publish':
@@ -74,11 +96,6 @@ export const COMMAND_LINE = {
       monorepo:
         'Publishes every public workspace package in one `pnpm -r publish`, then registers the trusted publisher of each one.',
     },
-  },
-  options: {
-    target:
-      'Where a release goes, one of `RELEASE_TARGET_NAMES` (`releaseTargets`). Publishing to a registry is always named here, never guessed.',
-    after: 'The CI workflow the release waits for, by its name, when the project has several.',
   },
   output:
     'What it wrote, one line each, then what is left to do by hand, on standard output. A refusal goes to standard error.',
@@ -129,7 +146,7 @@ export const COMMAND_LINE = {
     },
     'release:first-publish': {
       command: 'release-it-config publish',
-      description: 'For npm: the first publish, by hand (`commands.publish`).',
+      description: 'For npm: the first publish, by hand (`inDetail.publish`).',
     },
   },
   monorepoPublishes:

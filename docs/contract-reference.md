@@ -7,11 +7,24 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
 ## Command line
 
 - **program**: release-it-config
-- **run**: pnpm dlx @thyi/release-it-config setup
+- **options**:
+  - **target**:
+    - **values**: `npm`, `vscode-marketplace`, `github-packages`, `github-release`, `verdaccio`
+    - **description**: Where a release goes, one of `RELEASE_TARGET_NAMES` (`releaseTargets`). Publishing to a registry is always named here, never guessed.
+  - **after**:
+    - **value**: workflow
+    - **description**: The CI workflow the release waits for, by its name, when the project has several.
 - **commands**:
   - **setup**:
-    - **arguments**: [--target &lt;npm|vscode-marketplace|github-packages|github-release|verdaccio&gt;] [--after &lt;workflow&gt;]
+    - **options**: `target`, `after`
     - **description**: Sets a project up for its releases, once, from its root. It is safe to run again: it only writes what changed. When the project cannot release with it, it writes nothing and says why (`refusals`).
+    - **usage**: release-it-config setup [--target &lt;npm|vscode-marketplace|github-packages|github-release|verdaccio&gt;] [--after &lt;workflow&gt;]
+  - **publish**:
+    - **description**: Does a package's first publish to npm, which the release workflow cannot do. It runs as `pnpm release:first-publish`, from a terminal, at the project's root, and writes no file. Without a terminal it asks nothing of npm.
+    - **usage**: release-it-config publish
+- **run**: pnpm dlx @thyi/release-it-config setup
+- **inDetail**:
+  - **setup**:
     - **publishing**:
       - **optIn**: With no `--target`, a project makes a GitHub release and nothing else; an extension (`engines.vscode` in package.json) also goes to the VS Code Marketplace.
       - **everyRun**: A project that publishes today must name its `--target` on every run: its own target to keep publishing, `github-release` to stop.
@@ -35,8 +48,6 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
       - **testScripts**: Test scripts are set up by `test-config project setup`. This setup never runs it, but says when it is needed.
     - **formatting**: Every file is printed by the project's own oxfmt when it is installed (`node_modules/.bin/oxfmt`), so its format check passes, whatever its configuration.
   - **publish**:
-    - **arguments**: (none)
-    - **description**: Does a package's first publish to npm, which the release workflow cannot do. It runs as `pnpm release:first-publish`, from a terminal, at the project's root, and writes no file. Without a terminal it asks nothing of npm.
     - **steps**:
       - **1 sign in**: `pnpm login`, when `pnpm whoami` fails.
       - **2 publish**: The latest release, when npm does not hold it, after `pnpm build` when there is a build script. The project must be on that release's commit, with nothing uncommitted.
@@ -44,9 +55,6 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
       - **4 clean up**: Removes `0.0.0-stage`, the placeholder npm makes, once npm lists a release beside it (`npmOutcomes.NotListedYet`).
     - **approval**: npm asks for your two-factor approval at each step. For a package npm already holds, only step 3 is left.
     - **monorepo**: Publishes every public workspace package in one `pnpm -r publish`, then registers the trusted publisher of each one.
-- **options**:
-  - **target**: Where a release goes, one of `RELEASE_TARGET_NAMES` (`releaseTargets`). Publishing to a registry is always named here, never guessed.
-  - **after**: The CI workflow the release waits for, by its name, when the project has several.
 - **output**: What it wrote, one line each, then what is left to do by hand, on standard output. A refusal goes to standard error.
 - **exitCodes**:
   - **0**: Done, or nothing to do.
@@ -83,7 +91,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
     - **description**: Shows what the next release would be, and changes nothing. It is a script of its own because pnpm drops a `--dry-run` typed after `pnpm release`.
   - **release:first-publish**:
     - **command**: release-it-config publish
-    - **description**: For npm: the first publish, by hand (`commands.publish`).
+    - **description**: For npm: the first publish, by hand (`inDetail.publish`).
 - **monorepoPublishes**: a monorepo: every release publishes these workspace packages, at the root's one version
 - **nodeVersionWritten**: wrote .nvmrc with the setup's own Node, the latest Renovate keeps it at: the release workflow sets Node up from it
 - **packageManagerMoved**: moved packageManager to the setup's own pnpm, the latest Renovate keeps it at: the release workflow installs with `pnpm ci`, which pnpm 10 does not run

@@ -162,13 +162,15 @@ describe('the command line', () => {
     expect(stderr).toContain(`--target <${RELEASE_TARGET_NAMES.join('|')}>`)
   })
 
-  it('exits with 2 on no command, an unknown one, an unknown option or target, or an argument the command does not take, printing the usage', () => {
-    const usage = {
+  it('exits with 2 on no command, an unknown one, an unknown option or target, or an argument the command does not take, printing what is wrong and the usage it needs', () => {
+    const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
+    const setup = `release-it-config setup [--target <${RELEASE_TARGET_NAMES.join('|')}>] [--after <workflow>]`
+    const publish = 'release-it-config publish'
+    const refuse = (problem: string, usage: string) => ({
       status: 2,
       stdout: '',
-      stderr: `usage: release-it-config setup ${COMMAND_LINE.commands.setup.arguments} | publish\n`,
-    }
-    const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
+      stderr: `${problem}\nusage: ${usage}\n`,
+    })
 
     expect([
       run(scratch, []),
@@ -179,7 +181,19 @@ describe('the command line', () => {
       run(scratch, ['setup', '--target']),
       run(scratch, ['publish', '--target', 'npm']),
       run(scratch, ['publish', 'extra']),
-    ]).toEqual([usage, usage, usage, usage, usage, usage, usage, usage])
+    ]).toEqual([
+      refuse('no command was given', `${setup} | ${publish}`),
+      refuse('deploy is no command', `${setup} | ${publish}`),
+      refuse('setup does not take --force', setup),
+      refuse('setup does not take extra', setup),
+      refuse(
+        `pypi is no value of --target, which takes ${RELEASE_TARGET_NAMES.slice(0, -1).join(', ')} or ${RELEASE_TARGET_NAMES.at(-1)}`,
+        setup,
+      ),
+      refuse('--target has no value', setup),
+      refuse('publish does not take --target', publish),
+      refuse('publish does not take extra', publish),
+    ])
   })
 
   it('publish asks nothing of npm outside a terminal, and refuses where there is no package.json', () => {
