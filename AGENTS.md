@@ -77,6 +77,12 @@ its files are the owner's baseline, changed only by the owner's word.
 
 ## Always true
 
+- **This repository releases with the workflow its setup writes** (owner, 2026-12-22: "move
+  release-it-config itself onto the new workflow"): `.github/workflows/release.yml` is never edited
+  by hand. After a change of the template or of the setup,
+  `pnpm exec vitest run src/architecture/own-release-workflow.integration.test.ts --update` writes
+  it again; without it, that test fails. The setup itself never runs here: it would replace the
+  shared `.release-it.json` with one extending it.
 - **This repository is the source of truth of every project's release setup** (owner,
   2026-12-10): its setup script writes the release configuration and the release workflow into
   each project, and the templates repository holds none of them (moved here in templates'

@@ -1,11 +1,16 @@
 name: Release and Publish
 
 on:
+  # The job runs only for a successful CI run of a push to this repository's main (its `if`), and
+  # releases only the commit that run tested
   workflow_run:
+    # zizmor: ignore[dangerous-triggers]
     workflows: ['validate']
     types: [completed]
     branches:
       - main
+
+permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -14,7 +19,10 @@ concurrency:
 jobs:
   release-and-publish:
     runs-on: ubuntu-latest
-    if: github.event.workflow_run.conclusion == 'success'
+    # A pull request's run never counts, even from a fork whose branch is named main
+    if:
+      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_repository.full_name == github.repository
 
     # ✅ Only required permissions for trusted publishing
     permissions:
@@ -28,26 +36,44 @@ jobs:
           fetch-depth: 0
           # ❌ actions/checkout@v6 changes the behaviour of how the token is stored. Now i need tp set it to true to use the GITHUB_TOKEN for git operations, which is security risk... Need to check this reguarly to see if it is still needed in the future.
           persist-credentials: true
-      - name: Set Git User
+
+      # Only the commit the CI run tested is released, from the files that run compiled: when main
+      # has moved past it, the CI run of the newer commit starts the release instead, so no check
+      # runs twice here
+      - name: Release only the commit CI tested
+        id: tested
+        env:
+          TESTED_COMMIT: ${{ github.event.workflow_run.head_sha }}
         run: |
-          git config user.name "${{ github.actor }}"
-          git config user.email "${{ github.actor }}@users.noreply.github.com"
+          if [ "$(git rev-parse HEAD)" = "$TESTED_COMMIT" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "main has moved past ${TESTED_COMMIT}: the CI run of the newer commit releases it"
+          fi
+
+      - name: Set Git User
+        if: steps.tested.outputs.current == 'true'
+        env:
+          ACTOR: ${{ github.actor }}
+        run: |
+          git config user.name "$ACTOR"
+          git config user.email "${ACTOR}@users.noreply.github.com"
 
       - name: Install pnpm
+        if: steps.tested.outputs.current == 'true'
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Install Node.js
+        if: steps.tested.outputs.current == 'true'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          # ✅ Use Node.js 22.18.0 or greater for guaranteed NPM 11.5.1+ compatibility
-          # node-version: '22.18.0' # Latest LTS
-          node-version-file: .nvmrc # Use the .nvmrc file to set the Node.js version greater than or equal to 22.18.0
+          # ✅ The Node of .nvmrc brings its own npm: Node 26.15.1 brings npm 11.21.3, past the
+          # 11.5.1 trusted publishing needs
+          node-version-file: .nvmrc
           registry-url: 'https://registry.npmjs.org'
 
-      - name: Upgrade to Latest NPM CLI
-        run: npm install -g npm@latest
-
       - name: Verify NPM CLI for Trusted Publishing
+        if: steps.tested.outputs.current == 'true'
         run: |
           npm_version=$(npm --version)
           echo "NPM CLI version: $npm_version"
@@ -56,29 +82,22 @@ jobs:
           [ "$(printf '%s\n' '11.5.1' "$npm_version" | sort -V | head -n1)" = "11.5.1" ] && {
             echo "✅ NPM CLI $npm_version supports trusted publishing"
           } || {
-            echo "❌ Installation of latest NPM failed or version insufficient for trusted publishing"
+            echo "❌ The npm of .nvmrc's Node is too old for trusted publishing"
             echo "❌ Current version: $npm_version (required: 11.5.1+)"
-            echo "❌ Try manually upgrading: npm install -g npm@latest"
+            echo "❌ Raise .nvmrc to a Node that brings npm 11.5.1 or later"
             exit 1
           }
 
       - name: Install dependencies
+        if: steps.tested.outputs.current == 'true'
         run: pnpm ci
 
-      # ✅ Oxc re-verification at the RELEASE commit. The CI run that
-      # triggered this workflow validated `workflow_run.head_sha`, but this
-      # checkout is main's CURRENT HEAD — commits may have landed in between.
-      # Re-running the (fast) oxc gates closes that race before publishing.
-      # Standalone-package ordering: lint before build — type-aware linting
-      # resolves types from source + node_modules, not from this package's
-      # own dist/.
-      - name: Check formatting (oxfmt)
-        run: pnpm oxfmt --check
-
       - name: Build Package
+        if: steps.tested.outputs.current == 'true'
         run: pnpm build
 
       - name: Verify dependency integrity
+        if: steps.tested.outputs.current == 'true'
         run: pnpm audit signatures
 
       # release-it cuts no release when no commit since the last tag is a feat, fix, perf, revert
@@ -86,6 +105,7 @@ jobs:
       # commit, HEAD stays where it was, and there is nothing to publish.
       - name: Release and Publish
         id: release
+        if: steps.tested.outputs.current == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -95,6 +115,8 @@ jobs:
 
       - name: Publish
         if: steps.release.outputs.cut == 'true'
+        # When npm refuses the workflow's sign-in, pnpm 12.27 and later print why ("Skipped OIDC: …")
+        # at the debug level alone, then end on a 404. That level prints no token
         run: pnpm publish --access public --loglevel=debug
 
       - name: Verify Provenance
