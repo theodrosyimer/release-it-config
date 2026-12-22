@@ -1,6 +1,7 @@
 /** test-config's contract, read from the copy a project installs, in a scratch project on the disk. */
 import { mkdirSync, symlinkSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 import { BUDGETS, CALLED_SCRIPTS, SETUP_COMMAND, TEST_SCRIPTS } from '@thyi/test-config'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -48,6 +49,22 @@ describe('release-it-config/release/set-up-project', () => {
         ci: BUDGETS.ci.seconds,
         setUp: SETUP_COMMAND,
       })
+    })
+  })
+
+  describe('Scenario: test-config sets up its own CI', () => {
+    it("reads the package's own built contract, which no node_modules of it holds", async () => {
+      const scratch = createScratchProjectFixture({
+        'package.json': `${JSON.stringify({ name: '@thyi/test-config', type: 'module', exports: './dist/index.js' })}\n`,
+        'dist/index.js': `export * from ${JSON.stringify(pathToFileURL(join(INSTALLED, 'dist/index.js')).href)}\n`,
+      })
+      scratches.push(scratch)
+
+      const contract = await readTestConfigContract(scratch.root)
+
+      expect(contract?.TEST_SCRIPTS.map(({ name }) => name)).toStrictEqual(
+        TEST_SCRIPTS.map(({ name }) => name),
+      )
     })
   })
 
