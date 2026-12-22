@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.1](https://github.com/theodrosyimer/release-it-config/compare/4.0.0...4.0.1) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* drop the npm note for GitHub Packages ([2c04997](https://github.com/theodrosyimer/release-it-config/commit/2c04997ec2688e50d7cc56d709a427480b88274e))
+* show why npm refuses a release ([45fee92](https://github.com/theodrosyimer/release-it-config/commit/45fee92a2a54105f04392b1137e9046a390d8458))
+
 ## [4.0.0](https://github.com/theodrosyimer/release-it-config/compare/3.1.2...4.0.0) (2026-12-22)
 
 ### ⚠ BREAKING CHANGES
