@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.0](https://github.com/theodrosyimer/release-it-config/compare/4.0.1...4.1.0) (2026-12-22)
+
+### ✨ Features
+
+* publish the release npm does not hold ([f533bd9](https://github.com/theodrosyimer/release-it-config/commit/f533bd9a69674717d8a768b3a04f39b0685fe533))
+* stamp each skill with the new version ([df7eebb](https://github.com/theodrosyimer/release-it-config/commit/df7eebb629abc1ed9141a657f12c075602874d64))
+
 ## [4.0.1](https://github.com/theodrosyimer/release-it-config/compare/4.0.0...4.0.1) (2026-12-22)
 
 ### 🐛 Bug Fixes
