@@ -1,10 +1,9 @@
 #!/bin/sh
-# The checks validate.yml runs, before a commit rather than after a push: a
-# file oxfmt would change, a problem oxlint reports, or a type error or failing
-# test of the setup command, fails `validate` on main and skips the release.
 # The contract reference is written from its record and staged first, when the
 # commit touches a record, the page, contract.json or pnpm-lock.yaml, then
-# checked.
+# checked. Then the format, and test-config's gate: the types, the lint, the
+# unit tests and the mutation tests of what changed, held to its time budget.
+# The integration tests are slower: CI runs them, and `pnpm check` runs them here.
 # Enabled by package.json's "prepare", which a fresh `pnpm install` or
 # `pnpm ci` runs; an install with nothing to do skips it, so an existing clone
 # runs `pnpm run prepare` once.
@@ -12,5 +11,4 @@ set -e
 pnpm exec contract generate --staged
 pnpm exec contract check
 pnpm format:check
-pnpm lint:check
-exec pnpm check
+pnpm verify:pre-commit

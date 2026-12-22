@@ -50,8 +50,8 @@ a first publish to npm by hand). What a project can do with it is its contract r
 - **The contract is recorded**: after a deliberate change of `src/release/contracts/`, run
   `pnpm contract:record`, then `contract generate` writes `docs/contract-reference.md`; the
   stability test fails on a change nobody recorded. The pre-commit hook runs `pnpm exec contract
-  generate --staged`, which writes and stages the page, then `contract check`, which `validate.yml`
-  runs too. `contract setup`'s workflow, which regenerates the page on a Renovate branch, comes
+  generate --staged`, which writes and stages the page, then `contract check`, which
+  the CI workflow runs too. `contract setup`'s workflow, which regenerates the page on a Renovate branch, comes
   once its GitHub App's `APP_CLIENT_ID` and `APP_PRIVATE_KEY` exist: without them it fails on
   every Renovate branch, and Renovate never merges a branch with a failed check.
 - **The command line is described once, with `@thyi/contract`**: `defineCommandLine` makes each
@@ -64,7 +64,7 @@ a first publish to npm by hand). What a project can do with it is its contract r
 
 ## Commands
 
-From the repository's root: `pnpm install`, `pnpm check` (types, then tests), `pnpm build` (to
+From the repository's root: `pnpm install`, `pnpm check` (types, unit tests, integration tests), `pnpm build` (to
 `dist/`, the published form), `pnpm format:check` and `pnpm lint:check` (`pnpm format` and
 `pnpm lint` fix); the repository formats and lints with `@thyi/oxc-config`'s presets, set up by
 `oxc-config setup` (`oxfmt.config.ts`, `oxlint.config.ts`). The command sets up the folder it runs in, so run it
@@ -72,16 +72,19 @@ in the project, never here:
 `node --conditions=@repo/source ~/dev/projects/personal/release-it-config/src/cli.ts setup`
 (`publish` likewise). This repository publishes by hand with its own
 `pnpm release:first-publish`, which builds, then runs `node dist/cli.js publish`. The
-pre-commit hook runs the contract check, the format check, the lint check and `pnpm check`, as `validate.yml` does. `templates/` is kept out of the format:
+pre-commit hook runs the contract check, the format check and test-config's `pnpm verify:pre-commit`
+(types, lint, unit tests, and the mutation tests of what changed). The integration tests, nearly
+all of this repository's tests, run in CI: run `pnpm check` before a push. With
+`TEST_COMPILED_OUTPUT=1` after a `pnpm build`, the tests run on `dist/`, as CI runs them. `templates/` is kept out of the format:
 its files are the owner's baseline, changed only by the owner's word.
 
 ## Always true
 
-- **This repository releases with the workflow its setup writes** (owner, 2026-12-22: "move
-  release-it-config itself onto the new workflow"): `.github/workflows/release.yml` is never edited
-  by hand. After a change of the template or of the setup,
-  `pnpm exec vitest run src/architecture/own-release-workflow.integration.test.ts --update` writes
-  it again; without it, that test fails. The setup itself never runs here: it would replace the
+- **This repository runs the CI and release workflows its setup writes** (owner, 2026-12-22: "move
+  release-it-config itself onto the new workflow"): `.github/workflows/main.yml` and `release.yml`
+  are never edited by hand. After a change of a template or of the setup,
+  `pnpm test:integration src/architecture/own-workflows.integration.test.ts --update` writes them
+  again; without it, those tests fail. The setup itself never runs here: it would replace the
   shared `.release-it.json` with one extending it.
 - **This repository is the source of truth of every project's release setup** (owner,
   2026-12-10): its setup script writes the release configuration and the release workflow into

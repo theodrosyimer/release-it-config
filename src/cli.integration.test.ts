@@ -17,6 +17,7 @@ import {
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 
+import { COMPILED_OUTPUT } from '@thyi/test-config'
 import { afterEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
@@ -30,7 +31,12 @@ import {
   createScratchProjectFixture,
 } from '#/release/infrastructure/project/scratch-project.fixture'
 
-const CLI = resolve(import.meta.dirname, 'cli.ts')
+const ON_COMPILED_OUTPUT = process.env[COMPILED_OUTPUT.variable] !== undefined
+
+/** What Node runs: the command line's source, or, on the compiled output, the file the build wrote. */
+const CLI = ON_COMPILED_OUTPUT
+  ? [resolve(import.meta.dirname, '../dist/cli.js')]
+  : ['--conditions=@repo/source', resolve(import.meta.dirname, 'cli.ts')]
 
 const SLICE = 'release-it-config/release/set-up-project'
 
@@ -65,11 +71,10 @@ const createScratch = (files: Record<string, string>): ScratchProject => {
 }
 
 const run = (scratch: ScratchProject, words: Array<string>) => {
-  const { status, stdout, stderr } = spawnSync(
-    process.execPath,
-    ['--conditions=@repo/source', CLI, ...words],
-    { cwd: scratch.root, encoding: 'utf8' },
-  )
+  const { status, stdout, stderr } = spawnSync(process.execPath, [...CLI, ...words], {
+    cwd: scratch.root,
+    encoding: 'utf8',
+  })
 
   return { status, stdout, stderr }
 }
@@ -279,11 +284,16 @@ const packOwnPackage = (): {
   manifest: z.infer<typeof packedManifestSchema>
 } => {
   const folder = mkdtempSync(join(tmpdir(), 'release-it-config-packed-'))
+  // On the compiled output, what is packed is the build the other tests run on, as in a release
   const steps = [
-    spawnSync(process.execPath, ['node_modules/ts7/bin/tsc', '-p', 'tsconfig.build.json'], {
-      cwd: OWN_ROOT,
-      encoding: 'utf8',
-    }),
+    ...(ON_COMPILED_OUTPUT
+      ? []
+      : [
+          spawnSync(process.execPath, ['node_modules/ts7/bin/tsc', '-p', 'tsconfig.build.json'], {
+            cwd: OWN_ROOT,
+            encoding: 'utf8',
+          }),
+        ]),
     spawnSync('pnpm', ['pack', '--pack-destination', folder], { cwd: OWN_ROOT, encoding: 'utf8' }),
   ]
 
@@ -319,7 +329,7 @@ describe('release-it-config/release/stamp-skills', () => {
         }),
         'skills/tool/SKILL.md': "---\nname: tool\nmetadata:\n  version: '1.2.0'\n---\n",
         // The command as an install links it, run from its source
-        'node_modules/.bin/release-it-config': `#!/bin/sh\nexec '${process.execPath}' --conditions=@repo/source '${CLI}' "$@"\n`,
+        'node_modules/.bin/release-it-config': `#!/bin/sh\nexec '${process.execPath}' ${CLI.map((word) => `'${word}'`).join(' ')} "$@"\n`,
       })
       chmodSync(join(scratch.root, 'node_modules/.bin/release-it-config'), 0o755)
 

@@ -5,7 +5,7 @@ on:
   # releases only the commit that run tested
   workflow_run:
     # zizmor: ignore[dangerous-triggers]
-    workflows: ['validate']
+    workflows: ['NPM Package CI']
     types: [completed]
     branches:
       - main
@@ -28,6 +28,7 @@ jobs:
     permissions:
       contents: write # Git operations, create releases
       id-token: write # OIDC for trusted publishing
+      actions: read # The compiled output, downloaded from the CI run
 
     steps:
       - name: Checkout
@@ -92,9 +93,16 @@ jobs:
         if: steps.tested.outputs.current == 'true'
         run: pnpm ci
 
-      - name: Build Package
+      # The files the CI run compiled and tested, never compiled again: the download checks them
+      # against the digest recorded when they were uploaded
+      - name: Download compiled output
         if: steps.tested.outputs.current == 'true'
-        run: pnpm build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: compiled-output
+          path: dist
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
 
       - name: Verify dependency integrity
         if: steps.tested.outputs.current == 'true'

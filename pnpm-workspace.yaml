@@ -3,3 +3,5 @@ minimumReleaseAgeExclude:
   - '@thyi/*'
   - '@types/node'
   - typescript
+patchedDependencies:
+  '@stryker-mutator/core@10.1.1': patches/@stryker-mutator__core@10.1.1.patch

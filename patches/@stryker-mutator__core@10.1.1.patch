@@ -1,0 +1,50 @@
+diff --git a/dist/src/utils/temporary-directory.js b/dist/src/utils/temporary-directory.js
+index 77f92470b649669f5777af9650f044c30749ca18..d1e5f5944914cebf0e4e77b50b01c6adbd607530 100644
+--- a/dist/src/utils/temporary-directory.js
++++ b/dist/src/utils/temporary-directory.js
+@@ -1,6 +1,7 @@
+ import path from 'path';
+ import fs from 'fs';
+ import { commonTokens, tokens } from '@stryker-mutator/api/plugin';
++const removalSignals = Object.freeze(['SIGABRT', 'SIGINT', 'SIGHUP', 'SIGTERM']);
+ export class TemporaryDirectory {
+     log;
+     options;
+@@ -17,7 +18,27 @@ export class TemporaryDirectory {
+         await fs.promises.mkdir(parent, { recursive: true });
+         this.#temporaryDirectory = await fs.promises.mkdtemp(path.join(parent, this.options.inPlace ? 'backup-' : 'sandbox-'));
+         this.log.debug('Using temp directory "%s"', this.#temporaryDirectory);
++        // Local patch (ty): a run ended by a signal never reaches dispose(), and a second signal
++        // forces Stryker's own handler to exit at once, so an async removal would lose the race.
++        // With cleanTempDir 'always', the sandbox is removed SYNCHRONOUSLY by a listener placed
++        // ahead of Stryker's, before any other handler runs. Not in inPlace mode: there the
++        // directory holds the backup Stryker restores from.
++        if (this.options.cleanTempDir === 'always' && !this.options.inPlace) {
++            const directory = this.#temporaryDirectory;
++            const tempDirName = this.options.tempDirName;
++            this.#removeOnSignal = () => {
++                try {
++                    fs.rmSync(directory, { recursive: true, force: true });
++                    if (fs.readdirSync(tempDirName).length === 0) fs.rmdirSync(tempDirName);
++                }
++                catch {
++                    // The directory may already be gone, or another run may have created one beside it.
++                }
++            };
++            for (const signal of removalSignals) process.prependListener(signal, this.#removeOnSignal);
++        }
+     }
++    #removeOnSignal;
+     get path() {
+         if (!this.#temporaryDirectory) {
+             this.#throwNotInitialized();
+@@ -31,6 +52,9 @@ export class TemporaryDirectory {
+      * Deletes the Stryker-temp directory
+      */
+     async dispose() {
++        if (this.#removeOnSignal) {
++            for (const signal of removalSignals) process.off(signal, this.#removeOnSignal);
++        }
+         if (this.removeDuringDisposal && this.#temporaryDirectory) {
+             this.log.debug('Deleting stryker temp directory %s', this.#temporaryDirectory);
+             try {
