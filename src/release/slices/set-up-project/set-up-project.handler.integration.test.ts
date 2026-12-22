@@ -1163,6 +1163,22 @@ describe(SLICE, () => {
     })
   })
 
+  describe("Scenario: npm refuses the release workflow's sign-in", () => {
+    it("publishes at pnpm's debug level, the only one that prints npm's reason", () => {
+      const scratch = createScratch({
+        'package.json': createPackageJsonFixture(),
+        '.github/workflows/main.yml': NPM_CI,
+      })
+
+      setUp(scratch, { target: 'npm' })
+
+      const { job } = readWorkflow(scratch)
+      expect(job.steps.find((step) => step.name === 'Publish')?.run).toBe(
+        'pnpm publish --access public --loglevel=debug',
+      )
+    })
+  })
+
   describe('Scenario: A monorepo opted in to npm', () => {
     it("publishes every public workspace package at the root's one version", () => {
       const scratch = createScratch(createMonorepoFilesFixture())
@@ -1179,7 +1195,7 @@ describe(SLICE, () => {
       })
       const { job } = readWorkflow(scratch)
       expect(job.steps.find((step) => step.name === 'Publish')?.run).toBe(
-        'pnpm -r publish --access public',
+        'pnpm -r publish --access public --loglevel=debug',
       )
       expect(job.steps.find((step) => step.name === 'Verify Provenance')?.run).toMatch(
         /^pnpm -r exec node -e /,

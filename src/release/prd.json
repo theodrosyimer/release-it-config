@@ -51,6 +51,16 @@
               }
             },
             {
+              "scenario": "npm refuses the release workflow's sign-in",
+              "given": [
+                "A single package with a CI workflow, whose trusted publisher npm refuses when the release workflow publishes"
+              ],
+              "when": "The owner runs release-it-config setup --target npm at the project's root",
+              "then": {
+                "entity": "release.yml's Publish step runs pnpm publish --access public --loglevel=debug, so its log gives npm's reason: pnpm 12.27 and later print it at that level alone, and end on a bare 404 without it"
+              }
+            },
+            {
               "scenario": "A single package with no CI workflow",
               "given": [
                 "A package with the scripts format:check, lint:check, build, ts:check, test:unit, test:architecture, test:integration and test:e2e, as @thyi/test-config and @thyi/oxc-config write them, and no workflow in .github/workflows"
@@ -396,7 +406,7 @@
               ],
               "when": "The owner runs release-it-config setup --target npm at the project's root",
               "then": {
-                "entity": ".release-it.json's after:bump gives every workspace package the root's version; release.yml publishes with pnpm -r publish --access public and verifies each package; the answer names @acme/core and @acme/hours"
+                "entity": ".release-it.json's after:bump gives every workspace package the root's version; release.yml publishes with pnpm -r publish --access public --loglevel=debug and verifies each package; the answer names @acme/core and @acme/hours"
               }
             },
             {

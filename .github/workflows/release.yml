@@ -95,7 +95,7 @@ jobs:
 
       - name: Publish
         if: steps.release.outputs.cut == 'true'
-        run: pnpm publish --access public
+        run: pnpm publish --access public --loglevel=debug
 
       - name: Verify Provenance
         if: steps.release.outputs.cut == 'true'

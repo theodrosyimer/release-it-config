@@ -119,6 +119,11 @@ link.
   the two-factor code.
 - **The proof that it works is the next release.** Reading the registration back (`npm trust list`)
   asks for the two-factor code too.
+- **A 404 from the workflow's `Publish` step is a refused sign-in, not a missing package.** The step
+  runs with `--loglevel=debug`, and the line before the 404 gives npm's reason: `Skipped OIDC:
+  ERR_PNPM_AUTH_TOKEN_EXCHANGE: …`. pnpm 12.27 and later print it at that level only. I checked with
+  pnpm 12.11.2, 12.28.0 and 12.30.1 against a registry on my machine (2026-12-22): the reason is
+  there when the sign-in is refused, and no token is in the log when it works.
 - **It only works on GitHub's own runners.** npm does not trust self-hosted ones.
 
 ## How I measured this

@@ -36,8 +36,11 @@ export type ReleaseWorkflowOptions = {
   isMonorepo: boolean
 }
 
-/** The publish of a monorepo: every workspace package that is not private, the root left out. */
-const MONOREPO_PUBLISH = 'pnpm -r publish --access public'
+/**
+ * The publish of a monorepo: every workspace package that is not private, the root left out, at the
+ * template's log level.
+ */
+const MONOREPO_PUBLISH = 'pnpm -r publish --access public --loglevel=debug'
 
 /** The provenance line of a monorepo: one per published workspace package. */
 const MONOREPO_PROVENANCE = `pnpm -r exec node -e "const p = require('./package.json'); if (!p.private) console.log('🔍 Verify at: https://npmjs.com/package/' + p.name)"`
