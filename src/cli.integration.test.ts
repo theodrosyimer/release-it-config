@@ -213,14 +213,27 @@ describe('the command line', () => {
   })
 })
 
-const packedManifestSchema = z.object({ dependencies: z.record(z.string(), z.string()) })
+const packedManifestSchema = z.object({
+  dependencies: z.record(z.string(), z.string()),
+  exports: z.unknown(),
+  imports: z.unknown(),
+})
+
+/** Every file a manifest's `exports` or `imports` names, whatever its conditions. */
+const listTargets = (value: unknown): Array<string> =>
+  typeof value === 'string' ? [value] : Object.values(value ?? {}).flatMap(listTargets)
 
 /**
  * This package as npm publishes it: built, packed by `pnpm pack` (which writes the manifest
  * `pnpm publish` sends), unpacked into a scratch folder, its dependencies linked from this
- * package's own installation. Returns the packed command line and the folder to remove.
+ * package's own installation. Returns the packed command line, its manifest and the folder to
+ * remove.
  */
-const packOwnPackage = (): { cli: string; folder: string } => {
+const packOwnPackage = (): {
+  cli: string
+  folder: string
+  manifest: z.infer<typeof packedManifestSchema>
+} => {
   const folder = mkdtempSync(join(tmpdir(), 'release-it-config-packed-'))
   const steps = [
     spawnSync(process.execPath, ['node_modules/ts7/bin/tsc', '-p', 'tsconfig.build.json'], {
@@ -246,8 +259,24 @@ const packOwnPackage = (): { cli: string; folder: string } => {
     symlinkSync(realpathSync(join(OWN_ROOT, 'node_modules', name)), link)
   }
 
-  return { cli: join(packed, 'dist', 'cli.js'), folder }
+  return { cli: join(packed, 'dist', 'cli.js'), folder, manifest }
 }
+
+describe('the published manifest', () => {
+  it('names only files the package ships, so it loads in a project that selects @repo/source', () => {
+    const { folder, manifest } = packOwnPackage()
+
+    try {
+      expect(
+        [manifest.exports, manifest.imports]
+          .flatMap(listTargets)
+          .filter((path) => !path.startsWith('./dist/')),
+      ).toEqual([])
+    } finally {
+      rmSync(folder, { recursive: true, force: true })
+    }
+  }, 120_000)
+})
 
 describe(SLICE, () => {
   describe('Scenario: The setup as npm publishes it', () => {

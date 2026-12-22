@@ -54,6 +54,9 @@ a first publish to npm by hand). What a project can do with it is its contract r
   comes once `@thyi/contract` is a development dependency and its GitHub App's `APP_CLIENT_ID`
   and `APP_PRIVATE_KEY` exist: without them it fails on every Renovate branch, and Renovate never
   merges a branch with a failed check.
+- **The published package.json names only files the package ships**: `publishConfig` holds
+  `exports` and `imports` naming `dist/` alone, which pnpm writes in place of the ones naming
+  `src/` under `@repo/source`; a test reads them from the packed package.
 
 ## Commands
 
