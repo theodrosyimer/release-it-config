@@ -610,7 +610,7 @@
             {
               "scenario": "A project set up by oxc-config",
               "given": [
-                "An oxfmt.config.ts as oxc-config setup writes it: with no ignorePatterns, with them on one line, or across lines with comments"
+                "An oxfmt.config.ts as oxc-config project setup writes it: with no ignorePatterns, with them on one line, or across lines with comments"
               ],
               "when": "The owner runs release-it-config setup at the project's root",
               "then": {
@@ -724,7 +724,7 @@
               ],
               "when": "The owner runs release-it-config setup at the project's root",
               "then": {
-                "entity": "the hooks, the commitlint configuration and prepare left as they are: a project's git hooks are oxc-config setup's, which replaces the ones this setup wrote"
+                "entity": "the hooks, the commitlint configuration and prepare left as they are: a project's git hooks are oxc-config project setup's, which replaces the ones this setup wrote"
               }
             },
             {

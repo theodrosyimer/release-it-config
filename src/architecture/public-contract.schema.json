@@ -148,7 +148,7 @@
           "the project's other workflows": "`pnpm install --frozen-lockfile` becomes `pnpm ci`; nothing else changes."
         },
         "leavesAlone": {
-          "gitHooks": "Git hooks and commitlint are set up by `oxc-config setup`. The ones older versions of this setup wrote are left as they are.",
+          "gitHooks": "Git hooks and commitlint are set up by `oxc-config project setup`. The ones older versions of this setup wrote are left as they are.",
           "testScripts": "Test scripts are set up by `test-config project setup`. This setup never runs it, but says when it is needed."
         },
         "formatting": "Every file is printed by the project's own oxfmt when it is installed (`node_modules/.bin/oxfmt`), so its format check passes, whatever its configuration."
@@ -305,7 +305,7 @@
     },
     "oxfmtConfigurationModule": {
       "path": "oxfmt.config.ts",
-      "description": "The same, for the configuration `oxc-config setup` writes, printed as `oxfmt --check` accepts it."
+      "description": "The same, for the configuration `oxc-config project setup` writes, printed as `oxfmt --check` accepts it."
     },
     "prettierIgnore": {
       "path": ".prettierignore",

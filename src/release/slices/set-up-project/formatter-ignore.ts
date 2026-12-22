@@ -53,7 +53,7 @@ const printIgnorePatterns = (indent: string, entries: Array<string>): string => 
 }
 
 /**
- * `oxfmt.config.ts` as `oxc-config setup` writes it, with CHANGELOG.md last among its
+ * `oxfmt.config.ts` as `oxc-config project setup` writes it, with CHANGELOG.md last among its
  * ignorePatterns: on their one line, or on its own line before the array's closing one, or in a
  * new ignorePatterns after the preset's spread. The same text when it already lists it.
  */

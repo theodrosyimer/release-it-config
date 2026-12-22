@@ -67,7 +67,7 @@ a first publish to npm by hand). What a project can do with it is its contract r
 From the repository's root: `pnpm install`, `pnpm check` (types, unit tests, integration tests), `pnpm build` (to
 `dist/`, the published form), `pnpm format:check` and `pnpm lint:check` (`pnpm format` and
 `pnpm lint` fix); the repository formats and lints with `@thyi/oxc-config`'s presets, set up by
-`oxc-config setup` (`oxfmt.config.ts`, `oxlint.config.ts`). The command sets up the folder it runs in, so run it
+`oxc-config project setup` (`oxfmt.config.ts`, `oxlint.config.ts`). The command sets up the folder it runs in, so run it
 in the project, never here:
 `node --conditions=@repo/source ~/dev/projects/personal/release-it-config/src/cli.ts setup`
 (`publish` likewise). This repository publishes by hand with its own
@@ -207,7 +207,7 @@ its files are the owner's baseline, changed only by the owner's word.
 - **A project's git hooks are `@thyi/oxc-config`'s setup's, never this one's** (owner,
   2026-12-11: a deployed application never runs this setup, and every project runs oxc-config's):
   this setup writes no hook, no commitlint configuration and no `prepare`, and leaves the ones its
-  versions before 2.0.0 wrote for `oxc-config setup` to replace.
+  versions before 2.0.0 wrote for `oxc-config project setup` to replace.
 - **The release's commit types are oxc-config's commitlint preset's** (`COMMIT_TYPES` in
   `@thyi/oxc-config/commitlint`), in its order, so a type commitlint allows is one the release
   knows: `feat`, `fix`, `perf` and `revert` cut a release, the others never do. A scenario test

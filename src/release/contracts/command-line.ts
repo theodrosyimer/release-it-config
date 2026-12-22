@@ -162,7 +162,7 @@ export const COMMAND_LINE = {
       },
       leavesAlone: {
         gitHooks:
-          'Git hooks and commitlint are set up by `oxc-config setup`. The ones older versions of this setup wrote are left as they are.',
+          'Git hooks and commitlint are set up by `oxc-config project setup`. The ones older versions of this setup wrote are left as they are.',
         testScripts:
           'Test scripts are set up by `test-config project setup`. This setup never runs it, but says when it is needed.',
       },

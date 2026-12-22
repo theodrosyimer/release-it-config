@@ -124,7 +124,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
       - **the formatter's ignore list**: CHANGELOG.md, which release-it writes in its own format.
       - **the project's other workflows**: `pnpm install --frozen-lockfile` becomes `pnpm ci`; nothing else changes.
     - **leavesAlone**:
-      - **gitHooks**: Git hooks and commitlint are set up by `oxc-config setup`. The ones older versions of this setup wrote are left as they are.
+      - **gitHooks**: Git hooks and commitlint are set up by `oxc-config project setup`. The ones older versions of this setup wrote are left as they are.
       - **testScripts**: Test scripts are set up by `test-config project setup`. This setup never runs it, but says when it is needed.
     - **formatting**: Every file is printed by the project's own oxfmt when it is installed (`node_modules/.bin/oxfmt`), so its format check passes, whatever its configuration.
   - **vulnerability fix**:
@@ -244,7 +244,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
   - **description**: When it exists, CHANGELOG.md is added to its `ignorePatterns`: the format check refuses the way release-it writes it.
 - **oxfmtConfigurationModule**:
   - **path**: oxfmt.config.ts
-  - **description**: The same, for the configuration `oxc-config setup` writes, printed as `oxfmt --check` accepts it.
+  - **description**: The same, for the configuration `oxc-config project setup` writes, printed as `oxfmt --check` accepts it.
 - **prettierIgnore**:
   - **path**: .prettierignore
   - **description**: The same, for a project that uses Prettier. The setup creates the file when it is missing.

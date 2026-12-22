@@ -62,7 +62,7 @@ export const PROJECT_LAYOUT = {
   oxfmtConfigurationModule: {
     path: 'oxfmt.config.ts',
     description:
-      'The same, for the configuration `oxc-config setup` writes, printed as `oxfmt --check` accepts it.',
+      'The same, for the configuration `oxc-config project setup` writes, printed as `oxfmt --check` accepts it.',
   },
   prettierIgnore: {
     path: '.prettierignore',

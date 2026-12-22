@@ -1,5 +1,5 @@
 /**
- * The project's own oxfmt, the one `oxc-config setup` installs (`node_modules/.bin/oxfmt`): it
+ * The project's own oxfmt, the one `oxc-config project setup` installs (`node_modules/.bin/oxfmt`): it
  * prints a text from standard input as the file at its path, with the project's configuration
  * (`oxfmt.config.ts` or `.oxfmtrc.json`, the preset's `objectWrap` and `sortPackageJson`
  * included). A project without it, and a file oxfmt has no parser for (`.nvmrc`), keep the text

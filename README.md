@@ -40,7 +40,7 @@ single package or a monorepo, I write mine. It runs the scripts these two setups
 first:
 
 ```sh
-pnpm dlx @thyi/oxc-config setup
+pnpm dlx @thyi/oxc-config project setup
 pnpm dlx @thyi/test-config project setup
 ```
 

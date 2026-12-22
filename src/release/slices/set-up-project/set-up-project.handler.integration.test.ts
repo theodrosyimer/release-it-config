@@ -1410,7 +1410,7 @@ describe(SLICE, () => {
   })
 
   describe('Scenario: A project whose git hooks the setup wrote before', () => {
-    it("leaves them, the commitlint configuration and prepare as they are: they are oxc-config setup's", () => {
+    it("leaves them, the commitlint configuration and prepare as they are: they are oxc-config project setup's", () => {
       const hooks = {
         '.githooks/pre-commit':
           "# Written by release-it-config setup; the project's own to change.\npnpm exec lint-staged\n",
@@ -1885,7 +1885,7 @@ describe(SLICE, () => {
   })
 
   describe('Scenario: A project set up by oxc-config', () => {
-    /** oxfmt.config.ts as oxc-config setup writes it, then formats it, around its ignorePatterns. */
+    /** oxfmt.config.ts as oxc-config project setup writes it, then formats it, around its ignorePatterns. */
     const createOxfmtConfiguration = (ignorePatterns: string): string =>
       [
         "import { oxfmtConfig } from '@thyi/oxc-config/oxfmt'",
@@ -2014,7 +2014,7 @@ describe(SLICE, () => {
         false,
       )
       scratch.setOrigin('git@github.com:acme/tool.git')
-      // oxfmt and the preset installed, as `oxc-config setup` installs them: this repository's own.
+      // oxfmt and the preset installed, as `oxc-config project setup` installs them: this repository's own.
       mkdirSync(join(scratch.root, 'node_modules/.bin'), { recursive: true })
       mkdirSync(join(scratch.root, 'node_modules/@thyi'), { recursive: true })
       symlinkSync(
