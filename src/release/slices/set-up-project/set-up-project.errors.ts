@@ -111,14 +111,6 @@ export class VersionBehindTagError {
   }
 }
 
-export class NoCiWorkflowError {
-  readonly _tag = 'NoCiWorkflowError'
-  readonly code = 'no-ci-workflow'
-  readonly problem =
-    "a CI workflow is required to add release-it to a project: the release runs only after the project's CI workflow passes on main, and no workflow in .github/workflows runs on push and on pull requests"
-  readonly fix = 'add a CI workflow, then run the setup again'
-}
-
 export class NothingToPublishError {
   readonly _tag = 'NothingToPublishError'
   readonly code = 'nothing-to-publish'
@@ -185,7 +177,6 @@ export type SetUpProjectError =
   | VerdaccioTargetError
   | MissingPackageScriptError
   | VersionBehindTagError
-  | NoCiWorkflowError
   | NothingToPublishError
   | SeveralCiWorkflowsError
   | UnknownCiWorkflowError

@@ -37,12 +37,17 @@ export const PROJECT_LAYOUT = {
   ciWorkflow: {
     path: '.github/workflows/main.yml',
     description:
-      "My CI workflow, for a single package that has none. Its first line says the setup wrote it: a later run updates it, and keeps the versions its actions are pinned at. A CI workflow without that line is the project's own, and is kept.",
+      "My CI workflow, for a project that has none. Its first line says the setup wrote it: a later run updates it, and keeps the versions its actions are pinned at. A CI workflow without that line is the project's own, and is kept.",
   },
   contractFile: {
     path: 'contract.json',
     description:
       "`@thyi/contract`'s. When it exists, the CI workflow the setup writes also runs `contract reference check`.",
+  },
+  fitnessConfiguration: {
+    path: 'fitness.config.json',
+    description:
+      "fitness's. When a monorepo's root holds it, the CI workflow the setup writes also runs `fitness project check`.",
   },
   workflowsFolder: {
     path: '.github/workflows',
@@ -90,6 +95,7 @@ export const PACKAGE_JSON_PATH = PROJECT_LAYOUT.packageJson.path
 export const RELEASE_WORKFLOW_PATH = PROJECT_LAYOUT.releaseWorkflow.path
 export const CI_WORKFLOW_PATH = PROJECT_LAYOUT.ciWorkflow.path
 export const CONTRACT_FILE_PATH = PROJECT_LAYOUT.contractFile.path
+export const FITNESS_CONFIGURATION_PATH = PROJECT_LAYOUT.fitnessConfiguration.path
 export const WORKFLOWS_FOLDER_PATH = PROJECT_LAYOUT.workflowsFolder.path
 export const OXFMT_CONFIGURATION_PATH = PROJECT_LAYOUT.oxfmtConfiguration.path
 export const OXFMT_CONFIGURATION_MODULE_PATH = PROJECT_LAYOUT.oxfmtConfigurationModule.path

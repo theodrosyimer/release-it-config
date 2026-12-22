@@ -9,6 +9,7 @@ import type { Executable } from '#/core/executable'
 import {
   CI_WORKFLOW_PATH,
   CONTRACT_FILE_PATH,
+  FITNESS_CONFIGURATION_PATH,
   NODE_VERSION_PATH,
   OTHER_RELEASE_CONFIGURATION_PATHS,
   OXFMT_CONFIGURATION_MODULE_PATH,
@@ -39,7 +40,11 @@ import {
 } from '#/release/domain/package-json'
 import type { ProjectPort } from '#/release/domain/project.port'
 import type { RepositoryPort } from '#/release/domain/repository.port'
-import { type WorkspacePort, getPublishedPackageNames } from '#/release/domain/workspace.port'
+import {
+  type WorkspacePackage,
+  type WorkspacePort,
+  getPublishedPackageNames,
+} from '#/release/domain/workspace.port'
 import {
   CI_WORKFLOW_MARKER,
   CI_WORKFLOW_NAME,
@@ -67,7 +72,6 @@ import { createReleaseWorkflow } from '#/release/slices/set-up-project/release-w
 import {
   MissingPackageScriptError,
   MissingTestScriptsError,
-  NoCiWorkflowError,
   NoGithubRepositoryError,
   NoPackageJsonError,
   NoPackageNameError,
@@ -282,6 +286,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
           hasBuildScript: hasScript(packageJson, 'build'),
           downloadsCompiledOutput:
             writtenCiWorkflow !== undefined && hasScript(packageJson, 'build'),
+          isArchived: this.listMemberPackages().length > 0,
           isMonorepo,
         }),
       ],
@@ -421,7 +426,12 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     return refuse(new VersionBehindTagError(version, tag))
   }
 
-  /** A single package's CI workflow, from my template and the scripts of its test-config. */
+  /** The packages of the workspace, its root left out: none for a single package. */
+  listMemberPackages(): Array<WorkspacePackage> {
+    return this.workspace.listPackages().filter(({ path }) => path !== '.')
+  }
+
+  /** The project's CI workflow, from my template and the scripts of its test-config. */
   writeCiWorkflow(
     packageJson: PackageJson,
     template: string,
@@ -429,8 +439,13 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
   ): string | Refusal {
     if (testConfig === undefined) return refuse(new TestConfigMissingError())
     const scripts = Object.keys(packageJson.scripts ?? {})
+    const packages = this.listMemberPackages()
+    const monorepo =
+      packages.length === 0
+        ? undefined
+        : { packages, hasFitness: this.project.readText(FITNESS_CONFIGURATION_PATH) !== undefined }
 
-    const missing = findMissingScripts({ template, testConfig, scripts })
+    const missing = findMissingScripts({ template, testConfig, scripts, monorepo })
 
     return missing.length > 0
       ? refuse(new MissingTestScriptsError(missing))
@@ -438,11 +453,12 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
           template,
           testConfig,
           scripts,
+          monorepo,
           recordsContract: this.project.readText(CONTRACT_FILE_PATH) !== undefined,
         })
   }
 
-  /** The CI workflow the release runs after; none for a single package that has none. */
+  /** The CI workflow the release runs after; none for a project that has none. */
   findCiWorkflow(
     workflows: Array<ProjectWorkflow>,
     after: string | undefined,
@@ -465,10 +481,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     )
     const [only, ...others] = ciWorkflows
 
-    if (only === undefined)
-      return this.workspace.listPackages().some(({ path }) => path !== '.')
-        ? refuse(new NoCiWorkflowError())
-        : undefined
+    if (only === undefined) return undefined
 
     if (others.length > 0)
       return refuse(new SeveralCiWorkflowsError(ciWorkflows.map((workflow) => workflow.name)))

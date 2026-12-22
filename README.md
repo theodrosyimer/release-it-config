@@ -26,22 +26,25 @@ The setup writes:
 
 - `.release-it.json`, which extends the configuration of this package;
 - `.github/workflows/release.yml`, my release workflow;
-- `.github/workflows/main.yml`, my CI workflow, when a single package has none;
+- `.github/workflows/main.yml`, my CI workflow, when the project has none;
 - the release scripts and release-it's development dependencies in `package.json`.
 
 I can run it again at any time: it only writes what changed.
 
 ## Before the setup
 
-Releases run only after CI passes on `main`, so a project needs a CI workflow. For a single package
-with none, I write mine. It runs the scripts these two setups add, so I run them first:
+Releases run only after CI passes on `main`, so a project needs a CI workflow. When it has none, a
+single package or a monorepo, I write mine. It runs the scripts these two setups add, so I run them
+first:
 
 ```sh
 pnpm dlx @thyi/oxc-config setup
 pnpm dlx @thyi/test-config project setup
 ```
 
-A monorepo needs its own CI workflow.
+In a monorepo, the same jobs run over every package. The packages are built once, tested on that
+build, and each package with mutation tests gets a job of its own. When I add such a package, I run the
+setup again.
 
 ## What happens on a push
 

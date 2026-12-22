@@ -91,14 +91,9 @@ export const COMMAND_LINE = {
         problem: 'A VS Code extension has no `package` script.',
         fix: 'add a `package` script',
       },
-      'no-ci-workflow': {
-        problem:
-          'A monorepo has no CI workflow: one that runs on push and on pull requests. A release always waits for CI.',
-        fix: 'add a CI workflow',
-      },
       'test-config-missing': {
         problem:
-          'A single package has no CI workflow, and `@thyi/test-config` is not installed to write one.',
+          'The project has no CI workflow, and `@thyi/test-config` is not installed to write one.',
         fix: 'pnpm dlx @thyi/test-config project setup',
       },
       'script-missing': {
@@ -139,7 +134,7 @@ export const COMMAND_LINE = {
         '.github/workflows/release.yml':
           "My release workflow. It runs only after CI passes on a push to this repository's own `main`, never for a pull request or a fork, and releases only the commit CI tested, without checking it again. It publishes the files CI built; when the CI workflow is not mine, it builds them itself.",
         '.github/workflows/main.yml':
-          "My CI workflow, for a single package that has none. It runs the scripts the project's own `@thyi/test-config` lists, read from its installed copy, and `@thyi/oxc-config`'s checks. The component tests, the mutation tests and the build are there only when the project has the script, and `contract reference check` only when it has a `contract.json`. Each job stops at test-config's CI budget.",
+          "My CI workflow, for a project that has none, a single package or a monorepo. It runs the scripts the project's own `@thyi/test-config` lists, read from its installed copy, and `@thyi/oxc-config`'s checks. The component tests, the mutation tests and the build are there only when the project has the script, and `contract reference check` only when it has a `contract.json`. Each job stops at test-config's CI budget.",
         'package.json, scripts':
           '`release` and `release:dry`; for npm, `release:first-publish` too (`packageScripts`).',
         'package.json, devDependencies':

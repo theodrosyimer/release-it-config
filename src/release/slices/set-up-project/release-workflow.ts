@@ -20,6 +20,7 @@ import {
   GITHUB_PACKAGES_REGISTRY_URL,
   type ReleaseTarget,
 } from '#/release/contracts/release-targets'
+import { archiveCompiledOutput } from '#/release/slices/set-up-project/compiled-output-archive'
 import { usePins } from '#/release/slices/set-up-project/project-workflows'
 
 export type ReleaseWorkflowOptions = {
@@ -32,6 +33,8 @@ export type ReleaseWorkflowOptions = {
   hasBuildScript: boolean
   /** The CI workflow the setup wrote uploads the compiled output, which the release downloads. */
   downloadsCompiledOutput: boolean
+  /** The compiled output is a monorepo's, every package's in one archive. */
+  isArchived: boolean
   /** A monorepo publishes every workspace package that is not private, at one version. */
   isMonorepo: boolean
 }
@@ -193,6 +196,7 @@ export const createReleaseWorkflow = ({
   actionPins,
   hasBuildScript,
   downloadsCompiledOutput,
+  isArchived,
   isMonorepo,
 }: ReleaseWorkflowOptions): string => {
   const document = parseDocument(usePins(template, actionPins))
@@ -201,6 +205,7 @@ export const createReleaseWorkflow = ({
   chainAfter(document, ciWorkflowName)
 
   if (!downloadsCompiledOutput) buildInPlace(document, job, hasBuildScript)
+  else if (isArchived) archiveCompiledOutput(document, getSteps(job))
 
   if (target === 'github-packages') publishToGithubPackages(document, job, isMonorepo)
   else if (target !== 'npm') removeNpm(job)

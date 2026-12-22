@@ -68,11 +68,8 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
   - **package-script-missing**:
     - **problem**: A VS Code extension has no `package` script.
     - **fix**: add a `package` script
-  - **no-ci-workflow**:
-    - **problem**: A monorepo has no CI workflow: one that runs on push and on pull requests. A release always waits for CI.
-    - **fix**: add a CI workflow
   - **test-config-missing**:
-    - **problem**: A single package has no CI workflow, and `@thyi/test-config` is not installed to write one.
+    - **problem**: The project has no CI workflow, and `@thyi/test-config` is not installed to write one.
     - **fix**: pnpm dlx @thyi/test-config project setup
   - **script-missing**:
     - **problem**: A script my CI workflow runs is missing.
@@ -109,7 +106,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
     - **writes**:
       - **.release-it.json**: Extends the shared configuration, and keeps the project's own `before:init` checks. In a monorepo, it gives every package the root's version.
       - **.github/workflows/release.yml**: My release workflow. It runs only after CI passes on a push to this repository's own `main`, never for a pull request or a fork, and releases only the commit CI tested, without checking it again. It publishes the files CI built; when the CI workflow is not mine, it builds them itself.
-      - **.github/workflows/main.yml**: My CI workflow, for a single package that has none. It runs the scripts the project's own `@thyi/test-config` lists, read from its installed copy, and `@thyi/oxc-config`'s checks. The component tests, the mutation tests and the build are there only when the project has the script, and `contract reference check` only when it has a `contract.json`. Each job stops at test-config's CI budget.
+      - **.github/workflows/main.yml**: My CI workflow, for a project that has none, a single package or a monorepo. It runs the scripts the project's own `@thyi/test-config` lists, read from its installed copy, and `@thyi/oxc-config`'s checks. The component tests, the mutation tests and the build are there only when the project has the script, and `contract reference check` only when it has a `contract.json`. Each job stops at test-config's CI budget.
       - **package.json, scripts**: `release` and `release:dry`; for npm, `release:first-publish` too (`packageScripts`).
       - **package.json, devDependencies**: release-it, its changelog plugin and this package, at exact versions.
       - **package.json, packageManager**: This package's own pnpm, when the project names an older one or none. A newer one is kept.
@@ -210,10 +207,13 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
   - **description**: My release workflow, for the project's target. It runs after CI passes on `main`.
 - **ciWorkflow**:
   - **path**: .github/workflows/main.yml
-  - **description**: My CI workflow, for a single package that has none. Its first line says the setup wrote it: a later run updates it, and keeps the versions its actions are pinned at. A CI workflow without that line is the project's own, and is kept.
+  - **description**: My CI workflow, for a project that has none. Its first line says the setup wrote it: a later run updates it, and keeps the versions its actions are pinned at. A CI workflow without that line is the project's own, and is kept.
 - **contractFile**:
   - **path**: contract.json
   - **description**: `@thyi/contract`'s. When it exists, the CI workflow the setup writes also runs `contract reference check`.
+- **fitnessConfiguration**:
+  - **path**: fitness.config.json
+  - **description**: fitness's. When a monorepo's root holds it, the CI workflow the setup writes also runs `fitness project check`.
 - **workflowsFolder**:
   - **path**: .github/workflows
   - **description**: Where the setup looks for the CI workflow: one that runs on push and on pull requests. The release workflow uses the action versions pinned there. In these workflows, `pnpm install --frozen-lockfile` becomes `pnpm ci`.

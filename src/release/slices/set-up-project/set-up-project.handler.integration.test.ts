@@ -3,7 +3,7 @@
  * with real git: its Given written as files, its When run through the handler.
  */
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, readFileSync, symlinkSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import { COMMIT_TYPES } from '@thyi/oxc-config/commitlint'
@@ -165,6 +165,46 @@ const createTestedPackage = (
     '.nvmrc': 'v26.14.0\n',
     'package.json': createPackageJsonFixture({ scripts }),
     ...files,
+  })
+  scratches.push(scratch)
+
+  return scratch
+}
+
+/** A monorepo as test-config's, oxc-config's and fitness's setups leave one, with no workflow. */
+const createTestedMonorepo = ({
+  rootScripts = {},
+  mutating = [],
+}: {
+  rootScripts?: Record<string, string | undefined>
+  mutating?: ReadonlyArray<string>
+} = {}): ScratchProject => {
+  const scripts = { 'ts:check': 'tsc', 'test:unit': 'vitest run' }
+
+  const createManifest = (name: string, own: Record<string, string> = {}): string => {
+    const more = { ...own, ...(mutating.includes(name) && { 'test:mutation': 'stryker run' }) }
+
+    return `${JSON.stringify({ name, version: '1.2.0', private: true, scripts: { ...scripts, ...more } })}\n`
+  }
+  const scratch = createScratchProjectFixture({
+    ...createMonorepoFilesFixture(false),
+    '.nvmrc': 'v26.14.0\n',
+    'fitness.config.json': '{}\n',
+    'package.json': createPackageJsonFixture({
+      name: 'acme',
+      private: true,
+      scripts: {
+        build: 'turbo run build',
+        'format:check': 'oxfmt --check',
+        'lint:check': 'oxlint && turbo run lint:check',
+        'test:integration': 'turbo run test:integration',
+        'test:e2e': 'turbo run test:e2e',
+        ...rootScripts,
+      },
+    }),
+    'packages/core/package.json': createManifest('@acme/core'),
+    'packages/hours/package.json': createManifest('@acme/hours'),
+    'apps/web/package.json': createManifest('@acme/web', { 'test:component': 'vitest run' }),
   })
   scratches.push(scratch)
 
@@ -647,20 +687,187 @@ describe(SLICE, () => {
   })
 
   describe('Scenario: A monorepo with no CI workflow', () => {
-    it('refuses, saying a CI workflow is required to add release-it', () => {
-      const scratch = createScratchProjectFixture(createMonorepoFilesFixture())
-      scratches.push(scratch)
+    it('writes one running the same kinds of check, over every package', () => {
+      const scratch = createTestedMonorepo()
 
-      expect(setUp(scratch)).toMatchObject({
-        _tag: 'Refused',
-        error: {
-          _tag: 'NoCiWorkflowError',
-          problem: expect.stringMatching(
-            /^a CI workflow is required to add release-it to a project/,
-          ),
-        },
+      expect(setUp(scratch)).toMatchObject({ _tag: 'SetUp', chainedAfter: 'NPM Package CI' })
+
+      const { jobs } = readCiWorkflow(scratch)
+      expect({
+        static: getRuns(jobs['static']),
+        unitTests: getRuns(jobs['unit-tests']).filter((run) => run.includes('test:')),
+        integrationTests: getRuns(jobs['integration-tests']).filter((run) => run.includes('test:')),
+      }).toStrictEqual({
+        static: [
+          'pnpm ci',
+          'pnpm format:check',
+          'pnpm lint:check',
+          'pnpm exec turbo run ts:check',
+          'pnpm exec fitness project check',
+        ],
+        unitTests: [
+          expect.stringMatching(/^pnpm exec turbo run test:unit\b/),
+          expect.stringMatching(/^pnpm exec turbo run test:component\b/),
+        ],
+        integrationTests: [
+          expect.stringMatching(/^pnpm exec turbo run test:integration\b/),
+          expect.stringMatching(/^pnpm exec turbo run test:e2e\b/),
+        ],
       })
-      expect(scratch.project.readText('.release-it.json')).toBeUndefined()
+    })
+  })
+
+  describe("Scenario: A monorepo's compiled output", () => {
+    /** A step's script, run in the monorepo as a runner runs it, its temporary folder given. */
+    const runStep = (
+      steps: ReadonlyArray<z.infer<typeof stepSchema>>,
+      name: string,
+      { root, temporary }: { root: string; temporary: string },
+    ) =>
+      spawnSync('bash', ['-e', '-c', steps.find((step) => step.name === name)?.run ?? 'exit 9'], {
+        cwd: root,
+        env: { ...process.env, RUNNER_TEMP: temporary },
+        encoding: 'utf8',
+      }).status
+
+    it("gives the tests and the release every package's dist, in its place, and no dependency's", () => {
+      const scratch = createTestedMonorepo()
+      setUp(scratch)
+      const temporary = createScratchProjectFixture({})
+      scratches.push(temporary)
+      const folders = { root: scratch.root, temporary: temporary.root }
+      scratch.project.writeText('packages/core/dist/index.js', 'core\n')
+      scratch.project.writeText('apps/web/dist/server/main.js', 'web\n')
+      scratch.project.writeText('packages/core/node_modules/zod/dist/index.js', 'zod\n')
+      const { jobs } = readCiWorkflow(scratch)
+      const compile = jobs['compile']?.steps ?? []
+
+      const archived = runStep(compile, 'Archive compiled output', folders)
+
+      const unpacked = [
+        jobs['unit-tests']?.steps ?? [],
+        jobs['integration-tests']?.steps ?? [],
+        readWorkflow(scratch).job.steps,
+      ].map((steps) => {
+        for (const folder of ['packages', 'apps'])
+          rmSync(join(scratch.root, folder), { recursive: true })
+        const status = runStep(steps, 'Unpack compiled output', folders)
+
+        return {
+          status,
+          core: scratch.project.readText('packages/core/dist/index.js'),
+          web: scratch.project.readText('apps/web/dist/server/main.js'),
+          dependency: scratch.project.readText('packages/core/node_modules/zod/dist/index.js'),
+          downloadedTo: steps.find((step) => step.name === 'Download compiled output')?.with?.[
+            'path'
+          ],
+        }
+      })
+      const inPlace = {
+        status: 0,
+        core: 'core\n',
+        web: 'web\n',
+        dependency: undefined,
+        downloadedTo: '${{ runner.temp }}',
+      }
+      expect({
+        archived,
+        uploaded: compile.find((step) => step.name === 'Upload compiled output')?.with?.['path'],
+        unpacked,
+      }).toStrictEqual({
+        archived: 0,
+        uploaded: '${{ runner.temp }}/compiled-output.tar',
+        unpacked: [inPlace, inPlace, inPlace],
+      })
+    })
+
+    it('runs the tests on it, building nothing again', () => {
+      const scratch = createTestedMonorepo()
+
+      setUp(scratch)
+
+      const { jobs } = readCiWorkflow(scratch)
+      const testRuns = ['unit-tests', 'integration-tests'].flatMap((name) =>
+        getRuns(jobs[name]).filter((run) => run.includes('test:')),
+      )
+      expect({
+        testRuns,
+        variables: ['unit-tests', 'integration-tests'].map((name) => jobs[name]?.env),
+      }).toStrictEqual({
+        testRuns: ['test:unit', 'test:component', 'test:integration', 'test:e2e'].map(
+          (task) => `pnpm exec turbo run ${task} --only --env-mode=loose`,
+        ),
+        variables: [{ [COMPILED_OUTPUT.variable]: 1 }, { [COMPILED_OUTPUT.variable]: 1 }],
+      })
+    })
+  })
+
+  describe('Scenario: A monorepo whose packages mutate', () => {
+    it("runs each mutating package's mutation tests in a job of its own", () => {
+      const scratch = createTestedMonorepo({
+        rootScripts: { 'test:mutation': 'turbo run test:mutation' },
+        mutating: ['@acme/core', '@acme/web'],
+      })
+
+      setUp(scratch)
+
+      const { jobs } = readCiWorkflow(scratch)
+      const job = jobs['mutation-tests']
+      const step = job?.steps.find(({ run }) => run?.includes('test:mutation'))
+      expect({
+        name: job?.['name'],
+        strategy: job?.['strategy'],
+        run: step?.run,
+        variables: step?.env,
+        budgetNeeds: jobs['budget']?.needs,
+      }).toStrictEqual({
+        name: 'Mutation tests (${{ matrix.package }})',
+        strategy: { 'fail-fast': false, matrix: { package: ['@acme/core', '@acme/web'] } },
+        run: 'pnpm --filter "$PACKAGE" test:mutation',
+        variables: { PACKAGE: '${{ matrix.package }}' },
+        budgetNeeds: [
+          'static',
+          'unit-tests',
+          'security',
+          'compile',
+          'integration-tests',
+          'mutation-tests',
+        ],
+      })
+    })
+
+    it('holds no mutation job when no package mutates', () => {
+      const scratch = createTestedMonorepo()
+
+      setUp(scratch)
+
+      expect(Object.keys(readCiWorkflow(scratch).jobs)).not.toContain('mutation-tests')
+    })
+  })
+
+  describe('Scenario: A monorepo with no build script', () => {
+    it('writes no compile job, tests that run on the source, and a release that downloads nothing', () => {
+      const scratch = createTestedMonorepo({ rootScripts: { build: undefined } })
+
+      setUp(scratch)
+
+      const { jobs } = readCiWorkflow(scratch)
+      const { stepNames } = readWorkflow(scratch)
+      const compiledSteps = [
+        ...['unit-tests', 'integration-tests'].flatMap(
+          (name) => jobs[name]?.steps.map((step) => step.name) ?? [],
+        ),
+        ...stepNames,
+      ].filter((name) => String(name).endsWith('compiled output'))
+      expect({
+        jobs: Object.keys(jobs),
+        variables: ['unit-tests', 'integration-tests'].map((name) => jobs[name]?.env),
+        compiledSteps,
+      }).toStrictEqual({
+        jobs: ['static', 'unit-tests', 'security', 'integration-tests', 'budget'],
+        variables: [undefined, undefined],
+        compiledSteps: [],
+      })
     })
   })
 

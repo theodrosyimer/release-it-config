@@ -1,9 +1,14 @@
 /**
- * A single package's CI workflow, written from my CI template (templates/npm-registry/
- * pnpm11+-oxc/main.yml) when the project has none.
+ * A project's CI workflow, written from my CI template (templates/npm-registry/pnpm11+-oxc/
+ * main.yml) when it has none: a single package's, or a monorepo's (monorepo-ci-workflow.ts).
  */
 import { type Document, isMap, isSeq, parseDocument } from 'yaml'
 
+import {
+  type Monorepo,
+  listMonorepoScripts,
+  runInMonorepo,
+} from '#/release/slices/set-up-project/monorepo-ci-workflow'
 import type { MissingScript } from '#/release/slices/set-up-project/set-up-project.errors'
 import type { TestConfigContract } from '#/release/slices/set-up-project/test-config-contract'
 
@@ -18,9 +23,15 @@ export type CiWorkflowOptions = {
   /** My CI template, templates/npm-registry/pnpm11+-oxc/main.yml. */
   template: string
   testConfig: TestConfigContract
-  /** The names of the project's package.json scripts. */
+  /** The names of the project's package.json scripts, at its root. */
   scripts: ReadonlyArray<string>
+  /** The monorepo the project is; none for a single package. */
+  monorepo: Monorepo | undefined
 }
+
+/** The scripts the template's steps can run in the project. */
+const listScripts = ({ scripts, monorepo }: CiWorkflowOptions): ReadonlyArray<string> =>
+  monorepo === undefined ? scripts : listMonorepoScripts(scripts, monorepo)
 
 /** The step of my template that checks the contract reference of a package that records its contract. */
 const CONTRACT_CHECK = 'pnpm exec contract reference check'
@@ -79,17 +90,17 @@ const leaveOutContractCheck = (document: Document): void => {
 }
 
 /** The scripts my template runs that every package has, and this one lacks. */
-export const findMissingScripts = ({
-  template,
-  testConfig,
-  scripts,
-}: CiWorkflowOptions): Array<MissingScript> =>
-  [
+export const findMissingScripts = (options: CiWorkflowOptions): Array<MissingScript> => {
+  const { template, testConfig } = options
+  const scripts = listScripts(options)
+
+  return [
     ...testConfig.TEST_SCRIPTS.filter(({ writtenWhen }) => writtenWhen === 'always').map(
       ({ name }) => ({ name, setUpBy: testConfig.SETUP_COMMAND }),
     ),
     ...testConfig.CALLED_SCRIPTS.map(({ name, setUpBy }) => ({ name, setUpBy })),
   ].filter(({ name }) => template.includes(`run: pnpm ${name}\n`) && !scripts.includes(name))
+}
 
 /** Each job stops at the CI budget, and the last one fails a run that went past it. */
 const holdToBudget = (document: Document, seconds: number): void => {
@@ -102,18 +113,18 @@ const holdToBudget = (document: Document, seconds: number): void => {
   document.setIn(['jobs', 'budget', 'steps', 0, 'env', 'BUDGET_SECONDS'], seconds)
 }
 
-export const createCiWorkflow = ({
-  template,
-  testConfig,
-  scripts,
-  recordsContract,
-}: CiWorkflowOptions & {
-  /** Whether the package records its contract with @thyi/contract. */
-  recordsContract: boolean
-}): string => {
+export const createCiWorkflow = (
+  options: CiWorkflowOptions & {
+    /** Whether the package records its contract with @thyi/contract. */
+    recordsContract: boolean
+  },
+): string => {
+  const { template, testConfig, recordsContract, monorepo } = options
   const document = parseDocument(template)
 
-  leaveOutMissingScripts(document, scripts)
+  leaveOutMissingScripts(document, listScripts(options))
+
+  if (monorepo !== undefined) runInMonorepo(document, monorepo)
 
   if (!recordsContract) leaveOutContractCheck(document)
   holdToBudget(document, testConfig.BUDGETS.ci.seconds)

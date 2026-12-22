@@ -18,6 +18,7 @@ const workspaceSchema = z.looseObject({ packages: z.array(z.string()).optional()
 const packageJsonSchema = z.looseObject({
   name: z.string().optional(),
   private: z.boolean().optional(),
+  scripts: z.record(z.string(), z.string()).optional(),
 })
 
 const WORKSPACE_FILE = 'pnpm-workspace.yaml'
@@ -64,6 +65,11 @@ export class PnpmWorkspace implements WorkspacePort {
       JSON.parse(readFileSync(join(this.root, path, 'package.json'), 'utf8')),
     )
 
-    return { name: manifest.name, path, isPrivate: manifest.private === true }
+    return {
+      name: manifest.name,
+      path,
+      isPrivate: manifest.private === true,
+      scripts: Object.keys(manifest.scripts ?? {}),
+    }
   }
 }

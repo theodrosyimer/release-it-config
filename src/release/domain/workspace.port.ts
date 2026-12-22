@@ -4,6 +4,8 @@ export type WorkspacePackage = {
   /** From the project's root: `.` for the root itself. */
   path: string
   isPrivate: boolean
+  /** The names of its package.json scripts. */
+  scripts: Array<string>
 }
 
 export interface WorkspacePort {

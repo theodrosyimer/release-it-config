@@ -127,10 +127,14 @@ its files are the owner's baseline, changed only by the owner's word.
   release-it.
 - **A CI workflow is required to add release-it to a project** (owner, 2026-12-10: "a CI is
   required to add release-it to a project"): the release runs only after the project's CI
-  workflow passes on `main`. A single package with none gets one written from
+  workflow passes on `main`. A project with none gets one written from
   `templates/npm-registry/pnpm11+-oxc/main.yml`, its first line marking it as the setup's, so a
-  later run writes it again; a CI workflow without that line is the project's own and kept; a
-  monorepo with none is refused.
+  later run writes it again; a CI workflow without that line is the project's own and kept.
+- **A monorepo's CI is the same template** (owner, 2026-12-22): the same jobs and budgets, its steps
+  changed by `monorepo-ci-workflow.ts` alone. turbo runs the tests with `--only`, or it builds again,
+  and `--env-mode=loose`, or the packages never get `TEST_COMPILED_OUTPUT` and test their source in
+  silence. Every package's `dist` travels in one archive (`compiled-output-archive.ts`), and each
+  mutating package has its own job, listed when the setup runs.
 - **A project's test scripts are `@thyi/test-config`'s** (owner, 2026-12-19): the CI workflow
   this setup writes runs the script names test-config's contract lists for a library, read from
   that exported list in the copy the project installs (owner, 2026-12-21), never a dependency of

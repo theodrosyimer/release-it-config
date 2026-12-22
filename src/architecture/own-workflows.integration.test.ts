@@ -45,6 +45,7 @@ it('runs the CI workflow the setup writes', async () => {
     scripts: Object.keys(
       parsePackageJson(project.readText(PACKAGE_JSON_PATH) ?? '{}').fields.scripts ?? {},
     ),
+    monorepo: undefined,
     recordsContract: project.readText(CONTRACT_FILE_PATH) !== undefined,
   })
 
@@ -61,6 +62,7 @@ it('releases with the workflow the setup writes, after its own CI workflow', asy
     actionPins: getActionPins(readProjectWorkflows(new NodeProject(ROOT))),
     hasBuildScript: true,
     downloadsCompiledOutput: true,
+    isArchived: false,
     isMonorepo: false,
   })
 
