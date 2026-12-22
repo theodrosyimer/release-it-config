@@ -1,12 +1,14 @@
 /**
- * npm, as the setup uses it for a project that publishes there: whether npm holds the package, its
- * first publish, and its trusted publisher. Publishing and adding a trusted publisher each stop for
+ * npm, as the setup uses it for a project that publishes there: whether npm holds the package and its
+ * release, the publish by hand, and its trusted publisher. Publishing and adding a trusted publisher each stop for
  * the owner's two-factor approval, which npm requires and no agent can give
  * (docs/npm-first-publish-and-trusted-publisher.md).
  */
 export interface NpmRegistryPort {
   /** Whether npm holds a package by this name. */
   isPublished: (name: string) => boolean
+  /** Whether npm holds this version of the package. */
+  holdsVersion: (name: string, version: string) => boolean
   /** Whether the owner is signed in to npm, signing them in when they are not. */
   signIn: () => boolean
   /** Runs the project's `build` script; whether it succeeded. */

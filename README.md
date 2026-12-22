@@ -61,8 +61,9 @@ hand, from a terminal, at the release's tag:
 pnpm release:first-publish
 ```
 
-It publishes the release, then allows the release workflow to publish the next ones. npm asks for a
-two-factor approval at each step. The whole process, step by step:
+It publishes the release, then allows the release workflow to publish the next ones. When npm
+refuses a later release to the workflow, the same command publishes it. npm asks for a two-factor
+approval at each step. The whole process, step by step:
 [A new npm package's first publish](docs/npm-first-publish-and-trusted-publisher.md).
 
 ## More

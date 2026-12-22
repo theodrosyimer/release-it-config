@@ -18,7 +18,7 @@
         "usage": "release-it-config setup [--target <npm|vscode-marketplace|github-packages|github-release|verdaccio>] [--after <workflow>]"
       },
       "publish": {
-        "description": "Does a package's first publish to npm, which the release workflow cannot do. It runs as `pnpm release:first-publish`, from a terminal, at the project's root, and writes no file. Without a terminal it asks nothing of npm.",
+        "description": "Publishes to npm the latest release npm does not hold: a package's first, which the release workflow cannot do, or one npm refused to the workflow. It runs as `pnpm release:first-publish`, from a terminal, at the project's root, and writes no file. Without a terminal it asks nothing of npm.",
         "usage": "release-it-config publish"
       }
     },
@@ -30,7 +30,7 @@
           "everyRun": "A project that publishes today must name its `--target` on every run: its own target to keep publishing, `github-release` to stop.",
           "stop": "`--target github-release` removes the publishing steps from the release workflow, and `release:first-publish` from package.json (`npmOutcomes.Stopped`). npm keeps what was published, and the setup never changes the package's trusted publisher.",
           "monorepo": "Every workspace package that is not private is published, at the root's version, with `pnpm -r publish --access public`. When all are private, the repository makes one GitHub release.",
-          "firstPublish": "With `--target npm`, from a terminal, it also does what `publish` does: on the run that opts in, or while npm does not hold the package."
+          "firstPublish": "With `--target npm`, from a terminal, it also does what `publish` does: on the run that opts in, or while npm does not hold the latest release."
         },
         "writes": {
           ".release-it.json": "Extends the shared configuration, and keeps the project's own `before:init` checks. In a monorepo, it gives every package the root's version.",
@@ -58,7 +58,7 @@
           "3 trust": "Registers `release.yml` as the package's trusted publisher, so the workflow publishes the next releases.",
           "4 clean up": "Removes `0.0.0-stage`, the placeholder npm makes, once npm lists a release beside it (`npmOutcomes.NotListedYet`)."
         },
-        "approval": "npm asks for your two-factor approval at each step. For a package npm already holds, only step 3 is left.",
+        "approval": "npm asks for your two-factor approval at each step. When npm already holds the latest release, only step 3 is left.",
         "monorepo": "Publishes every public workspace package in one `pnpm -r publish`, then registers the trusted publisher of each one."
       }
     },
@@ -103,7 +103,7 @@
       },
       "release:first-publish": {
         "command": "release-it-config publish",
-        "description": "For npm: the first publish, by hand (`inDetail.publish`)."
+        "description": "For npm: publishes by hand the release npm does not hold, the first one included (`inDetail.publish`)."
       }
     },
     "monorepoPublishes": "a monorepo: every release publishes these workspace packages, at the root's one version",
@@ -111,7 +111,7 @@
     "packageManagerMoved": "moved packageManager to the setup's own pnpm, the latest Renovate keeps it at: the release workflow installs with `pnpm ci`, which pnpm 10 does not run",
     "npmOutcomes": {
       "NotInTerminal": "nothing done on npm: not run from a terminal, where npm's two-factor prompt could reach you; run it again from one",
-      "AlreadyOptedIn": "nothing to do: npm holds the package, and the project published there before this run",
+      "AlreadyOptedIn": "nothing to do: npm holds the latest release, and the project published there before this run",
       "NoGitHubRepository": "nothing done on npm: the project's origin is not on github.com, so no workflow can be its trusted publisher",
       "NoReleaseYet": "npm does not hold it and the project has no release yet: after its first release, whose publish step fails (npm sets a trusted publisher only for a package it holds), run the setup again from that release's commit",
       "NotAtRelease": "npm does not hold it: run the setup again from that release's commit with a clean tree, to publish it by hand",

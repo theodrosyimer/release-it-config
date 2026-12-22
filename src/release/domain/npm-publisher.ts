@@ -1,9 +1,10 @@
 /**
  * The first publish and the trusted publisher on npm, shared by the setup and by
  * `release-it-config publish`, for one package or for every published package of a monorepo: the
- * packages npm does not hold yet have their latest release published by hand from that release's
- * clean commit, then the release workflow becomes each package's trusted publisher, each step
- * stopping for the owner's two-factor approval (docs/npm-first-publish-and-trusted-publisher.md).
+ * packages whose latest release npm does not hold, a first one or one it refused to the release
+ * workflow, have it published by hand from that release's clean commit, then the release workflow
+ * becomes each package's trusted publisher, each step stopping for the owner's two-factor approval
+ * (docs/npm-first-publish-and-trusted-publisher.md).
  * Last, the version `0.0.0-stage` npm makes when a package comes to exist is unpublished, once npm
  * lists another one: npm shows a first publish minutes after it, and until then the placeholder is
  * the only version the package has.
@@ -64,11 +65,17 @@ export class NpmPublisher {
 
   /**
    * What to do on npm. `optedInBefore` says the project already published from its release
-   * workflow, so packages npm holds need nothing more.
+   * workflow, so packages whose latest release npm holds need nothing more.
    */
   plan({ names, version }: NpmPackages, optedInBefore: boolean, interactive: boolean): NpmPlan {
     if (!interactive) return { _tag: 'NotInTerminal' }
-    const unpublished = names.filter((name) => !this.npmRegistry.isPublished(name))
+    const tag = this.repository.findLatestTag()
+    // What npm lacks: the package, or its latest release, which a refused workflow leaves unpublished
+    const unpublished = names.filter(
+      (name) =>
+        !this.npmRegistry.isPublished(name) ||
+        (tag !== undefined && !this.npmRegistry.holdsVersion(name, version)),
+    )
 
     if (unpublished.length === 0 && optedInBefore) return { _tag: 'AlreadyOptedIn' }
     const repository = this.repository.findGitHubRepository()
@@ -76,7 +83,6 @@ export class NpmPublisher {
     if (repository === undefined) return { _tag: 'NoGitHubRepository' }
 
     if (unpublished.length === 0) return { _tag: 'Trust', packages: names, repository }
-    const tag = this.repository.findLatestTag()
 
     if (tag === undefined) return { _tag: 'NoReleaseYet', packages: unpublished }
 

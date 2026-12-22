@@ -884,6 +884,7 @@ describe(SLICE, () => {
       expect(answer).toMatchObject({ npm: { _tag: 'Trusted', published: undefined } })
       expect(npmRegistry.calls).toEqual([
         'isPublished @acme/tool',
+        'holdsVersion @acme/tool@1.2.0',
         'signIn',
         'trust @acme/tool acme/tool release.yml',
         'listVersions @acme/tool',
@@ -901,7 +902,23 @@ describe(SLICE, () => {
       const answer = setUp(scratch, { target: 'npm', interactive: true }, npmRegistry)
 
       expect(answer).toMatchObject({ npm: { _tag: 'AlreadyOptedIn' } })
-      expect(npmRegistry.calls).toEqual(['isPublished @acme/tool'])
+      expect(npmRegistry.calls).toEqual(['isPublished @acme/tool', 'holdsVersion @acme/tool@1.2.0'])
+    })
+  })
+
+  describe('Scenario: An npm package whose latest release never reached npm', () => {
+    it('publishes that release, then adds the trusted publisher', () => {
+      const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
+      scratch.setOrigin('https://github.com/acme/tool.git')
+      setUp(scratch, { target: 'npm' })
+      scratch.tag('v1.2.0')
+      const npmRegistry = new NpmRegistryFake()
+      npmRegistry.isPublishedToReturn = true
+      npmRegistry.holdsVersionToReturn = false
+
+      const answer = setUp(scratch, { target: 'npm', interactive: true }, npmRegistry)
+
+      expect(answer).toMatchObject({ npm: { _tag: 'Trusted', published: '1.2.0' } })
     })
   })
 

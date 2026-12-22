@@ -48,6 +48,32 @@ describe('release-it-config/release/publish-to-npm', () => {
     })
   })
 
+  describe('Scenario: npm holds the package and not its latest release', () => {
+    it('tells a version npm lacks from one it could not ask about', () => {
+      // pnpm 12.11.2, `pnpm view @thyi/note-copies@0.1.1 version`, 2026-12-22
+      using folder = createPnpmFixture(
+        'Error: ERR_PNPM_PACKAGE_NOT_FOUND\n\n  × No matching version found for @acme/tool@1.2.0\n',
+        1,
+      )
+
+      expect(new PnpmNpmRegistry(folder.path).holdsVersion('@acme/tool', '1.2.0')).toBe(false)
+    })
+
+    it('holds a version pnpm prints', () => {
+      using folder = createPnpmFixture('1.2.0\n', 0)
+
+      expect(new PnpmNpmRegistry(folder.path).holdsVersion('@acme/tool', '1.2.0')).toBe(true)
+    })
+
+    it('stops when npm cannot be asked', () => {
+      using folder = createPnpmFixture('Error: ERR_PNPM_META_FETCH_FAIL\n', 1)
+
+      expect(() => new PnpmNpmRegistry(folder.path).holdsVersion('@acme/tool', '1.2.0')).toThrow(
+        'pnpm view @acme/tool@1.2.0 failed',
+      )
+    })
+  })
+
   describe('Scenario: The package already has its trusted publisher', () => {
     it("takes npm's 409 on an existing trusted publisher as done", () => {
       // npm 12's answer to a second `npm trust github` for @thyi/affected-files, 2026-12-21

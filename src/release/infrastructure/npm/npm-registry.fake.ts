@@ -3,6 +3,7 @@ import type { NpmRegistryPort } from '#/release/domain/npm-registry.port'
 
 export class NpmRegistryFake implements NpmRegistryPort {
   isPublishedToReturn = false
+  holdsVersionToReturn = true
   signInToReturn = true
   buildToReturn = true
   publishToReturn = true
@@ -15,6 +16,12 @@ export class NpmRegistryFake implements NpmRegistryPort {
     this.calls.push(`isPublished ${name}`)
 
     return this.isPublishedToReturn
+  }
+
+  holdsVersion(name: string, version: string): boolean {
+    this.calls.push(`holdsVersion ${name}@${version}`)
+
+    return this.holdsVersionToReturn
   }
 
   signIn(): boolean {

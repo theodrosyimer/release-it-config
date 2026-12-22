@@ -24,6 +24,9 @@ const versionsSchema = z.union([z.array(z.string()), z.string().transform((versi
 
 const NOT_HELD_PATTERN = /ERR_PNPM_FETCH_404|Not Found - 404/
 
+/** pnpm 12.11.2 and 12.30.1, for a version npm does not hold of a package it holds. */
+const VERSION_NOT_HELD_CODE = 'ERR_PNPM_PACKAGE_NOT_FOUND'
+
 /** npm 12's refusal of a trusted publisher the package has already. */
 const ALREADY_TRUSTED_PATTERN = /E409[\s\S]*trusted publisher configuration[\s\S]*already exists/
 
@@ -65,6 +68,20 @@ export class PnpmNpmRegistry implements NpmRegistryPort {
     // pnpm 12.11.2, for a package npm does not hold: "ERR_PNPM_FETCH_404 … Not Found - 404", exit 1.
     if (NOT_HELD_PATTERN.test(stderr)) return false
     throw new Error(`pnpm view ${name} failed: ${stderr.trim()}`)
+  }
+
+  holdsVersion(name: string, version: string): boolean {
+    const { status, stdout, stderr } = spawnSync(
+      'pnpm',
+      ['view', `${name}@${version}`, 'version'],
+      { cwd: this.root, encoding: 'utf8' },
+    )
+
+    if (status === 0) return true
+    const output = `${stdout}${stderr}`
+
+    if (output.includes(VERSION_NOT_HELD_CODE)) return false
+    throw new Error(`pnpm view ${name}@${version} failed: ${output.trim()}`)
   }
 
   signIn(): boolean {

@@ -48,8 +48,16 @@ commit, the setup does step 5 itself. Otherwise it says why it did not: `NoRelea
 
 ### A package npm already holds
 
-I run `pnpm release:first-publish` once, from a terminal, anywhere on `main`. It only registers the
-trusted publisher. The setup does the same on the run that opts the project in to npm.
+When npm holds its latest release, I run `pnpm release:first-publish` once, from a terminal, anywhere
+on `main`. It only registers the trusted publisher. The setup does the same on the run that opts the project in to npm.
+
+### A release the workflow could not publish
+
+When the workflow's `Publish` step fails, the release has its tag and its GitHub release, and npm
+does not hold it. On that release's commit, with nothing uncommitted, I run `pnpm
+release:first-publish` again: it publishes the release, then registers the trusted publisher. The
+setup does the same with `--target npm`. Away from that commit, it publishes nothing and names the
+tag to go to.
 
 ### A monorepo
 
@@ -61,7 +69,7 @@ changes:
   version, and the workflow publishes them with `pnpm -r publish --access public`.
 - The root's own `package.json` is private.
 - A release is one tag and one changelog, with every `package.json` at the new version.
-- `pnpm release:first-publish` publishes all the packages npm does not hold in one go (`pnpm -r
+- `pnpm release:first-publish` publishes all the packages whose release npm does not hold in one go (`pnpm -r
   publish`), then registers the trusted publisher of each one and removes its `0.0.0-stage`. That is
   one approval per package.
 

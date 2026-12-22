@@ -286,15 +286,29 @@
             },
             {
               "scenario": "An npm package npm already holds",
-              "given": ["The package @acme/tool, which npm holds, its origin acme/tool on GitHub"],
+              "given": [
+                "The package @acme/tool, whose latest release npm holds, its origin acme/tool on GitHub"
+              ],
               "when": "The owner runs release-it-config setup --target npm from a terminal at the project's root",
               "then": { "entity": "the trusted publisher added alone, nothing published" }
             },
             {
               "scenario": "An npm package already published from its release workflow",
-              "given": ["A project the setup already set up with --target npm, which npm holds"],
+              "given": [
+                "A project the setup already set up with --target npm, whose latest release npm holds"
+              ],
               "when": "The owner runs release-it-config setup --target npm from a terminal at the project's root",
               "then": { "entity": "nothing done on npm" }
+            },
+            {
+              "scenario": "An npm package whose latest release never reached npm",
+              "given": [
+                "A project the setup already set up with --target npm, which npm holds at 1.1.0, at its tag v1.2.0 with a clean tree"
+              ],
+              "when": "The owner runs release-it-config setup --target npm from a terminal at the project's root",
+              "then": {
+                "entity": "the release published by hand, then release.yml added as the trusted publisher"
+              }
             },
             {
               "scenario": "The npm target outside a terminal",
@@ -739,9 +753,41 @@
             },
             {
               "scenario": "The owner publishes a package npm already holds",
-              "given": ["The package @acme/tool, which npm holds, its origin acme/tool on GitHub"],
+              "given": [
+                "The package @acme/tool, whose latest release npm holds, its origin acme/tool on GitHub"
+              ],
               "when": "The owner runs release-it-config publish from a terminal at the package's root",
               "then": { "entity": "the trusted publisher added alone, nothing published" }
+            },
+            {
+              "scenario": "npm holds the package and not its latest release",
+              "given": [
+                "The package @acme/tool, with a build script, which npm holds at 1.1.0, at its tag v1.2.0 with a clean tree: the release workflow could not publish that release"
+              ],
+              "when": "The owner runs release-it-config publish from a terminal at the package's root",
+              "then": {
+                "entity": "the release built and published, then release.yml added as the trusted publisher"
+              }
+            },
+            {
+              "scenario": "npm holds the package and not its latest release, away from it",
+              "given": [
+                "The package @acme/tool, which npm holds at 1.1.0, tagged v1.2.0, a file changed since"
+              ],
+              "when": "The owner runs release-it-config publish from a terminal at the package's root",
+              "then": {
+                "entity": "nothing published: the answer names the tag to run it again from, with a clean tree"
+              }
+            },
+            {
+              "scenario": "npm holds a package that has no release",
+              "given": [
+                "The package @acme/tool, which npm holds at 1.1.0, its package.json at 1.2.0 and no tag"
+              ],
+              "when": "The owner runs release-it-config publish from a terminal at the package's root",
+              "then": {
+                "entity": "the trusted publisher added alone, nothing published: there is no release to publish"
+              }
             },
             {
               "scenario": "The owner publishes a package with npm's stage placeholder",

@@ -32,7 +32,7 @@ export const COMMAND_LINE = {
       },
       publish: {
         description:
-          "Does a package's first publish to npm, which the release workflow cannot do. It runs as `pnpm release:first-publish`, from a terminal, at the project's root, and writes no file. Without a terminal it asks nothing of npm.",
+          "Publishes to npm the latest release npm does not hold: a package's first, which the release workflow cannot do, or one npm refused to the workflow. It runs as `pnpm release:first-publish`, from a terminal, at the project's root, and writes no file. Without a terminal it asks nothing of npm.",
       },
     },
   }),
@@ -48,7 +48,7 @@ export const COMMAND_LINE = {
         monorepo:
           "Every workspace package that is not private is published, at the root's version, with `pnpm -r publish --access public`. When all are private, the repository makes one GitHub release.",
         firstPublish:
-          'With `--target npm`, from a terminal, it also does what `publish` does: on the run that opts in, or while npm does not hold the package.',
+          'With `--target npm`, from a terminal, it also does what `publish` does: on the run that opts in, or while npm does not hold the latest release.',
       },
       writes: {
         '.release-it.json':
@@ -92,7 +92,7 @@ export const COMMAND_LINE = {
           'Removes `0.0.0-stage`, the placeholder npm makes, once npm lists a release beside it (`npmOutcomes.NotListedYet`).',
       },
       approval:
-        'npm asks for your two-factor approval at each step. For a package npm already holds, only step 3 is left.',
+        'npm asks for your two-factor approval at each step. When npm already holds the latest release, only step 3 is left.',
       monorepo:
         'Publishes every public workspace package in one `pnpm -r publish`, then registers the trusted publisher of each one.',
     },
@@ -146,7 +146,8 @@ export const COMMAND_LINE = {
     },
     'release:first-publish': {
       command: 'release-it-config publish',
-      description: 'For npm: the first publish, by hand (`inDetail.publish`).',
+      description:
+        'For npm: publishes by hand the release npm does not hold, the first one included (`inDetail.publish`).',
     },
   },
   monorepoPublishes:
@@ -159,7 +160,7 @@ export const COMMAND_LINE = {
     NotInTerminal:
       "nothing done on npm: not run from a terminal, where npm's two-factor prompt could reach you; run it again from one",
     AlreadyOptedIn:
-      'nothing to do: npm holds the package, and the project published there before this run',
+      'nothing to do: npm holds the latest release, and the project published there before this run',
     NoGitHubRepository:
       "nothing done on npm: the project's origin is not on github.com, so no workflow can be its trusted publisher",
     NoReleaseYet:

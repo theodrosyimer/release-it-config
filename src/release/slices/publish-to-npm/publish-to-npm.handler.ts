@@ -1,9 +1,9 @@
 /**
  * `release-it-config publish`, which a project runs as `pnpm release:first-publish`: from a
- * terminal, signs the owner in, publishes the latest release when npm does not hold the package
- * (from that release's clean commit), then adds the release workflow as its trusted publisher,
- * each stopping for the owner's two-factor approval. For a package npm holds, it adds the trusted
- * publisher alone. In a monorepo it does so for every workspace package that is not private, at
+ * terminal, signs the owner in, publishes the latest release when npm does not hold it (from that
+ * release's clean commit), then adds the release workflow as its trusted publisher, each stopping
+ * for the owner's two-factor approval. When npm holds that release, it adds the trusted publisher
+ * alone. In a monorepo it does so for every workspace package that is not private, at
  * one version, the root's. It writes no file.
  */
 import type { Executable } from '#/core/executable'

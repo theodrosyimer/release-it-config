@@ -85,10 +85,63 @@ describe(SLICE, () => {
       })
       expect(npmRegistry.calls).toEqual([
         'isPublished @acme/tool',
+        'holdsVersion @acme/tool@1.2.0',
         'signIn',
         'trust @acme/tool acme/tool release.yml',
         'listVersions @acme/tool',
       ])
+    })
+  })
+
+  describe('Scenario: npm holds the package and not its latest release', () => {
+    it('builds and publishes the release, then adds the trusted publisher', () => {
+      const scratch = createReleasedPackage({ scripts: { build: 'tsc' } })
+      const npmRegistry = new NpmRegistryFake()
+      npmRegistry.isPublishedToReturn = true
+      npmRegistry.holdsVersionToReturn = false
+
+      expect(publish(scratch, npmRegistry)).toMatchObject({
+        npm: { _tag: 'Trusted', packages: ['@acme/tool'], published: '1.2.0' },
+      })
+      expect(npmRegistry.calls).toEqual([
+        'isPublished @acme/tool',
+        'holdsVersion @acme/tool@1.2.0',
+        'signIn',
+        'build',
+        'publish',
+        'trust @acme/tool acme/tool release.yml',
+        'listVersions @acme/tool',
+      ])
+    })
+  })
+
+  describe('Scenario: npm holds the package and not its latest release, away from it', () => {
+    it('publishes nothing and names the tag', () => {
+      const scratch = createReleasedPackage()
+      scratch.project.writeText('README.md', 'changed\n')
+      const npmRegistry = new NpmRegistryFake()
+      npmRegistry.isPublishedToReturn = true
+      npmRegistry.holdsVersionToReturn = false
+
+      expect(publish(scratch, npmRegistry)).toMatchObject({
+        npm: { _tag: 'NotAtRelease', packages: ['@acme/tool'], tag: 'v1.2.0' },
+      })
+      expect(npmRegistry.calls).not.toContain('publish')
+    })
+  })
+
+  describe('Scenario: npm holds a package that has no release', () => {
+    it('adds the trusted publisher alone', () => {
+      const scratch = createScratchProjectFixture({ 'package.json': createPackageJsonFixture() })
+      scratches.push(scratch)
+      scratch.setOrigin('git@github.com:acme/tool.git')
+      const npmRegistry = new NpmRegistryFake()
+      npmRegistry.isPublishedToReturn = true
+      npmRegistry.holdsVersionToReturn = false
+
+      expect(publish(scratch, npmRegistry)).toMatchObject({
+        npm: { _tag: 'Trusted', published: undefined },
+      })
     })
   })
 
@@ -104,6 +157,7 @@ describe(SLICE, () => {
       })
       expect(npmRegistry.calls).toEqual([
         'isPublished @acme/tool',
+        'holdsVersion @acme/tool@1.2.0',
         'signIn',
         'trust @acme/tool acme/tool release.yml',
         'listVersions @acme/tool',

@@ -20,7 +20,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
     - **description**: Sets a project up for its releases, once, from its root. It is safe to run again: it only writes what changed. When the project cannot release with it, it writes nothing and says why (`refusals`).
     - **usage**: release-it-config setup [--target &lt;npm|vscode-marketplace|github-packages|github-release|verdaccio&gt;] [--after &lt;workflow&gt;]
   - **publish**:
-    - **description**: Does a package's first publish to npm, which the release workflow cannot do. It runs as `pnpm release:first-publish`, from a terminal, at the project's root, and writes no file. Without a terminal it asks nothing of npm.
+    - **description**: Publishes to npm the latest release npm does not hold: a package's first, which the release workflow cannot do, or one npm refused to the workflow. It runs as `pnpm release:first-publish`, from a terminal, at the project's root, and writes no file. Without a terminal it asks nothing of npm.
     - **usage**: release-it-config publish
 - **run**: pnpm dlx @thyi/release-it-config setup
 - **inDetail**:
@@ -30,7 +30,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
       - **everyRun**: A project that publishes today must name its `--target` on every run: its own target to keep publishing, `github-release` to stop.
       - **stop**: `--target github-release` removes the publishing steps from the release workflow, and `release:first-publish` from package.json (`npmOutcomes.Stopped`). npm keeps what was published, and the setup never changes the package's trusted publisher.
       - **monorepo**: Every workspace package that is not private is published, at the root's version, with `pnpm -r publish --access public`. When all are private, the repository makes one GitHub release.
-      - **firstPublish**: With `--target npm`, from a terminal, it also does what `publish` does: on the run that opts in, or while npm does not hold the package.
+      - **firstPublish**: With `--target npm`, from a terminal, it also does what `publish` does: on the run that opts in, or while npm does not hold the latest release.
     - **writes**:
       - **.release-it.json**: Extends the shared configuration, and keeps the project's own `before:init` checks. In a monorepo, it gives every package the root's version.
       - **.github/workflows/release.yml**: My release workflow. It runs only after CI passes on a push to this repository's own `main`, never for a pull request or a fork, and releases only the commit CI tested, without checking it again. It publishes the files CI built; when the CI workflow is not mine, it builds them itself.
@@ -53,7 +53,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
       - **2 publish**: The latest release, when npm does not hold it, after `pnpm build` when there is a build script. The project must be on that release's commit, with nothing uncommitted.
       - **3 trust**: Registers `release.yml` as the package's trusted publisher, so the workflow publishes the next releases.
       - **4 clean up**: Removes `0.0.0-stage`, the placeholder npm makes, once npm lists a release beside it (`npmOutcomes.NotListedYet`).
-    - **approval**: npm asks for your two-factor approval at each step. For a package npm already holds, only step 3 is left.
+    - **approval**: npm asks for your two-factor approval at each step. When npm already holds the latest release, only step 3 is left.
     - **monorepo**: Publishes every public workspace package in one `pnpm -r publish`, then registers the trusted publisher of each one.
 - **output**: What it wrote, one line each, then what is left to do by hand, on standard output. A refusal goes to standard error.
 - **exitCodes**:
@@ -91,13 +91,13 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
     - **description**: Shows what the next release would be, and changes nothing. It is a script of its own because pnpm drops a `--dry-run` typed after `pnpm release`.
   - **release:first-publish**:
     - **command**: release-it-config publish
-    - **description**: For npm: the first publish, by hand (`inDetail.publish`).
+    - **description**: For npm: publishes by hand the release npm does not hold, the first one included (`inDetail.publish`).
 - **monorepoPublishes**: a monorepo: every release publishes these workspace packages, at the root's one version
 - **nodeVersionWritten**: wrote .nvmrc with the setup's own Node, the latest Renovate keeps it at: the release workflow sets Node up from it
 - **packageManagerMoved**: moved packageManager to the setup's own pnpm, the latest Renovate keeps it at: the release workflow installs with `pnpm ci`, which pnpm 10 does not run
 - **npmOutcomes**:
   - **NotInTerminal**: nothing done on npm: not run from a terminal, where npm's two-factor prompt could reach you; run it again from one
-  - **AlreadyOptedIn**: nothing to do: npm holds the package, and the project published there before this run
+  - **AlreadyOptedIn**: nothing to do: npm holds the latest release, and the project published there before this run
   - **NoGitHubRepository**: nothing done on npm: the project's origin is not on github.com, so no workflow can be its trusted publisher
   - **NoReleaseYet**: npm does not hold it and the project has no release yet: after its first release, whose publish step fails (npm sets a trusted publisher only for a package it holds), run the setup again from that release's commit
   - **NotAtRelease**: npm does not hold it: run the setup again from that release's commit with a clean tree, to publish it by hand
