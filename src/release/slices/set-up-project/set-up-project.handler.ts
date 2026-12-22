@@ -47,6 +47,7 @@ import {
   type WorkspacePort,
   getPublishedPackageNames,
 } from '#/release/domain/workspace.port'
+import { listDocuments } from '#/release/slices/set-up-project/checked-documents'
 import {
   CI_WORKFLOW_NAME,
   createCiWorkflow,
@@ -301,6 +302,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
             writtenCiWorkflow !== undefined && hasScript(packageJson, 'build'),
           isArchived: this.listMemberPackages().length > 0,
           isMonorepo,
+          documents: listDocuments(packageJson),
         }),
       ],
       ...(writtenCiWorkflow === undefined ? [] : [[CI_WORKFLOW_PATH, writtenCiWorkflow] as const]),
@@ -481,6 +483,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
           recordsContract:
             this.project.readText(CONTRACT_FILE_PATH) !== undefined &&
             hasDependency(packageJson, '@thyi/contract'),
+          documents: listDocuments(packageJson),
         })
   }
 

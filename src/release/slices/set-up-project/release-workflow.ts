@@ -20,6 +20,7 @@ import {
   GITHUB_PACKAGES_REGISTRY_URL,
   type ReleaseTarget,
 } from '#/release/contracts/release-targets'
+import type { Documents } from '#/release/slices/set-up-project/checked-documents'
 import { archiveCompiledOutput } from '#/release/slices/set-up-project/compiled-output-archive'
 import { usePins } from '#/release/slices/set-up-project/project-workflows'
 
@@ -37,11 +38,14 @@ export type ReleaseWorkflowOptions = {
   isArchived: boolean
   /** A monorepo publishes every workspace package that is not private, at one version. */
   isMonorepo: boolean
+  /** The documents that run no CI: a tested commit they alone followed is released. */
+  documents: Documents
 }
 
 const JOB = 'release-and-publish'
 
 const STEP = {
+  tested: 'Release only the commit CI tested',
   installNode: 'Install Node.js',
   verifyNpm: 'Verify NPM CLI for Trusted Publishing',
   download: 'Download compiled output',
@@ -79,6 +83,20 @@ const removeSteps = (job: YAMLMap, names: Array<string>): void => {
   steps.items = steps.items.filter(
     (step) => !(isMap(step) && names.includes(String(step.get('name')))),
   )
+}
+
+/** One value a line, as the template writes a list its script reads. */
+const createLines = (values: ReadonlyArray<string>): Scalar => {
+  const lines = new Scalar(values.join('\n'))
+  lines.type = Scalar.BLOCK_LITERAL
+
+  return lines
+}
+
+const nameDocuments = (job: YAMLMap, { skipped, checked }: Documents): void => {
+  const environment = getMap(findStep(job, STEP.tested).get('env'), `${STEP.tested}'s env`)
+  environment.set('DOCUMENTS', createLines(skipped.map((path) => `:(exclude)${path}`)))
+  environment.set('CHECKED_DOCUMENTS', createLines(checked))
 }
 
 const chainAfter = (document: Document, ciWorkflowName: string): void => {
@@ -198,11 +216,13 @@ export const createReleaseWorkflow = ({
   downloadsCompiledOutput,
   isArchived,
   isMonorepo,
+  documents,
 }: ReleaseWorkflowOptions): string => {
   const document = parseDocument(usePins(template, actionPins))
   const job = getJob(document)
 
   chainAfter(document, ciWorkflowName)
+  nameDocuments(job, documents)
 
   if (!downloadsCompiledOutput) buildInPlace(document, job, hasBuildScript)
   else if (isArchived) archiveCompiledOutput(document, getSteps(job))

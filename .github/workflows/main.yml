@@ -25,6 +25,17 @@ on:
   # Renovate update ran everything twice, and a private repository pays for each run
   push:
     branches: ['main']
+    # Never for documents alone, but for those a check reads. The release workflow holds the same
+    # list: it releases a commit the CI tested when documents alone followed it
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!plan.md'
+      - '!handoff.md'
+      - '!AGENTS.md'
+      - docs/contract-reference.md
+      - docs/rules/**
+      - docs/adr/**
   pull_request:
     branches: ['**']
   workflow_dispatch:

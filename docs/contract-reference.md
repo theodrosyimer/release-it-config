@@ -229,13 +229,13 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
   - **description**: The other files release-it reads a configuration from. The setup refuses a project that has one, because release-it would mix it with `.release-it.json`.
 - **packageJson**:
   - **path**: package.json
-  - **description**: Tells the setup what kind of project it is. It gains the release scripts, release-it's development dependencies, and a recent pnpm. A `release-it` key in it is refused.
+  - **description**: Tells the setup what kind of project it is. It gains the release scripts, release-it's development dependencies, and a recent pnpm. A `release-it` key in it is refused. Its `release-it-config.checkedDocuments` lists the documents a check of the project reads.
 - **releaseWorkflow**:
   - **path**: .github/workflows/release.yml
-  - **description**: My release workflow, for the project's target. It runs after CI passes on `main`.
+  - **description**: My release workflow, for the project's target. It runs after CI passes on `main`, and releases the commit CI tested, with the documents pushed after it.
 - **ciWorkflow**:
   - **path**: .github/workflows/main.yml
-  - **description**: My CI workflow, for a project that has none. Its first line says the setup wrote it: a later run updates it, and keeps the versions its actions are pinned at. A CI workflow without that line is the project's own, and is kept.
+  - **description**: My CI workflow, for a project that has none. A push to `main` that changes documents alone does not run it: `docs/`, `plan.md`, `handoff.md` and `AGENTS.md`, but for `docs/contract-reference.md`, `docs/rules/`, `docs/adr/`, what `files` publishes of `docs/`, and `checkedDocuments`. Its first line says the setup wrote it: a later run updates it, and keeps the versions its actions are pinned at. A CI workflow without that line is the project's own, and is kept.
 - **contractFile**:
   - **path**: contract.json
   - **description**: `@thyi/contract`'s. When it exists and the project installs `@thyi/contract`, the CI workflow the setup writes also runs `contract reference check`.

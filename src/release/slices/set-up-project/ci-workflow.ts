@@ -4,6 +4,7 @@
  */
 import { type Document, isMap, isSeq, parseDocument } from 'yaml'
 
+import type { Documents } from '#/release/slices/set-up-project/checked-documents'
 import {
   type Monorepo,
   listMonorepoScripts,
@@ -119,13 +120,22 @@ const holdToBudget = (document: Document, seconds: number): void => {
   document.setIn(['jobs', 'budget', 'steps', 0, 'env', 'BUDGET_SECONDS'], seconds)
 }
 
+/** GitHub reads the last pattern a file matches: every file, documents out, the checked ones back. */
+const leaveOutDocuments = (document: Document, { skipped, checked }: Documents): void => {
+  document.setIn(
+    ['on', 'push', 'paths'],
+    document.createNode(['**', ...skipped.map((path) => `!${path}`), ...checked]),
+  )
+}
+
 export const createCiWorkflow = (
   options: CiWorkflowOptions & {
     /** Whether the package records its contract with @thyi/contract. */
     recordsContract: boolean
+    documents: Documents
   },
 ): string => {
-  const { template, testConfig, recordsContract, monorepo } = options
+  const { template, testConfig, recordsContract, monorepo, documents } = options
   const document = parseDocument(template)
 
   leaveOutMissingScripts(document, listScripts(options))
@@ -134,6 +144,7 @@ export const createCiWorkflow = (
 
   if (!recordsContract) leaveOutContractCheck(document)
   holdToBudget(document, testConfig.BUDGETS.ci.seconds)
+  leaveOutDocuments(document, documents)
 
   return `${CI_WORKFLOW_MARKER}\n${document.toString({ lineWidth: 0, flowCollectionPadding: false })}`
 }

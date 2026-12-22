@@ -40,13 +40,27 @@ jobs:
 
       # Only the commit the CI run tested is released, from the files that run compiled: when main
       # has moved past it, the CI run of the newer commit starts the release instead, so no check
-      # runs twice here
+      # runs twice here. Documents alone run no CI (the CI workflow's paths, the same list): when
+      # nothing else followed the tested commit, it is released with them
       - name: Release only the commit CI tested
         id: tested
         env:
           TESTED_COMMIT: ${{ github.event.workflow_run.head_sha }}
+          DOCUMENTS: |-
+            :(exclude)docs/**
+            :(exclude)plan.md
+            :(exclude)handoff.md
+            :(exclude)AGENTS.md
+          CHECKED_DOCUMENTS: |-
+            docs/contract-reference.md
+            docs/rules/**
+            docs/adr/**
+        # The two lists hold one git pattern a line: split there, and never expanded by the shell
         run: |
-          if [ "$(git rev-parse HEAD)" = "$TESTED_COMMIT" ]; then
+          set -f
+          IFS=$'\n'
+          changed="$(git diff --name-only "$TESTED_COMMIT" HEAD -- . $DOCUMENTS && git diff --name-only "$TESTED_COMMIT" HEAD -- $CHECKED_DOCUMENTS)" || changed=unknown
+          if [ -z "$changed" ]; then
             echo "current=true" >> "$GITHUB_OUTPUT"
           else
             echo "main has moved past ${TESTED_COMMIT}: the CI run of the newer commit releases it"

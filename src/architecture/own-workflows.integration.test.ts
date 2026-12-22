@@ -23,6 +23,7 @@ import {
   createVulnerabilityFixTemplateFixture,
 } from '#/release/infrastructure/project/scratch-project.fixture'
 import { readTestConfigContract } from '#/release/infrastructure/test-config/read-test-config-contract'
+import { listDocuments } from '#/release/slices/set-up-project/checked-documents'
 import { CI_WORKFLOW_NAME, createCiWorkflow } from '#/release/slices/set-up-project/ci-workflow'
 import {
   getActionPins,
@@ -38,17 +39,17 @@ it('runs the CI workflow the setup writes', async () => {
   const testConfig = await readTestConfigContract(ROOT)
 
   if (testConfig === undefined) throw new Error('@thyi/test-config is not installed')
+  const { fields: packageJson } = parsePackageJson(project.readText(PACKAGE_JSON_PATH) ?? '{}')
   const workflow = createCiWorkflow({
     template: usePins(
       createCiWorkflowTemplateFixture(),
       getActionPins(readProjectWorkflows(project).filter(({ path }) => path === CI_WORKFLOW_PATH)),
     ),
     testConfig,
-    scripts: Object.keys(
-      parsePackageJson(project.readText(PACKAGE_JSON_PATH) ?? '{}').fields.scripts ?? {},
-    ),
+    scripts: Object.keys(packageJson.scripts ?? {}),
     monorepo: undefined,
     recordsContract: project.readText(CONTRACT_FILE_PATH) !== undefined,
+    documents: listDocuments(packageJson),
   })
 
   await expect(new OxfmtFormatter(ROOT).format(CI_WORKFLOW_PATH, workflow)).toMatchFileSnapshot(
@@ -68,6 +69,9 @@ it('fixes its vulnerabilities each day with the workflow the setup writes, from 
 })
 
 it('releases with the workflow the setup writes, after its own CI workflow', async () => {
+  const { fields: packageJson } = parsePackageJson(
+    new NodeProject(ROOT).readText(PACKAGE_JSON_PATH) ?? '{}',
+  )
   const workflow = createReleaseWorkflow({
     template: createReleaseWorkflowTemplateFixture(),
     target: 'npm',
@@ -77,6 +81,7 @@ it('releases with the workflow the setup writes, after its own CI workflow', asy
     downloadsCompiledOutput: true,
     isArchived: false,
     isMonorepo: false,
+    documents: listDocuments(packageJson),
   })
 
   await expect(

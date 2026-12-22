@@ -3,8 +3,9 @@
  * with real git: its Given written as files, its When run through the handler.
  */
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, matchesGlob, resolve } from 'node:path'
 
 import { COMMIT_TYPES } from '@thyi/oxc-config/commitlint'
 import {
@@ -21,6 +22,7 @@ import { z } from 'zod'
 import { VULNERABILITY_FIX_WORKFLOW_PATH } from '#/release/contracts/project-layout'
 import { OxfmtFormatter } from '#/release/infrastructure/formatter/oxfmt-formatter'
 import { GitCliRepository } from '#/release/infrastructure/git/git-cli-repository'
+import { stripRepositoryVariables } from '#/release/infrastructure/git/strip-repository-variables'
 import { NpmRegistryFake } from '#/release/infrastructure/npm/npm-registry.fake'
 import { PnpmWorkspace } from '#/release/infrastructure/pnpm/pnpm-workspace'
 import {
@@ -156,6 +158,31 @@ const readCiWorkflow = (scratch: ScratchProject) =>
   z
     .looseObject({ name: z.string(), jobs: z.record(z.string(), ciJobSchema) })
     .parse(parse(scratch.project.readText('.github/workflows/main.yml') ?? ''))
+
+const ciTriggersSchema = z.looseObject({
+  on: z.object({
+    push: z.object({ branches: z.array(z.string()), paths: z.array(z.string()).optional() }),
+    pull_request: z.looseObject({ branches: z.array(z.string()) }),
+  }),
+})
+
+const readCiTriggers = (scratch: ScratchProject) =>
+  ciTriggersSchema.parse(parse(scratch.project.readText('.github/workflows/main.yml') ?? '')).on
+
+/**
+ * Whether the written CI runs for a push to main that changes the files given, as GitHub reads its
+ * paths: a file counts when the last pattern it matches is no exclusion, and one that counts is
+ * enough.
+ */
+const runsForPush = (scratch: ScratchProject, files: ReadonlyArray<string>): boolean => {
+  const { paths = ['**'] } = readCiTriggers(scratch).push
+
+  return files.some((file) => {
+    const last = paths.findLast((pattern) => matchesGlob(file, pattern.replace(/^!/, '')))
+
+    return last !== undefined && !last.startsWith('!')
+  })
+}
 
 /** The commands a job's steps run. */
 const getRuns = (job: z.infer<typeof ciJobSchema> | undefined): Array<string> =>
@@ -422,7 +449,7 @@ describe(SLICE, () => {
       setUp(scratch)
 
       expect(readCiWorkflow(scratch)['on']).toStrictEqual({
-        push: { branches: ['main'] },
+        push: { branches: ['main'], paths: readCiTriggers(scratch).push.paths },
         pull_request: { branches: ['**'] },
         workflow_dispatch: null,
       })
@@ -564,6 +591,133 @@ describe(SLICE, () => {
           .flatMap(getRuns)
           .filter((run) => run.includes('contract')),
       ).toStrictEqual([])
+    })
+  })
+
+  describe('Scenario: A push of documents alone', () => {
+    it.each([
+      { files: ['docs/performance/optimizations/README.md', 'plan.md'], runs: false },
+      { files: ['handoff.md', 'AGENTS.md'], runs: false },
+      { files: ['docs/contract-reference.md'], runs: true },
+      { files: ['docs/rules/hooks.md'], runs: true },
+      { files: ['docs/adr/0001-layers.md'], runs: true },
+      { files: ['README.md'], runs: true },
+      { files: ['skills/tool/SKILL.md'], runs: true },
+      { files: ['src/docs/parse.ts'], runs: true },
+      { files: ['plan.md', 'src/parse.ts'], runs: true },
+    ])('runs the CI: $runs, for a push of $files', ({ files, runs }) => {
+      const scratch = createTestedPackage()
+
+      setUp(scratch)
+
+      expect(runsForPush(scratch, files)).toBe(runs)
+    })
+
+    it('leaves out no file of a pull request', () => {
+      const scratch = createTestedPackage()
+
+      setUp(scratch)
+
+      expect(readCiTriggers(scratch).pull_request).toStrictEqual({ branches: ['**'] })
+    })
+  })
+
+  describe('Scenario: A document the project checks itself', () => {
+    it('runs the CI for a push of docs/code-architecture.md, and still not for another document', () => {
+      const scratch = createTestedPackage(TESTED_SCRIPTS, {
+        'package.json': createPackageJsonFixture({
+          scripts: TESTED_SCRIPTS,
+          'release-it-config': { checkedDocuments: ['docs/code-architecture.md'] },
+        }),
+      })
+
+      setUp(scratch)
+
+      expect({
+        named: runsForPush(scratch, ['docs/code-architecture.md']),
+        other: runsForPush(scratch, ['docs/another.md']),
+      }).toStrictEqual({ named: true, other: false })
+    })
+  })
+
+  describe('Scenario: A package that publishes its documents', () => {
+    it.each(['docs', './docs/', 'docs/**'])(
+      'runs the CI for a push of docs/, and still not for plan.md, files naming %s',
+      (published) => {
+        const scratch = createTestedPackage(TESTED_SCRIPTS, {
+          'package.json': createPackageJsonFixture({
+            scripts: TESTED_SCRIPTS,
+            files: ['dist', published],
+          }),
+        })
+
+        setUp(scratch)
+
+        expect({
+          docs: runsForPush(scratch, ['docs/guide/start.md']),
+          plan: runsForPush(scratch, ['plan.md']),
+        }).toStrictEqual({ docs: true, plan: false })
+      },
+    )
+  })
+
+  describe('Scenario: Documents pushed while the CI ran', () => {
+    /** Whether the written release workflow releases a tested commit the files given followed. */
+    const releasesAfter = (later: Readonly<Record<string, string>>): boolean => {
+      const scratch = createTestedPackage()
+      setUp(scratch)
+      const { job } = readWorkflow(scratch)
+      const step = job.steps.find(({ name }) => name === 'Release only the commit CI tested')
+      const folder = mkdtempSync(join(tmpdir(), 'release-it-config-tested-'))
+      scratches.push({ ...scratch, remove: () => rmSync(folder, { recursive: true, force: true }) })
+      const output = join(folder, '.git', 'github-output')
+      const env = stripRepositoryVariables(process.env)
+
+      const git = (...words: Array<string>): string =>
+        spawnSync(
+          'git',
+          [
+            '-c',
+            'user.name=release-it-config',
+            '-c',
+            'user.email=release-it-config@example.com',
+            '-c',
+            'commit.gpgsign=false',
+            ...words,
+          ],
+          { cwd: folder, encoding: 'utf8', env },
+        ).stdout.trim()
+
+      const commit = (files: Readonly<Record<string, string>>): void => {
+        for (const [path, text] of Object.entries(files)) {
+          mkdirSync(dirname(join(folder, path)), { recursive: true })
+          writeFileSync(join(folder, path), text)
+        }
+        git('add', '--all')
+        git('commit', '--quiet', '--message', 'a change')
+      }
+
+      git('init', '--quiet')
+      commit({ 'src/parse.ts': 'one\n' })
+      const tested = git('rev-parse', 'HEAD')
+      commit(later)
+      writeFileSync(output, '')
+      spawnSync('bash', ['-e', '-c', step?.run ?? 'exit 1'], {
+        cwd: folder,
+        env: { ...env, ...step?.env, TESTED_COMMIT: tested, GITHUB_OUTPUT: output },
+      })
+
+      return readFileSync(output, 'utf8') === 'current=true\n'
+    }
+
+    it.each([
+      { later: {}, releases: true },
+      { later: { 'plan.md': 'a plan\n' }, releases: true },
+      { later: { 'docs/pages/a.md': 'a page\n', 'AGENTS.md': 'a rule\n' }, releases: true },
+      { later: { 'docs/rules/hooks.md': 'a rule\n' }, releases: false },
+      { later: { 'plan.md': 'a plan\n', 'src/parse.ts': 'two\n' }, releases: false },
+    ])('releases the tested commit: $releases, after $later', ({ later, releases }) => {
+      expect(releasesAfter(later)).toBe(releases)
     })
   })
 

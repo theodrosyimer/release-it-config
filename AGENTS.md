@@ -167,6 +167,12 @@ its files are the owner's baseline, changed only by the owner's word.
   never on both. In a private repository GitHub Actions is paid by the minute, each job rounded up, and
   Renovate rebases every open pull request at each push to `main`: push there once, with everything
   ready.
+- **A push to `main` that changes documents alone runs no CI** (owner, 2026-12-22): `docs/`, `plan.md`,
+  `handoff.md` and `AGENTS.md`, but for what a check reads or npm publishes. Both workflows take the
+  list from `checked-documents.ts`: the release goes ahead when documents alone followed the tested
+  commit, since no CI run of theirs will start it. A pull request always runs, because Renovate merges
+  on its checks. What a skipped document breaks, its format or a test that reads it, shows at the next
+  push that runs, so the pre-commit hook holds it first.
 - **Every project gets its release workflow from the setup**: releases run only in CI, and npm's
   trusted publishing accepts a publish only from the workflow file named on npmjs.com (owner,
   2026-12-10, on `docs/settings-by-kind-of-project.md`, "Where a release can go").

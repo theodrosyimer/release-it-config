@@ -31,6 +31,10 @@ export const packageJsonSchema = z.looseObject({
   devDependencies: dependenciesSchema,
   peerDependencies: dependenciesSchema,
   'release-it': z.unknown().optional(),
+  // What the project tells this setup: the documents a check of its own reads
+  'release-it-config': z
+    .looseObject({ checkedDocuments: z.array(z.string()).optional() })
+    .optional(),
 })
 
 export type PackageJson = z.infer<typeof packageJsonSchema>
