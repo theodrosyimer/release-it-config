@@ -16,6 +16,8 @@ import {
 } from '#/release/infrastructure/project/scratch-project.fixture'
 import { PublishToNpmHandler } from '#/release/slices/publish-to-npm/publish-to-npm.handler'
 
+const SLICE = 'release-it-config/release/publish-to-npm'
+
 const scratches: Array<ScratchProject> = []
 
 afterEach(() => {
@@ -40,7 +42,7 @@ const publish = (scratch: ScratchProject, npmRegistry: NpmRegistryFake, interact
     new PnpmWorkspace(scratch.root),
   ).execute({ interactive })
 
-describe('release-it-config/release/publish-to-npm', () => {
+describe(SLICE, () => {
   describe("Scenario: The owner publishes a new package's release", () => {
     it('signs in, builds and publishes the release, then adds the trusted publisher, writing no file', () => {
       const scratch = createReleasedPackage({ scripts: { build: 'tsc' } })

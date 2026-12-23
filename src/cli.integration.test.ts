@@ -38,6 +38,8 @@ const CLI = ON_COMPILED_OUTPUT
   ? [resolve(import.meta.dirname, '../dist/cli.js')]
   : ['--conditions=@repo/source', resolve(import.meta.dirname, 'cli.ts')]
 
+const SLICE = 'release-it-config/release/set-up-project'
+
 /** This package's root, where `pnpm build` and `pnpm pack` run. */
 const OWN_ROOT = resolve(import.meta.dirname, '..')
 
@@ -510,7 +512,7 @@ describe('the published manifest', () => {
   }, 120_000)
 })
 
-describe('release-it-config/release/set-up-project', () => {
+describe(SLICE, () => {
   describe('Scenario: The setup as npm publishes it', () => {
     it("sets packageManager to the pnpm of the setup's source package.json, run from the packed package", () => {
       const scratch = createScratch({

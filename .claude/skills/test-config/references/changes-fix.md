@@ -8,12 +8,12 @@ Fixes the files the work tree changed against `HEAD`: staged, unstaged and untra
 not ignore, a deleted one left out. It runs, each whatever the other answered, their output on
 standard error:
 
-1. `node --run lint -- <files>`, oxc-config's `oxlint --fix`, over the changed files oxlint lints:
+1. `pnpm run lint <files>`, oxc-config's `oxlint --fix`, over the changed files oxlint lints:
    `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`;
-2. `node --run format -- <files>`, oxc-config's `oxfmt`, over every changed file.
+2. `pnpm run format <files>`, oxc-config's `oxfmt`, over every changed file.
 
 At a monorepo's root, one whose `pnpm-workspace.yaml` lists packages, `lint` is each package's own,
-run from its folder over the files it holds, `cd <package> && node --run lint -- <files from it>`: the
+run from its folder over the files it holds, `pnpm --dir <package> run lint <files from it>`: the
 root's `lint` lints the root's tooling alone, then hands the files to turbo. `format` stays the
 root's, over every changed file. A changed file in no package is formatted, not linted.
 
@@ -24,8 +24,8 @@ Then it prints on standard output:
 {
   "files": ["src/parse.ts"],
   "ran": [
-    { "command": "node --run lint -- src/parse.ts", "exitCode": 0 },
-    { "command": "node --run format -- src/parse.ts", "exitCode": 0 }
+    { "command": "pnpm run lint src/parse.ts", "exitCode": 0 },
+    { "command": "pnpm run format src/parse.ts", "exitCode": 0 }
   ]
 }
 ```

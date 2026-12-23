@@ -140,7 +140,7 @@ its files are the owner's baseline, changed only by the owner's word.
   is its copy, never edited here; `fitness.config.json` and `fitness/pending/` are this project's.
   `pnpm test:architecture` runs them, the pre-commit gate and the CI too. Its test-names function
   holds every scenario of `src/release/prd.json` to a test under `describe('<slice id>')` >
-  `describe('Scenario: <scenario>')`, the slice id written as a literal there.
+  `describe('Scenario: <scenario>')`.
 - **A project's test scripts are `@thyi/test-config`'s** (owner, 2026-12-19): the CI workflow
   this setup writes runs the script names test-config's contract lists for a library, read from
   that exported list in the copy the project installs (owner, 2026-12-21), never a dependency of

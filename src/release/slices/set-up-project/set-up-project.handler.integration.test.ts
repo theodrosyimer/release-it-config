@@ -49,6 +49,8 @@ import {
 } from '#/release/slices/set-up-project/set-up-project.handler'
 import { testConfigContractSchema } from '#/release/slices/set-up-project/test-config-contract'
 
+const SLICE = 'release-it-config/release/set-up-project'
+
 /** This repository's own oxfmt, the formatter a project like @thyi/oxc-config checks with. */
 const OXFMT = resolve(import.meta.dirname, '../../../../node_modules/.bin/oxfmt')
 
@@ -293,7 +295,7 @@ const runPublishStep = (scratch: ScratchProject, isPrivate: boolean): Array<stri
 
 const NPM_STEPS = ['Verify NPM CLI for Trusted Publishing', 'Publish']
 
-describe('release-it-config/release/set-up-project', () => {
+describe(SLICE, () => {
   describe('Scenario: The owner sets up an npm package', () => {
     it('extends the shared configuration, writes the release workflow after the CI workflow, and adds the release scripts and exact devDependencies', () => {
       const scratch = createScratch({

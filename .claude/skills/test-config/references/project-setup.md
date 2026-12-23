@@ -29,7 +29,7 @@ on standard output, exit code 0:
   setup would write, is the project's and stays as written, whatever options it adds. A Stryker
   config under another name than `stryker.config.mjs` is replaced, its `mutate` list with it: to keep
   the list, move it first to a `stryker.config.mjs` that spreads `STRYKER_PARENT_CONFIG`.
-- Versions: a tool the package ships with, in its `dependencies`, stays there alone; a package's version past the setup's stays, and a tool the catalog lists keeps its own,
+- Versions: a package's version past the setup's stays, and a tool the catalog lists keeps its own,
   but for Stryker's packages and `@thyi/test-config`.
 - `notices`: what the owner should know that the setup could not do, when there is any. Without
   fitness, one says the gates run no `fitness project check`: run `project setup` again once

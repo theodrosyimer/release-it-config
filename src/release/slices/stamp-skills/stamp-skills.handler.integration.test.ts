@@ -11,6 +11,8 @@ import {
 } from '#/release/infrastructure/project/scratch-project.fixture'
 import { StampSkillsHandler } from '#/release/slices/stamp-skills/stamp-skills.handler'
 
+const SLICE = 'release-it-config/release/stamp-skills'
+
 const SKILL_PATH = 'skills/tool/SKILL.md'
 
 /** A skill as oxfmt writes one: a folded description, the metadata given, a body with its own ---. */
@@ -36,7 +38,7 @@ const createPackage = (files: Record<string, string>): ScratchProject => {
 const stamp = (scratch: ScratchProject) =>
   new StampSkillsHandler(scratch.project).execute({ version: '1.3.0' })
 
-describe('release-it-config/release/stamp-skills', () => {
+describe(SLICE, () => {
   describe('Scenario: The release of a package that ships skills', () => {
     it("gives each skill the release's version and keeps every other byte", () => {
       const scratch = createPackage({
