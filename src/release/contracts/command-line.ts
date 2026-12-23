@@ -104,6 +104,11 @@ export const COMMAND_LINE = {
         problem: 'A script my CI workflow runs is missing.',
         fix: 'run the commands the fault names',
       },
+      'checked-document-invalid': {
+        problem:
+          "An entry of package.json's `release-it-config.checkedDocuments` is no plain path of a file or a folder.",
+        fix: 'name the file or the folder itself, with no pattern: a folder covers all it holds',
+      },
       'main-workflow-taken': {
         problem:
           'The project has no CI workflow, and its `.github/workflows/main.yml`, where my CI workflow goes, is another workflow of its own.',

@@ -37,6 +37,7 @@ import {
 } from '#/release/infrastructure/project/scratch-project.fixture'
 import { CI_WORKFLOW_MARKER } from '#/release/slices/set-up-project/ci-workflow'
 import {
+  CheckedDocumentInvalidError,
   MainWorkflowTakenError,
   MissingTestScriptsError,
   OutputOutsideDistError,
@@ -705,9 +706,10 @@ describe(SLICE, () => {
       '../a.md',
       'docs/',
       'docs/a b.md',
+      'docs/a+b.md',
       '${{ secrets.TOKEN }}',
       '',
-    ])('refuses %j, which is no plain path of a file or a folder', (entry) => {
+    ])('refuses %j, which is no plain path of a file or a folder, and writes nothing', (entry) => {
       const scratch = createTestedPackage(TESTED_SCRIPTS, {
         'package.json': createPackageJsonFixture({
           scripts: TESTED_SCRIPTS,
@@ -715,7 +717,11 @@ describe(SLICE, () => {
         }),
       })
 
-      expect(() => setUp(scratch)).toThrow(/a file or a folder/)
+      expect(setUp(scratch)).toStrictEqual({
+        _tag: 'Refused',
+        error: new CheckedDocumentInvalidError(entry),
+      })
+      expect(scratch.project.readText('.github/workflows/main.yml')).toBeUndefined()
     })
 
     it('runs the CI for what a published folder holds, its name holding a dot or not', () => {
@@ -761,6 +767,8 @@ describe(SLICE, () => {
       { files: ['docs/v1/*.md'], pushed: 'docs/v2/a.md', runs: false },
       { files: ['dist', '!docs/internal'], pushed: 'docs/a.md', runs: false },
       { files: ['src/**/*.md'], pushed: 'docs/a.md', runs: false },
+      { files: ['./'], pushed: 'plan.md', runs: true },
+      { files: [''], pushed: 'docs/a.md', runs: true },
     ])(
       'runs the CI: $runs, for a push of $pushed, files naming $files',
       ({ files, pushed, runs }) => {
@@ -989,6 +997,20 @@ describe(SLICE, () => {
           ({ name }) => name === 'Release only the commit CI tested',
         )?.env,
       ).toMatchObject({ DOCUMENTS: '', CHECKED_DOCUMENTS: '' })
+    })
+  })
+
+  describe("Scenario: The setup's own CI workflow, named with --after", () => {
+    it('is still mine: the release keeps the documents its paths leave out', () => {
+      const scratch = createTestedPackage()
+      setUp(scratch)
+      const release = scratch.project.readText('.github/workflows/release.yml')
+
+      expect(setUp(scratch, { after: 'NPM Package CI' })).toMatchObject({
+        _tag: 'SetUp',
+        written: [],
+      })
+      expect(scratch.project.readText('.github/workflows/release.yml')).toBe(release)
     })
   })
 

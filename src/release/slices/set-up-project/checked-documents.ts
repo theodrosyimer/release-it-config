@@ -37,7 +37,8 @@ const listPublished = (entry: string, documents: ReadonlyArray<string>): Readonl
   const pattern = names.findIndex((name) => !isPlainPath(name))
   const folder = (pattern === -1 ? names : names.slice(0, pattern)).join('/')
 
-  if (folder === '') return pattern === -1 ? [] : documents
+  // The root itself (`./`), or a pattern that starts at it
+  if (folder === '') return documents
 
   return isWithin(folder, documents) ? [folder] : []
 }

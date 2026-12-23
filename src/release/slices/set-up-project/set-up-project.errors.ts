@@ -130,6 +130,18 @@ export class SeveralCiWorkflowsError {
   }
 }
 
+export class CheckedDocumentInvalidError {
+  readonly _tag = 'CheckedDocumentInvalidError'
+  readonly code = 'checked-document-invalid'
+  readonly problem: string
+  readonly fix =
+    "name the file or the folder itself, from the project's root, with letters, digits, `.`, `_`, `@` and `-` alone: a folder covers all it holds; then run the setup again"
+
+  constructor(entry: string) {
+    this.problem = `package.json's release-it-config.checkedDocuments names ${JSON.stringify(entry)}, which is no plain path: GitHub and git read a pattern differently, so the CI and the release would disagree on it`
+  }
+}
+
 export class MainWorkflowTakenError {
   readonly _tag = 'MainWorkflowTakenError'
   readonly code = 'main-workflow-taken'
@@ -203,6 +215,7 @@ export type SetUpProjectError =
   | VersionBehindTagError
   | NothingToPublishError
   | SeveralCiWorkflowsError
+  | CheckedDocumentInvalidError
   | MainWorkflowTakenError
   | UnknownCiWorkflowError
   | MissingTestScriptsError

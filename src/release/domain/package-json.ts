@@ -12,11 +12,12 @@ import { SHARED_CONFIGURATION } from '#/release/contracts/shared-configuration'
 
 /**
  * A file or a folder from the project's root, written plainly: names of letters, digits, `.`, `_`,
- * `@`, `+` and `-`, with `/` between them. No wildcard, no `!`, no `./` and no `..`: such a path
- * means the same to GitHub and to git, and holds nothing a workflow would evaluate.
+ * `@` and `-`, with `/` between them. No wildcard, no `+` or `?` (GitHub reads them as repetitions),
+ * no `!`, no `./` and no `..`: such a path means the same to GitHub and to git, and holds nothing a
+ * workflow would evaluate.
  */
 export const isPlainPath = (path: string): boolean =>
-  path.split('/').every((name) => /^[\w.@+-]+$/.test(name) && name !== '.' && name !== '..')
+  path.split('/').every((name) => /^[\w.@-]+$/.test(name) && name !== '.' && name !== '..')
 
 const dependenciesSchema = z.record(z.string(), z.string()).optional()
 
@@ -41,15 +42,7 @@ export const packageJsonSchema = z.looseObject({
   'release-it': z.unknown().optional(),
   // What the project tells this setup: the documents a check of its own reads
   'release-it-config': z
-    .looseObject({
-      checkedDocuments: z
-        .array(
-          z
-            .string()
-            .refine(isPlainPath, 'checkedDocuments takes the plain path of a file or a folder'),
-        )
-        .optional(),
-    })
+    .looseObject({ checkedDocuments: z.array(z.string()).optional() })
     .optional(),
 })
 

@@ -35,6 +35,7 @@ import {
   getEntryPoints,
   hasDependency,
   hasScript,
+  isPlainPath,
   nameGithubPackagesRegistry,
   parsePackageJson,
   planPackageManager,
@@ -77,6 +78,7 @@ import {
 } from '#/release/slices/set-up-project/release-configuration'
 import { createReleaseWorkflow } from '#/release/slices/set-up-project/release-workflow'
 import {
+  CheckedDocumentInvalidError,
   MainWorkflowTakenError,
   MissingPackageScriptError,
   MissingTestScriptsError,
@@ -223,6 +225,13 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
 
     if (otherConfiguration !== undefined)
       return refuse(new OtherReleaseConfigurationError(otherConfiguration))
+
+    const invalidDocument = packageJson['release-it-config']?.checkedDocuments?.find(
+      (entry) => !isPlainPath(entry),
+    )
+
+    if (invalidDocument !== undefined)
+      return refuse(new CheckedDocumentInvalidError(invalidDocument))
 
     const workflows = readProjectWorkflows(this.project)
     const releaseTarget = this.resolveTarget(packageJson, target, workflows)
@@ -543,7 +552,8 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
           ),
         )
 
-      return named.name
+      // Mine, named or not: the setup writes it again, and the release reads its documents
+      return isWrittenBySetup(named.text) ? undefined : named.name
     }
     const ciWorkflows = workflows.filter(
       (workflow) => workflow.isCi && !isWrittenBySetup(workflow.text),

@@ -133,7 +133,7 @@
             {
               "scenario": "A document the project checks itself",
               "given": [
-                "A package.json whose release-it-config.checkedDocuments names docs/code-architecture.md, the plain path of a file or of a folder; a pattern, a path starting with ! or / or holding .., is refused when package.json is read"
+                "A package.json whose release-it-config.checkedDocuments names docs/code-architecture.md, the plain path of a file or of a folder; a pattern, a + or a ?, a path starting with ! or / or holding .., is refused with CheckedDocumentInvalidError, nothing written"
               ],
               "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
@@ -167,7 +167,7 @@
               ],
               "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
-                "entity": "release.yml names no document: it releases the commit its CI tested, and waits for the CI run of any commit after it"
+                "entity": "release.yml names no document: it releases the commit its CI tested, and waits for the CI run of any commit after it; a CI workflow the setup wrote stays the setup's own when --after names it"
               }
             },
             {
