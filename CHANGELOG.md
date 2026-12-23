@@ -1,5 +1,28 @@
 # Changelog
 
+## [6.1.0](https://github.com/theodrosyimer/release-it-config/compare/6.0.3...6.1.0) (2026-12-23)
+
+### ✨ Features
+
+* **ci:** skip the ci for documents alone ([c246ceb](https://github.com/theodrosyimer/release-it-config/commit/c246ceb40a1a8463685c4cca3ecdf5ca85b188e1))
+* keep private in line with the target ([9cb8ca6](https://github.com/theodrosyimer/release-it-config/commit/9cb8ca6cf5744051eaaa30d392cd89362c67e241))
+
+### 🐛 Bug Fixes
+
+* **ci:** fail a release git cannot compare, check all npm takes ([0450a8e](https://github.com/theodrosyimer/release-it-config/commit/0450a8ed68d2ad21f2bca099042751574a9a97fa))
+* **ci:** read the documents as github reads them ([d790697](https://github.com/theodrosyimer/release-it-config/commit/d790697a418fc1f7e01d00cb0cda1d1fbee78d62))
+* **ci:** refuse a + in a checked document, by name ([95cbded](https://github.com/theodrosyimer/release-it-config/commit/95cbdede0c0470c08ec2739aa946d5061964036b))
+* **ci:** take plain paths for documents, never patterns ([c994f87](https://github.com/theodrosyimer/release-it-config/commit/c994f87a7216b7b0334b13e7f5a77656fd2b64f6))
+* take back the literal slice ids, stay on test-config 1.0.1 ([6fba017](https://github.com/theodrosyimer/release-it-config/commit/6fba017760699b23ee24e8062a192340e5cb2dba))
+
+### 📚 Documentation
+
+* declare the mit licence ([9ac400d](https://github.com/theodrosyimer/release-it-config/commit/9ac400dd8130244ff036b33061a41f488bf7315d))
+
+### ♻️ Code Refactoring
+
+* run the command line on @thyi/command-line ([460bc7f](https://github.com/theodrosyimer/release-it-config/commit/460bc7f3283384dea79f3031be6260e682c01e62))
+
 ## [6.0.3](https://github.com/theodrosyimer/release-it-config/compare/6.0.2...6.0.3) (2026-12-22)
 
 ### 🐛 Bug Fixes
