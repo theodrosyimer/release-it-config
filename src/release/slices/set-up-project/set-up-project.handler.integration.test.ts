@@ -5,7 +5,7 @@
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, matchesGlob, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 
 import { COMMIT_TYPES } from '@thyi/oxc-config/commitlint'
 import {
@@ -170,6 +170,19 @@ const readCiTriggers = (scratch: ScratchProject) =>
   ciTriggersSchema.parse(parse(scratch.project.readText('.github/workflows/main.yml') ?? '')).on
 
 /**
+ * A pattern as GitHub reads the three shapes the setup writes: `**` is every file, a name starting
+ * with a dot included (its default with no filter), `<path>/**` all a folder holds, and any other
+ * the one file of that path. Node's own glob leaves the dot names out of `**`.
+ */
+const matchesPath = (file: string, pattern: string): boolean => {
+  if (pattern === '**') return true
+
+  return pattern.endsWith('/**')
+    ? file.startsWith(pattern.substring(0, pattern.length - 2))
+    : file === pattern
+}
+
+/**
  * Whether the written CI runs for a push to main that changes the files given, as GitHub reads its
  * paths: a file counts when the last pattern it matches is no exclusion, and one that counts is
  * enough.
@@ -178,7 +191,7 @@ const runsForPush = (scratch: ScratchProject, files: ReadonlyArray<string>): boo
   const { paths = ['**'] } = readCiTriggers(scratch).push
 
   return files.some((file) => {
-    const last = paths.findLast((pattern) => matchesGlob(file, pattern.replace(/^!/, '')))
+    const last = paths.findLast((pattern) => matchesPath(file, pattern.replace(/^!/, '')))
 
     return last !== undefined && !last.startsWith('!')
   })
@@ -357,6 +370,11 @@ describe(SLICE, () => {
         template.indexOf('      # The files the CI run compiled'),
         template.indexOf('      - name: Verify dependency integrity'),
       )
+      // The CI is the project's own, which runs for documents too: the release names none
+      const documents = template.substring(
+        template.indexOf('          DOCUMENTS: |-'),
+        template.indexOf('        # The two lists hold one git pattern a line'),
+      )
       expect(scratch.project.readText('.github/workflows/release.yml')).toBe(
         template
           .replace('["NPM Package CI"]', "['validate']")
@@ -365,6 +383,7 @@ describe(SLICE, () => {
             "registry-url: 'https://registry.npmjs.org'",
           )
           .replace('      actions: read # The compiled output, downloaded from the CI run\n', '')
+          .replace(documents, "          DOCUMENTS: ''\n          CHECKED_DOCUMENTS: ''\n")
           .replace(
             download,
             "      - name: Build Package\n        if: steps.tested.outputs.current == 'true'\n        run: pnpm build\n\n",
@@ -605,12 +624,35 @@ describe(SLICE, () => {
       { files: ['skills/tool/SKILL.md'], runs: true },
       { files: ['src/docs/parse.ts'], runs: true },
       { files: ['plan.md', 'src/parse.ts'], runs: true },
+      { files: ['.github/workflows/main.yml'], runs: true },
+      { files: ['.nvmrc'], runs: true },
+      { files: ['docs/.hidden/page.md'], runs: false },
+      { files: ['plan.md/notes.ts'], runs: false },
     ])('runs the CI: $runs, for a push of $files', ({ files, runs }) => {
       const scratch = createTestedPackage()
 
       setUp(scratch)
 
       expect(runsForPush(scratch, files)).toBe(runs)
+    })
+
+    // Each a shape GitHub and git read alike: neither `*` alone, `?`, `+` nor a class is ever written
+    it('writes every path as itself and as all it holds, with no other wildcard', () => {
+      const scratch = createTestedPackage()
+
+      setUp(scratch)
+
+      expect(readCiTriggers(scratch).push.paths).toStrictEqual([
+        '**',
+        ...['docs', 'plan.md', 'handoff.md', 'AGENTS.md'].flatMap((path) => [
+          `!${path}`,
+          `!${path}/**`,
+        ]),
+        ...['docs/contract-reference.md', 'docs/rules', 'docs/adr'].flatMap((path) => [
+          path,
+          `${path}/**`,
+        ]),
+      ])
     })
 
     it('leaves out no file of a pull request', () => {
@@ -637,6 +679,43 @@ describe(SLICE, () => {
         named: runsForPush(scratch, ['docs/code-architecture.md']),
         other: runsForPush(scratch, ['docs/another.md']),
       }).toStrictEqual({ named: true, other: false })
+    })
+
+    it('runs the CI for what a checked folder holds, however deep', () => {
+      const scratch = createTestedPackage(TESTED_SCRIPTS, {
+        'package.json': createPackageJsonFixture({
+          scripts: TESTED_SCRIPTS,
+          'release-it-config': { checkedDocuments: ['docs/guides'] },
+        }),
+      })
+
+      setUp(scratch)
+
+      expect(runsForPush(scratch, ['docs/guides/deep/a.md'])).toBe(true)
+    })
+
+    // GitHub and git read a pattern differently, so none is taken: `!src` would even stop the CI
+    it.each([
+      'docs/*.md',
+      'docs/**',
+      'docs/a?.md',
+      '!src',
+      '/docs/a.md',
+      './docs/a.md',
+      '../a.md',
+      'docs/',
+      'docs/a b.md',
+      '${{ secrets.TOKEN }}',
+      '',
+    ])('refuses %j, which is no plain path of a file or a folder', (entry) => {
+      const scratch = createTestedPackage(TESTED_SCRIPTS, {
+        'package.json': createPackageJsonFixture({
+          scripts: TESTED_SCRIPTS,
+          'release-it-config': { checkedDocuments: [entry] },
+        }),
+      })
+
+      expect(() => setUp(scratch)).toThrow(/a file or a folder/)
     })
 
     it('runs the CI for what a published folder holds, its name holding a dot or not', () => {
@@ -672,6 +751,28 @@ describe(SLICE, () => {
         }).toStrictEqual({ docs: true, plan: false })
       },
     )
+
+    it.each([
+      { files: ['dist', 'AGENTS.md'], pushed: 'AGENTS.md', runs: true },
+      { files: ['dist', 'AGENTS.md'], pushed: 'plan.md', runs: false },
+      { files: ['**/*.md'], pushed: 'plan.md', runs: true },
+      { files: ['docs/guide?.md'], pushed: 'docs/other.md', runs: true },
+      { files: ['docs/v1/*.md'], pushed: 'docs/v1/deep/a.md', runs: true },
+      { files: ['docs/v1/*.md'], pushed: 'docs/v2/a.md', runs: false },
+      { files: ['dist', '!docs/internal'], pushed: 'docs/a.md', runs: false },
+      { files: ['src/**/*.md'], pushed: 'docs/a.md', runs: false },
+    ])(
+      'runs the CI: $runs, for a push of $pushed, files naming $files',
+      ({ files, pushed, runs }) => {
+        const scratch = createTestedPackage(TESTED_SCRIPTS, {
+          'package.json': createPackageJsonFixture({ scripts: TESTED_SCRIPTS, files }),
+        })
+
+        setUp(scratch)
+
+        expect(runsForPush(scratch, [pushed])).toBe(runs)
+      },
+    )
   })
 
   describe('Scenario: Documents pushed while the CI ran', () => {
@@ -679,12 +780,14 @@ describe(SLICE, () => {
     const releasesAfter = (
       later: Readonly<Record<string, string>>,
       checkedDocuments: ReadonlyArray<string> = [],
+      files: Readonly<Record<string, string>> = {},
     ): boolean => {
       const scratch = createTestedPackage(TESTED_SCRIPTS, {
         'package.json': createPackageJsonFixture({
           scripts: TESTED_SCRIPTS,
           'release-it-config': { checkedDocuments },
         }),
+        ...files,
       })
       setUp(scratch)
       const { job } = readWorkflow(scratch)
@@ -737,16 +840,186 @@ describe(SLICE, () => {
       { later: { 'docs/pages/a.md': 'a page\n', 'AGENTS.md': 'a rule\n' }, releases: true },
       { later: { 'docs/rules/hooks.md': 'a rule\n' }, releases: false },
       { later: { 'plan.md': 'a plan\n', 'src/parse.ts': 'two\n' }, releases: false },
+      { later: { 'handoff.md/notes.ts': 'code\n' }, releases: true },
+      { later: { '.github/workflows/other.yml': 'on: push\n' }, releases: false },
     ])('releases the tested commit: $releases, after $later', ({ later, releases }) => {
       expect(releasesAfter(later)).toBe(releases)
     })
 
-    // GitHub's `*` stops at a slash, so the CI skips docs/deep/a.md: the release must not wait for it
-    it('reads a checked pattern as the CI does, its * never crossing a folder', () => {
+    /**
+     * The files, of those given, the two workflows disagree on: each is committed alone on the tested
+     * commit, then the release's step runs as GitHub runs it. A file the CI runs for must hold the
+     * release back, and one it skips must not.
+     */
+    const listDisagreements = (
+      paths: ReadonlyArray<string>,
+      fields: Readonly<Record<string, unknown>> = {},
+    ): Array<string> => {
+      const scratch = createTestedPackage(TESTED_SCRIPTS, {
+        'package.json': createPackageJsonFixture({ scripts: TESTED_SCRIPTS, ...fields }),
+      })
+      setUp(scratch)
+      const { job } = readWorkflow(scratch)
+      const step = job.steps.find(({ name }) => name === 'Release only the commit CI tested')
+      const folder = mkdtempSync(join(tmpdir(), 'release-it-config-agree-'))
+      scratches.push({ ...scratch, remove: () => rmSync(folder, { recursive: true, force: true }) })
+      const output = join(folder, '.git', 'github-output')
+      const env = stripRepositoryVariables(process.env)
+
+      const git = (...words: Array<string>): string =>
+        spawnSync(
+          'git',
+          [
+            '-c',
+            'user.name=release-it-config',
+            '-c',
+            'user.email=release-it-config@example.com',
+            '-c',
+            'commit.gpgsign=false',
+            ...words,
+          ],
+          { cwd: folder, encoding: 'utf8', env },
+        ).stdout.trim()
+
+      git('init', '--quiet')
+      writeFileSync(join(folder, 'tested.ts'), 'one\n')
+      git('add', '--all')
+      git('commit', '--quiet', '--message', 'tested')
+      const tested = git('rev-parse', 'HEAD')
+
+      return paths.filter((path) => {
+        git('checkout', '--quiet', '--detach', tested)
+        git('clean', '--quiet', '--force', '-d')
+        mkdirSync(dirname(join(folder, path)), { recursive: true })
+        writeFileSync(join(folder, path), 'changed\n')
+        git('add', '--all')
+        git('commit', '--quiet', '--message', 'a change')
+        writeFileSync(output, '')
+        spawnSync(
+          'bash',
+          ['--noprofile', '--norc', '-eo', 'pipefail', '-c', step?.run ?? 'exit 1'],
+          {
+            cwd: folder,
+            env: { ...env, ...step?.env, TESTED_COMMIT: tested, GITHUB_OUTPUT: output },
+          },
+        )
+        const releases = readFileSync(output, 'utf8') === 'current=true\n'
+
+        return releases === runsForPush(scratch, [path])
+      })
+    }
+
+    const HOSTILE_PATHS = [
+      'docs/a.md',
+      'docs/deep/a.md',
+      'docs/.hidden/a.md',
+      'docs/rules/a.md',
+      'docs/rules',
+      'docs/rules.md',
+      'docs/rulesx/a.md',
+      'docs/adr/0001.md',
+      'docs/adr',
+      'docs/contract-reference.md',
+      'docs/contract-reference.md/x',
+      'docs/contract-reference.md.bak',
+      'docs/a b.md',
+      'docs/*.md',
+      'docs/[x]?+.md',
+      'docs/-rf',
+      'docs',
+      'docsx/a.md',
+      '.docs/a.md',
+      'x/docs/a.md',
+      'plan.md',
+      'plan.md/notes.ts',
+      'plan.md.bak',
+      'x/plan.md',
+      'handoff.md',
+      'handoff.md/x',
+      'AGENTS.md',
+      'AGENTS.md/sub/y',
+      'x/AGENTS.md',
+      'README.md',
+      'package.json',
+      'pnpm-lock.yaml',
+      'src/a.md',
+      '.nvmrc',
+      '.github/workflows/other.yml',
+      '-rf',
+      ':(exclude)src',
+      '!docs',
+    ]
+
+    it('agrees with the CI on every file: it waits for the ones the CI runs for, and no other', () => {
+      expect(listDisagreements(HOSTILE_PATHS)).toStrictEqual([])
+    })
+
+    it('agrees with the CI on every file of a project that names and publishes documents', () => {
+      expect(
+        listDisagreements(
+          [
+            ...HOSTILE_PATHS,
+            'docs/guides',
+            'docs/guides/deep/a.md',
+            'docs/guidesx.md',
+            'docs/v1.2/page.md',
+            'docs/v1.2x',
+            'docs/site/a.md',
+          ],
+          {
+            'release-it-config': { checkedDocuments: ['docs/guides', 'handoff.md'] },
+            files: ['dist', './docs/v1.2/', 'docs/site/*.md', 'AGENTS.md', '!docs/internal'],
+          },
+        ),
+      ).toStrictEqual([])
+    })
+
+    it('waits for the CI of what a checked folder holds, however deep', () => {
+      expect(releasesAfter({ 'docs/guides/deep/a.md': 'a page\n' }, ['docs/guides'])).toBe(false)
+    })
+  })
+
+  describe('Scenario: A project that keeps a CI workflow of its own', () => {
+    it('releases the tested commit alone: its CI runs for documents too', () => {
+      const scratch = createScratch({ 'package.json': createPackageJsonFixture() })
+      setUp(scratch)
+
+      expect(
+        readWorkflow(scratch).job.steps.find(
+          ({ name }) => name === 'Release only the commit CI tested',
+        )?.env,
+      ).toMatchObject({ DOCUMENTS: '', CHECKED_DOCUMENTS: '' })
+    })
+  })
+
+  describe('Scenario: A docs folder that holds a package', () => {
+    it('runs the CI for docs/, a package of its own, and still not for plan.md', () => {
+      const scratch = createTestedPackage(TESTED_SCRIPTS, {
+        'docs/package.json': '{ "name": "docs", "private": true }\n',
+      })
+
+      setUp(scratch)
+
       expect({
-        deeper: releasesAfter({ 'docs/deep/a.md': 'a page\n' }, ['docs/*.md']),
-        named: releasesAfter({ 'docs/a.md': 'a page\n' }, ['docs/*.md']),
-      }).toStrictEqual({ deeper: true, named: false })
+        docs: runsForPush(scratch, ['docs/src/index.ts']),
+        plan: runsForPush(scratch, ['plan.md']),
+      }).toStrictEqual({ docs: true, plan: false })
+    })
+
+    it('runs the CI for docs/, which holds a package of the workspace', () => {
+      const scratch = createTestedMonorepo()
+      scratch.project.writeText(
+        'pnpm-workspace.yaml',
+        'packages:\n  - "packages/*"\n  - "apps/*"\n  - "docs/*"\n',
+      )
+      scratch.project.writeText(
+        'docs/site/package.json',
+        '{ "name": "@acme/site", "private": true }\n',
+      )
+
+      setUp(scratch)
+
+      expect(runsForPush(scratch, ['docs/site/src/index.ts'])).toBe(true)
     })
   })
 

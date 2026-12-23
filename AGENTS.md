@@ -168,9 +168,13 @@ its files are the owner's baseline, changed only by the owner's word.
   Renovate rebases every open pull request at each push to `main`: push there once, with everything
   ready.
 - **A push to `main` that changes documents alone runs no CI** (owner, 2026-12-22): `docs/`, `plan.md`,
-  `handoff.md` and `AGENTS.md`, but for what a check reads or npm publishes. Both workflows take the
-  list from `checked-documents.ts`: the release goes ahead when documents alone followed the tested
-  commit, since no CI run of theirs will start it. A pull request always runs, because Renovate merges
+  `handoff.md` and `AGENTS.md`, but for what a check reads or `files` publishes, and never a `docs/`
+  that holds a package. Both workflows take the list from `checked-documents.ts`: the release goes
+  ahead when documents alone followed the tested commit, since no CI run of theirs will start it.
+  Every entry is the plain path of a file or a folder, never a pattern: GitHub and git read `*`,
+  `**`, `?` and `+` differently, and one test commits each of some forty hostile paths to hold the
+  two workflows to the same answer. A project that keeps its own CI gets no list: its release takes
+  the tested commit alone. A pull request always runs, because Renovate merges
   on its checks. What a skipped document breaks, its format or a test that reads it, shows at the next
   push that runs, so the pre-commit hook holds it first.
 - **Every project gets its release workflow from the setup**: releases run only in CI, and npm's

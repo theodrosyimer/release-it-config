@@ -29,7 +29,7 @@
             "actor-and-permission": "The npm target outside a terminal: npm's two-factor approval is the owner's alone; An npm package with no GitHub repository; The owner does not sign in to npm",
             "duplicate-command": "A project already set up",
             "concurrent-commands": "n/a — the setup runs once, by one person, in one folder",
-            "rule-combination": "A release configuration with the project's own check, A release after the project's own CI workflow, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook, A project set up for the GitHub release, set up again for npm, An npm package with no files field, An npm package with its own files field, A project that formats with oxfmt and depends on prettier, An npm package with no repository field, An npm package with its own repository field, A project whose git hooks the setup wrote before, The release's commit types, A project formatted by its own oxfmt, A package that depends on React, A package that mutates, A package that records its contract, A package that records no contract, A push of documents alone, A document the project checks itself, A package that publishes its documents, Documents pushed while the CI ran, A release from a public repository, A release from a private repository, The CI template's scripts, The CI workflow the setup wrote pins newer action digests, A project with checks of its own, A single package whose only workspace folder is the fitness functions, A main.yml that is no CI workflow, A package that builds outside dist, A monorepo whose public package builds outside dist",
+            "rule-combination": "A release configuration with the project's own check, A release after the project's own CI workflow, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook, A project set up for the GitHub release, set up again for npm, An npm package with no files field, An npm package with its own files field, A project that formats with oxfmt and depends on prettier, An npm package with no repository field, An npm package with its own repository field, A project whose git hooks the setup wrote before, The release's commit types, A project formatted by its own oxfmt, A package that depends on React, A package that mutates, A package that records its contract, A package that records no contract, A push of documents alone, A document the project checks itself, A package that publishes its documents, Documents pushed while the CI ran, A project that keeps a CI workflow of its own, A docs folder that holds a package, A release from a public repository, A release from a private repository, The CI template's scripts, The CI workflow the setup wrote pins newer action digests, A project with checks of its own, A single package whose only workspace folder is the fitness functions, A main.yml that is no CI workflow, A package that builds outside dist, A monorepo whose public package builds outside dist",
             "invalid-input": "An --after that names no workflow; an unknown target or option is a usage error of the command line",
             "format-at-the-boundary": "n/a in Gherkin — a package.json or a workflow its schema refuses is refused at the boundary"
           },
@@ -127,13 +127,13 @@
               "given": ["A project with no CI workflow"],
               "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
-                "entity": "main.yml does not run for a push to main that changes documents alone (docs/, plan.md, handoff.md and AGENTS.md, but for docs/contract-reference.md, docs/rules/ and docs/adr/), and runs for every other push; every pull request runs it"
+                "entity": "main.yml does not run for a push to main that changes documents alone (docs/, plan.md, handoff.md and AGENTS.md, but for docs/contract-reference.md, docs/rules/ and docs/adr/), and runs for every other push, a file whose name starts with a dot included; every pull request runs it; each path is written as the file of that name and as all a folder of that name holds, with no other wildcard"
               }
             },
             {
               "scenario": "A document the project checks itself",
               "given": [
-                "A package.json whose release-it-config.checkedDocuments names docs/code-architecture.md"
+                "A package.json whose release-it-config.checkedDocuments names docs/code-architecture.md, the plain path of a file or of a folder; a pattern, a path starting with ! or / or holding .., is refused when package.json is read"
               ],
               "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
@@ -142,9 +142,13 @@
             },
             {
               "scenario": "A package that publishes its documents",
-              "given": ["A package.json whose files names docs"],
+              "given": [
+                "A package.json whose files names docs, or AGENTS.md, plan.md or handoff.md; an entry that is a pattern counts for the folder it searches"
+              ],
               "when": "The owner runs release-it-config project setup at the project's root",
-              "then": { "entity": "main.yml runs for a push to main that changes docs/" }
+              "then": {
+                "entity": "main.yml runs for a push to main that changes what files publishes of the documents"
+              }
             },
             {
               "scenario": "Documents pushed while the CI ran",
@@ -153,7 +157,27 @@
               ],
               "when": "The release workflow runs for the tested commit",
               "then": {
-                "entity": "It releases, main having moved by documents alone; a later commit that changes any other file is left to its own CI run"
+                "entity": "It releases, main having moved by documents alone; a later commit that changes any other file is left to its own CI run. The release and the CI agree on every file: the release waits for the ones the CI runs for, and no other"
+              }
+            },
+            {
+              "scenario": "A project that keeps a CI workflow of its own",
+              "given": [
+                "A project whose CI workflow is its own, which runs for every push, documents included"
+              ],
+              "when": "The owner runs release-it-config project setup at the project's root",
+              "then": {
+                "entity": "release.yml names no document: it releases the commit its CI tested, and waits for the CI run of any commit after it"
+              }
+            },
+            {
+              "scenario": "A docs folder that holds a package",
+              "given": [
+                "A project with no CI workflow, whose docs/ holds a package.json, its own or one of the workspace"
+              ],
+              "when": "The owner runs release-it-config project setup at the project's root",
+              "then": {
+                "entity": "main.yml runs for a push to main that changes docs/, which holds code; plan.md, handoff.md and AGENTS.md alone still run none"
               }
             },
             {

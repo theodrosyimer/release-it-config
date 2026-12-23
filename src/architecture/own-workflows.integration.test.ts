@@ -49,7 +49,7 @@ it('runs the CI workflow the setup writes', async () => {
     scripts: Object.keys(packageJson.scripts ?? {}),
     monorepo: undefined,
     recordsContract: project.readText(CONTRACT_FILE_PATH) !== undefined,
-    documents: listDocuments(packageJson),
+    documents: listDocuments(packageJson, false),
   })
 
   await expect(new OxfmtFormatter(ROOT).format(CI_WORKFLOW_PATH, workflow)).toMatchFileSnapshot(
@@ -81,7 +81,7 @@ it('releases with the workflow the setup writes, after its own CI workflow', asy
     downloadsCompiledOutput: true,
     isArchived: false,
     isMonorepo: false,
-    documents: listDocuments(packageJson),
+    documents: listDocuments(packageJson, false),
   })
 
   await expect(

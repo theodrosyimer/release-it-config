@@ -58,9 +58,12 @@ own that is no CI workflow.
 ## What happens on a push
 
 1. CI checks, tests and builds the commit. A push of documents alone (`docs/`, `plan.md`,
-   `handoff.md`, `AGENTS.md`) skips it, except for the documents a check reads. When a check of the
-   project's own reads another one, I name it in its `package.json`:
-   `"release-it-config": { "checkedDocuments": ["docs/guide.md"] }`.
+   `handoff.md`, `AGENTS.md`) skips it, except for the documents a check reads or `files` publishes.
+   When a check of the project's own reads another one, I name it in its `package.json`, as the plain
+   path of a file or a folder, never a pattern:
+   `"release-it-config": { "checkedDocuments": ["docs/guide.md", "docs/guides"] }`.
+   A `docs/` that holds a package is code, and always runs it. So does every push in a project that
+   keeps a CI workflow of its own.
 2. When it passes on `main`, the release workflow looks at the commits since the last release. A
    `feat`, `fix`, `perf`, `revert` or breaking change makes a new release; anything else makes none.
 3. The new version gets its changelog, its tag and its GitHub release, then it is published. When the

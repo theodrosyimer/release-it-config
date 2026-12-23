@@ -3,7 +3,8 @@
  * setup changes only what the project makes it change: the CI workflow it runs after, the action
  * digests the project already pins, a build in place of the compiled output a CI workflow of the
  * project's own does not upload (none without a build script), and, for a target other than npm,
- * every npm step and the `id-token: write` permission only npm's trusted publishing uses.
+ * every npm step and the `id-token: write` permission only npm's trusted publishing uses; and the
+ * documents a push may change without a CI run, which the release then does not wait for.
  */
 import {
   type Document,
@@ -38,7 +39,7 @@ export type ReleaseWorkflowOptions = {
   isArchived: boolean
   /** A monorepo publishes every workspace package that is not private, at one version. */
   isMonorepo: boolean
-  /** The documents that run no CI: a tested commit they alone followed is released. */
+  /** The documents that run no CI, none when the CI is the project's own: a tested commit they alone followed is released. */
   documents: Documents
 }
 
@@ -85,22 +86,22 @@ const removeSteps = (job: YAMLMap, names: Array<string>): void => {
   )
 }
 
-/** One value a line, as the template writes a list its script reads. */
+/** One value a line, as the template writes a list its script reads; an empty text for none. */
 const createLines = (values: ReadonlyArray<string>): Scalar => {
   const lines = new Scalar(values.join('\n'))
-  lines.type = Scalar.BLOCK_LITERAL
+  lines.type = values.length === 0 ? Scalar.QUOTE_DOUBLE : Scalar.BLOCK_LITERAL
 
   return lines
 }
 
 /**
- * git reads each pattern as a glob, as GitHub reads the CI's paths: `*` stops at a slash. Read any
- * other way, the release waits for a CI run the CI workflow never starts.
+ * Each a plain path, which git reads as the file of that name or all a folder of that name holds, as
+ * the CI workflow's paths say it twice for GitHub. `literal` keeps git from reading any wildcard.
  */
 const nameDocuments = (job: YAMLMap, { skipped, checked }: Documents): void => {
   const environment = getMap(findStep(job, STEP.tested).get('env'), `${STEP.tested}'s env`)
-  environment.set('DOCUMENTS', createLines(skipped.map((path) => `:(glob,exclude)${path}`)))
-  environment.set('CHECKED_DOCUMENTS', createLines(checked.map((path) => `:(glob)${path}`)))
+  environment.set('DOCUMENTS', createLines(skipped.map((path) => `:(literal,exclude)${path}`)))
+  environment.set('CHECKED_DOCUMENTS', createLines(checked.map((path) => `:(literal)${path}`)))
 }
 
 const chainAfter = (document: Document, ciWorkflowName: string): void => {

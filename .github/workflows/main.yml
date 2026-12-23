@@ -29,12 +29,19 @@ on:
     # list: it releases a commit the CI tested when documents alone followed it
     paths:
       - '**'
+      - '!docs'
       - '!docs/**'
       - '!plan.md'
+      - '!plan.md/**'
       - '!handoff.md'
+      - '!handoff.md/**'
       - '!AGENTS.md'
+      - '!AGENTS.md/**'
       - docs/contract-reference.md
+      - docs/contract-reference.md/**
+      - docs/rules
       - docs/rules/**
+      - docs/adr
       - docs/adr/**
   pull_request:
     branches: ['**']

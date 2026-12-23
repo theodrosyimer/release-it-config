@@ -120,11 +120,19 @@ const holdToBudget = (document: Document, seconds: number): void => {
   document.setIn(['jobs', 'budget', 'steps', 0, 'env', 'BUDGET_SECONDS'], seconds)
 }
 
-/** GitHub reads the last pattern a file matches: every file, documents out, the checked ones back. */
+/**
+ * GitHub reads the last pattern a file matches: every file, documents out, the checked ones back.
+ * Each path is written twice, as the file of that name and as all a folder of that name holds, which
+ * is how git reads a plain path in the release workflow.
+ */
 const leaveOutDocuments = (document: Document, { skipped, checked }: Documents): void => {
   document.setIn(
     ['on', 'push', 'paths'],
-    document.createNode(['**', ...skipped.map((path) => `!${path}`), ...checked]),
+    document.createNode([
+      '**',
+      ...skipped.flatMap((path) => [`!${path}`, `!${path}/**`]),
+      ...checked.flatMap((path) => [path, `${path}/**`]),
+    ]),
   )
 }
 

@@ -40,26 +40,31 @@ jobs:
 
       # Only the commit the CI run tested is released, from the files that run compiled: when main
       # has moved past it, the CI run of the newer commit starts the release instead, so no check
-      # runs twice here. Documents alone run no CI (the CI workflow's paths, the same list): when
-      # nothing else followed the tested commit, it is released with them
+      # runs twice here. Where the CI workflow is mine, documents alone run no CI (its paths, the same
+      # list): when nothing else followed the tested commit, it is released with them. Each is the
+      # plain path of a file or a folder, read literally, and the two lists are empty for a CI of the
+      # project's own, which runs for every push
       - name: Release only the commit CI tested
         id: tested
         env:
           TESTED_COMMIT: ${{ github.event.workflow_run.head_sha }}
           DOCUMENTS: |-
-            :(glob,exclude)docs/**
-            :(glob,exclude)plan.md
-            :(glob,exclude)handoff.md
-            :(glob,exclude)AGENTS.md
+            :(literal,exclude)docs
+            :(literal,exclude)plan.md
+            :(literal,exclude)handoff.md
+            :(literal,exclude)AGENTS.md
           CHECKED_DOCUMENTS: |-
-            :(glob)docs/contract-reference.md
-            :(glob)docs/rules/**
-            :(glob)docs/adr/**
+            :(literal)docs/contract-reference.md
+            :(literal)docs/rules
+            :(literal)docs/adr
         # The two lists hold one git pattern a line: split there, and never expanded by the shell
         run: |
           set -f
           IFS=$'\n'
-          changed="$(git diff --name-only "$TESTED_COMMIT" HEAD -- . $DOCUMENTS && git diff --name-only "$TESTED_COMMIT" HEAD -- $CHECKED_DOCUMENTS)" || changed=unknown
+          changed="$(git diff --name-only --end-of-options "$TESTED_COMMIT" HEAD -- . $DOCUMENTS)" || changed=unknown
+          if [ -z "$changed" ] && [ -n "$CHECKED_DOCUMENTS" ]; then
+            changed="$(git diff --name-only --end-of-options "$TESTED_COMMIT" HEAD -- $CHECKED_DOCUMENTS)" || changed=unknown
+          fi
           if [ -z "$changed" ]; then
             echo "current=true" >> "$GITHUB_OUTPUT"
           else

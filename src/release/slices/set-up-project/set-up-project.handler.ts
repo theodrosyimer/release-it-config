@@ -47,7 +47,11 @@ import {
   type WorkspacePort,
   getPublishedPackageNames,
 } from '#/release/domain/workspace.port'
-import { listDocuments } from '#/release/slices/set-up-project/checked-documents'
+import {
+  type Documents,
+  NO_DOCUMENTS,
+  listDocuments,
+} from '#/release/slices/set-up-project/checked-documents'
 import {
   CI_WORKFLOW_NAME,
   createCiWorkflow,
@@ -244,10 +248,12 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
 
     if (foundCiWorkflow === undefined && ownMainWorkflow !== undefined)
       return refuse(new MainWorkflowTakenError(ownMainWorkflow.name))
+    const documents = listDocuments(packageJson, this.holdsPackageInDocs())
     const writtenCiWorkflow =
       foundCiWorkflow === undefined
         ? this.writeCiWorkflow(
             packageJson,
+            documents,
             usePins(
               ciTemplate,
               getActionPins(workflows.filter(({ path }) => path === CI_WORKFLOW_PATH)),
@@ -302,7 +308,8 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
             writtenCiWorkflow !== undefined && hasScript(packageJson, 'build'),
           isArchived: this.listMemberPackages().length > 0,
           isMonorepo,
-          documents: listDocuments(packageJson),
+          // A CI of the project's own runs for every push: the release then takes its commit alone
+          documents: writtenCiWorkflow === undefined ? NO_DOCUMENTS : documents,
         }),
       ],
       ...(writtenCiWorkflow === undefined ? [] : [[CI_WORKFLOW_PATH, writtenCiWorkflow] as const]),
@@ -455,6 +462,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
   /** The project's CI workflow, from my template and the scripts of its test-config. */
   writeCiWorkflow(
     packageJson: PackageJson,
+    documents: Documents,
     template: string,
     testConfig: TestConfigContract | undefined,
   ): string | Refusal {
@@ -483,8 +491,16 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
           recordsContract:
             this.project.readText(CONTRACT_FILE_PATH) !== undefined &&
             hasDependency(packageJson, '@thyi/contract'),
-          documents: listDocuments(packageJson),
+          documents,
         })
+  }
+
+  /** Whether `docs/` holds a package, its own or the workspace's: code, which the CI must run for. */
+  holdsPackageInDocs(): boolean {
+    return (
+      this.project.readText(`docs/${PACKAGE_JSON_PATH}`) !== undefined ||
+      this.listMemberPackages().some(({ path }) => path === 'docs' || path.startsWith('docs/'))
+    )
   }
 
   /**
