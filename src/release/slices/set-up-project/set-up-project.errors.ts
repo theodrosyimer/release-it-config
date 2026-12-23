@@ -114,9 +114,24 @@ export class VersionBehindTagError {
 export class NothingToPublishError {
   readonly _tag = 'NothingToPublishError'
   readonly code = 'nothing-to-publish'
-  readonly problem =
-    'the npm target publishes nothing here: package.json is private, and no workspace package is public'
-  readonly fix = 'make the package, or one workspace package, public, or choose another target'
+  readonly problem: string
+  readonly fix = 'make one workspace package public, or choose another target'
+
+  constructor(target: string) {
+    this.problem = `the ${target} target publishes nothing here: package.json is private, and no workspace package is public`
+  }
+}
+
+export class PrivateRefusedError {
+  readonly _tag = 'PrivateRefusedError'
+  readonly code = 'private-refused'
+  readonly problem: string
+  readonly fix: string
+
+  constructor({ problem, fix }: { problem: string; fix: string }) {
+    this.problem = problem
+    this.fix = fix
+  }
 }
 
 export class SeveralCiWorkflowsError {
@@ -214,6 +229,7 @@ export type SetUpProjectError =
   | MissingPackageScriptError
   | VersionBehindTagError
   | NothingToPublishError
+  | PrivateRefusedError
   | SeveralCiWorkflowsError
   | CheckedDocumentInvalidError
   | MainWorkflowTakenError

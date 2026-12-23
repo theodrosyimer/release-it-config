@@ -105,6 +105,10 @@ its files are the owner's baseline, changed only by the owner's word.
   project that publishes today is refused, writing nothing, until `--target` names what to do:
   its publishing target to keep it, `--target github-release` to stop it; the contract reference
   says so (owner: "and document in the contract documentation").
+- **`private` follows the target, for a single package** (owner, 2026-12-23): `--target npm` and
+  `github-packages` remove it, `github-release` leaves it as it is, and `github-release --private` sets
+  it. A package that stops publishing stays public, and the answer's fix asks the user first. In a
+  monorepo it is never changed, and `--private` is refused.
 - **GitHub Packages publishes the owner's private tools** (owner, 2026-12-20): `--target
   github-packages` publishes to `npm.pkg.github.com` with the release workflow's own
   `GITHUB_TOKEN` (`packages: write`), a package scoped to its repository's owner

@@ -66,6 +66,11 @@ import {
   getPrintWidth,
 } from '#/release/slices/set-up-project/formatter-ignore'
 import {
+  type PrivateOutcome,
+  applyPrivate,
+  planPrivate,
+} from '#/release/slices/set-up-project/private-field'
+import {
   type ProjectWorkflow,
   getActionPins,
   readProjectWorkflows,
@@ -91,6 +96,7 @@ import {
   OtherReleaseConfigurationError,
   OutputOutsideDistError,
   PackageScopeError,
+  PrivateRefusedError,
   type SetUpProjectError,
   SeveralCiWorkflowsError,
   TargetMissingError,
@@ -106,6 +112,8 @@ export type SetUpProjectInput = {
   target?: ReleaseTarget | undefined
   /** The CI workflow `--after` names; none finds it. */
   after?: string | undefined
+  /** Whether `--private` asks for a private package.json. */
+  makesPrivate?: boolean | undefined
   /** My release workflow, as the package ships it. */
   template: string
   /** My CI workflow, as the package ships it: written for a single package with none. */
@@ -144,6 +152,8 @@ export type SetUpProjectAnswer =
        * never again after; `Stopped` when this run stopped publishing there; else none.
        */
       npm: SetUpNpmOutcome | undefined
+      /** What it did with package.json's `private`; none when it left it with nothing to say. */
+      privateField: PrivateOutcome | undefined
     }
   | { _tag: 'Refused'; error: SetUpProjectError }
 
@@ -204,6 +214,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
   execute({
     target,
     after,
+    makesPrivate = false,
     template,
     ciTemplate,
     vulnerabilityFixTemplate,
@@ -237,6 +248,10 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     const releaseTarget = this.resolveTarget(packageJson, target, workflows)
 
     if (isRefusal(releaseTarget)) return releaseTarget
+
+    const privateRefusal = makesPrivate ? this.checkPrivate(releaseTarget) : undefined
+
+    if (privateRefusal !== undefined) return privateRefusal
 
     const packageManagerPlan = planPackageManager(packageJson, versions.packageManager)
 
@@ -291,15 +306,23 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     const isMonorepo = monorepoPackages.length > 0
     const packageName = packageJson.name
 
-    if (releaseTarget === 'npm' && !isMonorepo && packageJson.private === true)
-      return refuse(new NothingToPublishError())
-
     if (releaseTarget === 'npm' && !isMonorepo && packageName === undefined)
       return refuse(new NoPackageNameError())
     const npmNames = isMonorepo ? monorepoPackages : packageName === undefined ? [] : [packageName]
 
     const nodeVersion =
       this.project.readText(NODE_VERSION_PATH) === undefined ? versions.nodeVersion : undefined
+
+    // In a monorepo, each package's `private` says whether it is published: never the setup's to change
+    const privateField =
+      this.listMemberPackages().length > 0
+        ? undefined
+        : planPrivate({
+            isPrivate: packageJson.private === true,
+            publishes,
+            published: findPublishingTarget(workflows) !== undefined,
+            makesPrivate,
+          })
 
     const releaseConfigurationText = this.project.readText(RELEASE_CONFIGURATION_PATH)
     const keptChecks = getProjectChecks(releaseConfigurationText)
@@ -334,7 +357,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
       [
         PACKAGE_JSON_PATH,
         addReleaseSetup(
-          projectPackageJson,
+          applyPrivate(projectPackageJson, privateField),
           versions,
           movedTo,
           releaseTarget === 'npm' || releaseTarget === 'github-packages'
@@ -410,6 +433,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
           : isPublishingToNpm(workflows)
             ? { _tag: 'Stopped' }
             : undefined,
+      privateField,
     }
   }
 
@@ -429,6 +453,14 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     if (named === undefined && publishing !== undefined)
       return refuse(new TargetMissingError(publishing))
     const target = named ?? readTarget(packageJson)
+
+    if (
+      (target === 'npm' || target === 'github-packages') &&
+      packageJson.private === true &&
+      this.listMemberPackages().length > 0 &&
+      getPublishedPackageNames(this.workspace.listPackages()).length === 0
+    )
+      return refuse(new NothingToPublishError(target))
 
     if (target === 'github-packages') {
       const repository = this.repository.findGitHubRepository()
@@ -457,6 +489,28 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     if (otherRegistry !== undefined) return refuse(new OtherRegistryError(otherRegistry))
 
     return target
+  }
+
+  /** What `--private` cannot go with: a target that publishes, or a monorepo. */
+  checkPrivate(target: ReleaseTarget): Refusal | undefined {
+    if (target === 'npm' || target === 'github-packages')
+      return refuse(
+        new PrivateRefusedError({
+          problem: `--private contradicts --target ${target}: a registry takes no private package`,
+          fix: 'run the setup again without --private, or with --target github-release',
+        }),
+      )
+
+    if (this.listMemberPackages().length > 0)
+      return refuse(
+        new PrivateRefusedError({
+          problem:
+            "--private is for a single package: in a monorepo, each package's private says whether it is published",
+          fix: "run the setup again without --private, and write private in the package's own package.json",
+        }),
+      )
+
+    return undefined
   }
 
   /** release-it starts from package.json's version: it must be the latest tag's. */

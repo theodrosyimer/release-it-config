@@ -13,7 +13,7 @@ import { type Answer, answerCommandLine } from '@thyi/command-line'
 import { z } from 'zod'
 
 import { COMMAND_LINE } from '#/release/contracts/command-line'
-import { RELEASE_TARGET_NAMES } from '#/release/contracts/release-targets'
+import { RELEASE_TARGET_NAMES, type ReleaseTarget } from '#/release/contracts/release-targets'
 import type { ReleaseVersions } from '#/release/domain/package-json'
 import { OxfmtFormatter } from '#/release/infrastructure/formatter/oxfmt-formatter'
 import { GitCliRepository } from '#/release/infrastructure/git/git-cli-repository'
@@ -25,6 +25,7 @@ import { NodeProject } from '#/release/infrastructure/project/node-project'
 import { readTestConfigContract } from '#/release/infrastructure/test-config/read-test-config-contract'
 import { FixVulnerabilitiesHandler } from '#/release/slices/fix-vulnerabilities/fix-vulnerabilities.handler'
 import { PublishToNpmHandler } from '#/release/slices/publish-to-npm/publish-to-npm.handler'
+import type { PrivateOutcome } from '#/release/slices/set-up-project/private-field'
 import {
   type SetUpNpmOutcome,
   SetUpProjectHandler,
@@ -77,6 +78,7 @@ const readOwnCiTemplate = (): string => readOwnFile('templates/npm-registry/pnpm
 const setupOptionsSchema = z.object({
   target: z.enum(RELEASE_TARGET_NAMES).optional(),
   after: z.string().optional(),
+  private: z.literal(true).optional(),
 })
 
 /** What was done on npm, one line, from the command line's words. */
@@ -125,6 +127,26 @@ const getNpmValue = (npm: SetUpNpmOutcome): object => {
 
 const getNpmLine = (npm: SetUpNpmOutcome): string =>
   `npm: ${describeNpm(npm)}${npm._tag === 'Failed' ? `. Fix: ${FAILED_FIX}.` : ''}`
+
+/** The setup asked for: the same one, with `--private`, is the fix of a package left public. */
+type GivenSetup = { target: ReleaseTarget; after: string | undefined }
+
+/** What was done with package.json's `private`, as the answer holds it: a choice left to the owner names its fix. */
+const getPrivateValue = (
+  outcome: PrivateOutcome['_tag'],
+  { target, after }: GivenSetup,
+): { outcome: PrivateOutcome['_tag']; message: string; fix?: string } => {
+  const message = COMMAND_LINE.privateOutcomes[outcome]
+
+  if (outcome !== 'StillPublic') return { outcome, message }
+  const words = `--target ${target}${after === undefined ? '' : ` --after "${after}"`} --private`
+
+  return {
+    outcome,
+    message,
+    fix: `ask the user whether to make it private; on their yes, run release-it-config project setup ${words}`,
+  }
+}
 
 type Refusal<Code extends string> = {
   readonly code: Code
@@ -198,7 +220,7 @@ await answerCommandLine(COMMAND_LINE, process.argv.slice(2), {
     }
   },
   'project setup': async ({ options }) => {
-    const { target, after } = setupOptionsSchema.parse(options)
+    const { target, after, private: makesPrivate } = setupOptionsSchema.parse(options)
     const answer = new SetUpProjectHandler(
       project,
       new GitCliRepository(root),
@@ -208,6 +230,7 @@ await answerCommandLine(COMMAND_LINE, process.argv.slice(2), {
     ).execute({
       target,
       after,
+      makesPrivate,
       template: readOwnTemplate(),
       ciTemplate: readOwnCiTemplate(),
       vulnerabilityFixTemplate: readOwnVulnerabilityFixTemplate(),
@@ -217,7 +240,11 @@ await answerCommandLine(COMMAND_LINE, process.argv.slice(2), {
     })
 
     if (answer._tag === 'Refused') return refuse(answer.error)
-    const { _tag, npm, ...setUp } = answer
+    const { _tag, npm, privateField, ...setUp } = answer
+    const privateValue =
+      privateField === undefined
+        ? undefined
+        : getPrivateValue(privateField._tag, { target: setUp.target, after })
     const byHand = [
       COMMAND_LINE.byHand.install,
       COMMAND_LINE.byHandForTarget[setUp.target],
@@ -226,7 +253,12 @@ await answerCommandLine(COMMAND_LINE, process.argv.slice(2), {
 
     return {
       _tag: npm?._tag === 'Failed' ? 'Stopped' : 'Done',
-      value: { ...setUp, ...(npm !== undefined && { npm: getNpmValue(npm) }), byHand },
+      value: {
+        ...setUp,
+        ...(npm !== undefined && { npm: getNpmValue(npm) }),
+        ...(privateValue !== undefined && { private: privateValue }),
+        byHand,
+      },
       text: [
         `release target: ${setUp.target}`,
         ...(setUp.monorepoPackages.length > 0
@@ -244,6 +276,11 @@ await answerCommandLine(COMMAND_LINE, process.argv.slice(2), {
           ? []
           : [`${COMMAND_LINE.nodeVersionWritten}: ${setUp.nodeVersion}`]),
         ...(npm === undefined ? [] : [getNpmLine(npm)]),
+        ...(privateValue === undefined
+          ? []
+          : [
+              `private: ${privateValue.message}${privateValue.fix === undefined ? '' : `. Fix: ${privateValue.fix}.`}`,
+            ]),
         'What to do by hand:',
         ...byHand.map((step) => `- ${step}`),
       ],

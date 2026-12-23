@@ -3081,4 +3081,146 @@ describe(SLICE, () => {
       })
     })
   })
+
+  describe('Scenario: The GitHub Packages target where nothing would publish', () => {
+    it('refuses, writing nothing, naming the target', () => {
+      const scratch = createScratch(createMonorepoFilesFixture(false))
+      scratch.setOrigin('git@github.com:acme/tools.git')
+
+      expect(setUp(scratch, { target: 'github-packages' })).toMatchObject({
+        _tag: 'Refused',
+        error: {
+          _tag: 'NothingToPublishError',
+          problem: expect.stringMatching(/^the github-packages target publishes nothing here/u),
+        },
+      })
+      expect(scratch.project.readText('.release-it.json')).toBeUndefined()
+    })
+  })
+
+  describe('Scenario: A private package opted in to a registry', () => {
+    it.each(['npm', 'github-packages'] as const)(
+      'removes private from package.json, and says so, WHEN the target is %s',
+      (target) => {
+        const scratch = createReleasedPackage({ private: true, license: 'MIT' })
+
+        expect(setUp(scratch, { target })).toMatchObject({
+          _tag: 'SetUp',
+          privateField: { _tag: 'Removed' },
+        })
+        expect(readJson(scratch, 'package.json')).not.toHaveProperty('private')
+        expect(readJson(scratch, 'package.json')).toMatchObject({ license: 'MIT' })
+      },
+    )
+  })
+
+  describe('Scenario: A package made private with --private', () => {
+    it('writes private true, and says so, then writes nothing WHEN run again', () => {
+      const scratch = createReleasedPackage()
+
+      expect(setUp(scratch, { target: 'github-release', makesPrivate: true })).toMatchObject({
+        _tag: 'SetUp',
+        privateField: { _tag: 'Set' },
+      })
+      expect(readJson(scratch, 'package.json')).toMatchObject({ private: true })
+      expect(setUp(scratch, { target: 'github-release', makesPrivate: true })).toMatchObject({
+        written: [],
+        privateField: undefined,
+      })
+    })
+  })
+
+  describe('Scenario: A public package that stops publishing', () => {
+    it.each(['npm', 'github-packages'] as const)(
+      'keeps it public and says it is still public WHEN it published to %s',
+      (target) => {
+        const scratch = createReleasedPackage()
+        setUp(scratch, { target })
+
+        expect(setUp(scratch, { target: 'github-release' })).toMatchObject({
+          _tag: 'SetUp',
+          privateField: { _tag: 'StillPublic' },
+        })
+        expect(readJson(scratch, 'package.json')).not.toHaveProperty('private')
+      },
+    )
+  })
+
+  describe('Scenario: A target that publishes, with --private', () => {
+    it.each(['npm', 'github-packages'] as const)(
+      'refuses, writing nothing, WHEN the target is %s',
+      (target) => {
+        const scratch = createReleasedPackage()
+
+        expect(setUp(scratch, { target, makesPrivate: true })).toMatchObject({
+          _tag: 'Refused',
+          error: { _tag: 'PrivateRefusedError', problem: expect.stringContaining(target) },
+        })
+        expect(scratch.project.readText('.release-it.json')).toBeUndefined()
+      },
+    )
+  })
+
+  describe('Scenario: A monorepo, with --private', () => {
+    it('refuses, writing nothing, naming where private is written', () => {
+      const scratch = createScratch(createMonorepoFilesFixture())
+
+      expect(setUp(scratch, { target: 'github-release', makesPrivate: true })).toMatchObject({
+        _tag: 'Refused',
+        error: {
+          _tag: 'PrivateRefusedError',
+          fix: expect.stringContaining("the package's own package.json"),
+        },
+      })
+      expect(scratch.project.readText('.release-it.json')).toBeUndefined()
+    })
+  })
+
+  describe('Scenario: A package kept as private or as public as it was', () => {
+    it.each([
+      { target: 'github-release', fields: { private: true } },
+      { target: undefined, fields: { private: true } },
+      { target: 'github-release', fields: {} },
+      { target: undefined, fields: {} },
+    ] as const)(
+      'keeps $fields as it was, and says nothing, WHEN the target is $target',
+      ({ target, fields }) => {
+        const scratch = createReleasedPackage(fields)
+
+        expect(setUp(scratch, { target })).toMatchObject({ _tag: 'SetUp', privateField: undefined })
+        expect(
+          z
+            .looseObject({ private: z.unknown().optional() })
+            .parse(readJson(scratch, 'package.json')).private,
+        ).toBe('private' in fields ? true : undefined)
+      },
+    )
+  })
+
+  describe("Scenario: A monorepo's packages, private or public", () => {
+    it('keeps every private as it was, and says nothing, WHEN set up for npm, then for the GitHub release', () => {
+      const scratch = createScratch(createMonorepoFilesFixture())
+      const readPrivates = () =>
+        [
+          'package.json',
+          'packages/core/package.json',
+          'packages/hours/package.json',
+          'apps/web/package.json',
+        ].map(
+          (path) => z.looseObject({ private: z.boolean() }).parse(readJson(scratch, path)).private,
+        )
+
+      const answers = (['npm', 'github-release'] as const).map((target) => ({
+        privateField: z
+          .looseObject({ privateField: z.unknown().optional() })
+          .parse(setUp(scratch, { target })).privateField,
+        privates: readPrivates(),
+      }))
+
+      expect(answers).toStrictEqual([
+        { privateField: undefined, privates: [true, false, false, true] },
+        { privateField: undefined, privates: [true, false, false, true] },
+      ])
+    })
+  })
 })

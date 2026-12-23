@@ -21,7 +21,7 @@
           "definitionOfDone": ["baseline"],
           "applicationComponents": ["application", "infrastructure"],
           "edgeCases": {
-            "broken-rule": "A package.json behind its latest tag, A release-it key in package.json, Another release-it configuration file, The Verdaccio target, The npm target and another registry, A VS Code extension with no package script, No package.json, The npm target and no package name, A project on another package manager, A test script missing, A check of oxc-config missing, The npm target where nothing would publish, A single package with no test-config",
+            "broken-rule": "A package.json behind its latest tag, A release-it key in package.json, Another release-it configuration file, The Verdaccio target, The npm target and another registry, A VS Code extension with no package script, No package.json, The npm target and no package name, A project on another package manager, A test script missing, A check of oxc-config missing, The npm target where nothing would publish, The GitHub Packages target where nothing would publish, A target that publishes, with --private, A monorepo, with --private, A single package with no test-config",
             "state-variant": "A project already set up, A project set up by oxc-config, A project set up for npm before; a project with no release configuration is the success scenarios', A new npm package at its release, A new npm package with no release, A new npm package away from its release, An npm package npm already holds, An npm package already published from its release workflow, A project with its own .nvmrc, A monorepo set up for npm before, A new monorepo at its release, The setup as npm publishes it, A project whose CI workflow the setup wrote, A project fitness has not set up, test-config sets up its own CI",
             "boundary": "A package.json at its latest tag's version, A project on a newer pnpm, A project on an older pnpm",
             "zero-one-many": "Several CI workflows and no --after (several), The owner sets up an npm package (one), A package.json with no packageManager, A project with no .nvmrc, A monorepo opted in to npm (many packages), A monorepo whose packages are all private (none public), An npm package with no entry point, A single package with no CI workflow (none), A single package with no build script, A monorepo with no CI workflow, A monorepo's compiled output, A monorepo whose packages mutate, A monorepo with no build script",
@@ -29,13 +29,14 @@
             "actor-and-permission": "The npm target outside a terminal: npm's two-factor approval is the owner's alone; An npm package with no GitHub repository; The owner does not sign in to npm",
             "duplicate-command": "A project already set up",
             "concurrent-commands": "n/a — the setup runs once, by one person, in one folder",
-            "rule-combination": "A release configuration with the project's own check, A release after the project's own CI workflow, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook, A project set up for the GitHub release, set up again for npm, An npm package with no files field, An npm package with its own files field, A project that formats with oxfmt and depends on prettier, An npm package with no repository field, An npm package with its own repository field, A project whose git hooks the setup wrote before, The release's commit types, A project formatted by its own oxfmt, A package that depends on React, A package that mutates, A package that records its contract, A package that records no contract, A push of documents alone, A document the project checks itself, A package that publishes its documents, Documents pushed while the CI ran, A project that keeps a CI workflow of its own, A docs folder that holds a package, A package published with no files field, The setup's own CI workflow, named with --after, A tested commit git cannot read, A release from a public repository, A release from a private repository, The CI template's scripts, The CI workflow the setup wrote pins newer action digests, A project with checks of its own, A single package whose only workspace folder is the fitness functions, A main.yml that is no CI workflow, A package that builds outside dist, A monorepo whose public package builds outside dist",
+            "rule-combination": "A release configuration with the project's own check, A release after the project's own CI workflow, A project with no build script, The project pins newer action digests, A project that uses Prettier, The written files pass the project's format check, A project whose oxfmt prints at 80 columns, The target named on the command line, A public package with no --target, A project set up for npm before, set up again for the GitHub release, The first publish fails, A CI workflow that installs with --frozen-lockfile, A new npm package at its release, set up from another repository's git hook, A project set up for the GitHub release, set up again for npm, An npm package with no files field, An npm package with its own files field, A project that formats with oxfmt and depends on prettier, An npm package with no repository field, An npm package with its own repository field, A project whose git hooks the setup wrote before, The release's commit types, A project formatted by its own oxfmt, A package that depends on React, A package that mutates, A package that records its contract, A package that records no contract, A push of documents alone, A document the project checks itself, A package that publishes its documents, Documents pushed while the CI ran, A project that keeps a CI workflow of its own, A docs folder that holds a package, A package published with no files field, The setup's own CI workflow, named with --after, A tested commit git cannot read, A release from a public repository, A release from a private repository, The CI template's scripts, The CI workflow the setup wrote pins newer action digests, A project with checks of its own, A single package whose only workspace folder is the fitness functions, A main.yml that is no CI workflow, A package that builds outside dist, A monorepo whose public package builds outside dist, A private package opted in to a registry, A package kept as private or as public as it was, A package made private with --private, A public package that stops publishing, A monorepo's packages, private or public",
             "invalid-input": "An --after that names no workflow; A checked document that is no plain path; an unknown target or option is a usage error of the command line",
             "format-at-the-boundary": "n/a in Gherkin — a package.json or a workflow its schema refuses is refused at the boundary"
           },
           "minimalDataSchema": {
             "target": "enum(['npm', 'vscode-marketplace', 'github-release', 'verdaccio']).optional()",
             "after": "string().min(1).optional()",
+            "private": "boolean()",
             "interactive": "boolean()"
           },
           "acceptanceCriteria": [
@@ -920,6 +921,70 @@
               "then": {
                 "entity": ".release-it.json's after:bump gives every workspace package the root's version; release.yml publishes with pnpm -r publish to https://npm.pkg.github.com; each public package's publishConfig.registry names it; the answer names @theodrosyimer/core and @theodrosyimer/hours"
               }
+            },
+            {
+              "scenario": "The GitHub Packages target where nothing would publish",
+              "given": [
+                "A pnpm monorepo, its origin on GitHub, whose root and every package are private"
+              ],
+              "when": "The owner runs release-it-config project setup --target github-packages at the project's root",
+              "then": { "error": "NothingToPublishError" }
+            },
+            {
+              "scenario": "A private package opted in to a registry",
+              "given": ["A single package whose package.json holds private true"],
+              "when": "The owner runs release-it-config project setup --target npm, or --target github-packages, at the project's root",
+              "then": {
+                "entity": "package.json loses private, since a registry takes no private package; the answer says so"
+              }
+            },
+            {
+              "scenario": "A package kept as private or as public as it was",
+              "given": ["A single package the setup never set up to publish, private or public"],
+              "when": "The owner runs release-it-config project setup, with --target github-release or with no --target, at the project's root",
+              "then": {
+                "entity": "package.json's private is as it was, and the answer says nothing of it"
+              }
+            },
+            {
+              "scenario": "A package made private with --private",
+              "given": ["A single public package"],
+              "when": "The owner runs release-it-config project setup --target github-release --private at the project's root",
+              "then": {
+                "entity": "package.json gains private true, and the answer says so; a second run writes nothing"
+              }
+            },
+            {
+              "scenario": "A public package that stops publishing",
+              "given": [
+                "A single package the setup already set up with --target npm, or with --target github-packages"
+              ],
+              "when": "The owner runs release-it-config project setup --target github-release at the project's root",
+              "then": {
+                "entity": "package.json stays public; the answer says it can still be published by hand, and its fix is to ask the user whether to make it private, then, on their yes, to run the same setup with --private"
+              }
+            },
+            {
+              "scenario": "A target that publishes, with --private",
+              "given": ["A single package"],
+              "when": "The owner runs release-it-config project setup --private with --target npm, or with --target github-packages, at the project's root",
+              "then": { "error": "PrivateRefusedError" }
+            },
+            {
+              "scenario": "A monorepo's packages, private or public",
+              "given": [
+                "A pnpm monorepo: a private root, the public packages @acme/core and @acme/hours, the private app @acme/web"
+              ],
+              "when": "The owner runs release-it-config project setup --target npm, then --target github-release, at the project's root",
+              "then": {
+                "entity": "every package.json's private is as it was: it says which packages the monorepo publishes; the answer says nothing of it"
+              }
+            },
+            {
+              "scenario": "A monorepo, with --private",
+              "given": ["A pnpm monorepo"],
+              "when": "The owner runs release-it-config project setup --target github-release --private at the project's root",
+              "then": { "error": "PrivateRefusedError" }
             }
           ]
         },

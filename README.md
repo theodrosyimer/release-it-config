@@ -22,6 +22,16 @@ on every run, so nothing gets published by surprise:
 | `project setup --target github-packages` | GitHub release, and GitHub Packages, for my private tools     |
 | `project setup --target github-release`  | GitHub release alone, to stop publishing                      |
 
+The setup keeps `private` in `package.json` in line with that, for a single package:
+
+- `--target npm` and `--target github-packages` remove it, since a registry takes no private package.
+- `--target github-release` leaves it as it is, so a public package stays public. When it was published
+  before, the setup says it can still be published by hand.
+- `--target github-release --private` sets it to `true`.
+
+In a monorepo, each package's `private` says whether it is published, so the setup never changes it.
+The visibility of the GitHub repository is another matter: the setup never changes it either.
+
 The setup writes:
 
 - `.release-it.json`, which extends the configuration of this package;

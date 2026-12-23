@@ -88,7 +88,7 @@ const byHand = (target: keyof typeof COMMAND_LINE.byHandForTarget): Array<string
   `- ${COMMAND_LINE.byHand.commit}`,
 ]
 
-const SETUP_USAGE = `release-it-config project setup [--target <${RELEASE_TARGET_NAMES.join('|')}>] [--after <workflow>] [--text]`
+const SETUP_USAGE = `release-it-config project setup [--target <${RELEASE_TARGET_NAMES.join('|')}>] [--after <workflow>] [--private] [--text]`
 
 const PUBLISH_USAGE = 'release-it-config package publish [--text]'
 
@@ -183,6 +183,45 @@ describe('the command line', () => {
         ],
       },
     })
+  })
+
+  it('says package.json is still public WHEN a package stops publishing, its fix the same setup with --private, which makes it private', () => {
+    const scratch = createScratch({
+      'package.json': createPackageJsonFixture({ private: true }),
+      '.github/workflows/lint.yml': createCiWorkflowFixture('Lint'),
+      '.github/workflows/main.yml': createCiWorkflowFixture('NPM Package CI'),
+    })
+    const after = ['--after', 'NPM Package CI']
+    const fix =
+      'ask the user whether to make it private; on their yes, run release-it-config project setup --target github-release --after "NPM Package CI" --private'
+    const readPrivate = (words: Array<string>): unknown =>
+      z
+        .looseObject({ private: z.unknown() })
+        .parse(JSON.parse(run(scratch, ['project', 'setup', ...words, ...after]).stdout)).private
+
+    expect([
+      readPrivate(['--target', 'npm']),
+      readPrivate(['--target', 'github-release']),
+      readPrivate(['--target', 'github-release', '--private']),
+    ]).toEqual([
+      { outcome: 'Removed', message: COMMAND_LINE.privateOutcomes.Removed },
+      { outcome: 'StillPublic', message: COMMAND_LINE.privateOutcomes.StillPublic, fix },
+      { outcome: 'Set', message: COMMAND_LINE.privateOutcomes.Set },
+    ])
+  })
+
+  it('prints the private line, with its fix, WHEN a package that stops publishing is set up with --text', () => {
+    const scratch = createScratch({
+      'package.json': createPackageJsonFixture(),
+      '.github/workflows/main.yml': createCiWorkflowFixture('NPM Package CI'),
+    })
+    run(scratch, ['project', 'setup', '--target', 'npm'])
+
+    expect(
+      run(scratch, ['project', 'setup', '--target', 'github-release', '--text']).stdout.split('\n'),
+    ).toContain(
+      `private: ${COMMAND_LINE.privateOutcomes.StillPublic}. Fix: ask the user whether to make it private; on their yes, run release-it-config project setup --target github-release --private.`,
+    )
   })
 
   it('exits with 1 when the setup is refused, answering the fault with its fix', () => {

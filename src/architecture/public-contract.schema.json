@@ -10,13 +10,16 @@
       "after": {
         "value": "workflow",
         "description": "The CI workflow the release waits for, by its name, when the project has several."
+      },
+      "private": {
+        "description": "Makes the package private, so nothing can publish it, not even by hand. For a single package whose target publishes to no registry."
       }
     },
     "commands": {
       "project setup": {
-        "options": ["target", "after", "text"],
-        "description": "Sets a project up for its releases, once, from its root. It is safe to run again: it only writes what changed. When the project cannot release with it, it writes nothing and says why (`faults`). Answers `{ target, chainedAfter, written, keptChecks, monorepoPackages, packageManager, nodeVersion, npm, byHand }`, each only when it applies. When a step on npm fails, the project is set up all the same: `npm` then holds the step, its problem and its fix, and the exit status is 1.",
-        "usage": "release-it-config project setup [--target <npm|vscode-marketplace|github-packages|github-release|verdaccio>] [--after <workflow>] [--text]"
+        "options": ["target", "after", "private", "text"],
+        "description": "Sets a project up for its releases, once, from its root. It is safe to run again: it only writes what changed. When the project cannot release with it, it writes nothing and says why (`faults`). Answers `{ target, chainedAfter, written, keptChecks, monorepoPackages, packageManager, nodeVersion, npm, private, byHand }`, each only when it applies. When a step on npm fails, the project is set up all the same: `npm` then holds the step, its problem and its fix, and the exit status is 1. `private` holds what it did with package.json's own `private` (`privateOutcomes`).",
+        "usage": "release-it-config project setup [--target <npm|vscode-marketplace|github-packages|github-release|verdaccio>] [--after <workflow>] [--private] [--text]"
       },
       "skill stamp": {
         "word": { "name": "version" },
@@ -65,8 +68,12 @@
         "fix": "remove publishConfig.registry, or choose another target"
       },
       "nothing-to-publish": {
-        "problem": "`--target npm`, but everything is private.",
+        "problem": "The target publishes to a registry, but every package of the monorepo is private.",
         "fix": "make a package public, or choose another target"
+      },
+      "private-refused": {
+        "problem": "`--private` with a target that publishes to a registry, or in a monorepo.",
+        "fix": "drop --private, or name --target github-release; in a monorepo, write `private` in the package's own package.json"
       },
       "no-github-repository": {
         "problem": "`--target github-packages`, but the project is not on GitHub.",
@@ -154,6 +161,7 @@
           "package.json, devDependencies": "release-it, its changelog plugin and this package, at exact versions.",
           "package.json, packageManager": "This package's own pnpm, when the project names an older one or none. A newer one is kept.",
           "package.json, files": "For npm, when it is missing: the top folder of each entry point, or the file itself at the root (`main`, `module`, `types`, `typings`, `exports`, `bin`), so nothing else is published. With no entry point, it stays missing.",
+          "package.json, private": "For a single package. Removed for npm and GitHub Packages, which take no private package. Set to `true` with `--private`. Otherwise kept as it is: a package that stops publishing stays public, and the answer says so. In a monorepo, each package's own `private` says whether it is published, and is never changed. The visibility of the GitHub repository is another matter, never changed either.",
           "package.json, repository, homepage, bugs": "For npm, when they are missing and the project is on GitHub: npm's trusted publishing checks `repository.url`.",
           ".nvmrc": "The latest Node, when the project has none.",
           "the formatter's ignore list": "CHANGELOG.md, which release-it writes in its own format.",
@@ -225,6 +233,11 @@
       "Stopped": "stopped publishing to npm: the release workflow has no npm step and package.json no `release:first-publish`; npm keeps the versions already published and their trusted publisher, which the setup never changes",
       "RemovedPlaceholder": "unpublished `0.0.0-stage`, the placeholder npm makes when a package comes to exist, of",
       "NotListedYet": "Nothing failed: npm takes some minutes to list a first publish. Run `pnpm release:first-publish` again once `pnpm view <package> versions` lists the release, to remove the `0.0.0-stage` placeholder npm made; it publishes nothing twice. Not listed yet"
+    },
+    "privateOutcomes": {
+      "Removed": "removed `private` from package.json: a registry takes no private package",
+      "Set": "set `private` to true in package.json: nothing can publish the package, not even by hand",
+      "StillPublic": "package.json is still public, so it can still be published by hand"
     },
     "byHandForTarget": {
       "npm": "Approve npm's two-factor prompts when the setup publishes or adds the trusted publisher; when it could not (no release yet, outside a terminal), run `pnpm release:first-publish` from a terminal at the release's tag. The release workflow publishes every later release (docs/npm-first-publish-and-trusted-publisher.md).",
