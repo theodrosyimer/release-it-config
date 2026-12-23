@@ -1,0 +1,6 @@
+[
+  {
+    "rule": "delivery/continuous-integration/pre-commit-reach/slow-suite-reached",
+    "path": "package.json"
+  }
+]

@@ -1,0 +1,160 @@
+[
+  {
+    "id": "claim-source",
+    "decision": "The rule follows a verified claim: Vitest's 5000 ms testTimeout kills a 100-run async property, and the fast-check connector does not extend it, so an interruptAfterTimeLimit at or above the test's timeout never fires",
+    "reason": "AGENTS.md, 'A verified claim is a source of a rule too'",
+    "evidence": "claim-verification property-based-testing, ledger L16; the property-based testing note, §6.1 ('MUST be BELOW vitest testTimeout'); plan.md, PBT-5, Follows; the owner's yes to the spec, 2026-12-21",
+    "refused": []
+  },
+  {
+    "id": "timeout-from-vitest",
+    "decision": "Each `interruptAfterTimeLimit: <number>` is compared with its test's timeout: the third argument of the it(…) or test(…) it sits in; else the lowest testTimeout of the Vitest projects that run the file, as a test file or a setup file; else Vitest's 5000 ms. The projects are the ones the project's own Vitest resolves (`src/helpers/read-vitest-projects/`: createVitest and globTestFiles of vitest/node, in a process of its own, no test run), never its configurations' text",
+    "reason": "A configuration's text does not say what Vitest does: a factory sets the timeout (@thyi/test-config's integration level, 30000 ms), a spread holds the exclusions, root is another folder, setupFiles name a file no include matches. Read from the text, a limit of 10000 ms in an integration test of a project test-config set up was reported against 5000 ms",
+    "evidence": "The owner's yes, 2026-12-21; measured 2026-12-21, Vitest 5.1.2, Node 26.15: the reader took 0.3 s to 1.4 s on eight projects (skill-test-project's seven projects 0.8 s, edec's twenty-eight 0.8 s, ty's fourteen 1.4 s), and found test-config's setup under a package's 3000 ms",
+    "refused": [
+      "Reading the configurations' text: it misses the four cases above",
+      "Importing the configurations with Node: Vitest's defaults and projects would be computed here a second time, and an import without its extension fails (edec's apps/dashboard)",
+      "A configuration no vitest.config.{ts,mts,cts,js,mjs,cjs} lists (edec's apps/dashboard, component level): not read; no scenario holds one",
+      "A testTimeout given on the command line: not read; no scenario holds one"
+    ]
+  },
+  {
+    "id": "an-unloaded-configuration-is-a-notice",
+    "decision": "A configuration Vitest cannot load leaves a notice naming it, and no time limit under its folder is compared; the other configurations are read",
+    "reason": "The scenario 'A configuration Vitest cannot load': a configuration may import a build not made yet, as test-config's own does on a fresh clone, and the project's test run already fails on one that is broken",
+    "evidence": "A fresh clone of test-config set up on 2026-12-22, whose whole run failed on it",
+    "refused": ["Throwing: one configuration stopped the whole run, every other function included"]
+  },
+  {
+    "id": "shared-with-test-config",
+    "decision": "@thyi/test-config sets the values, this function checks them: test-config's unit level ships the setup file with the limit (4000 ms) and its factories ship each level's timeout, and a package may set its own testTimeout; this function reports the package's configuration when that timeout is not above the limit its setup files leave, the last one that sets a limit. test-config's budgets, how long a gate or a CI run may take, are another matter: this function reads none",
+    "reason": "The scenario 'An installed setup file's time limit'",
+    "evidence": "The owner, 2026-12-21: 'complete one another instead of stomping on each one foot'; test-config's create-node-project.ts, fast-check-setup.ts and defaults.ts, read the same day",
+    "refused": ["A second limit or timeout written here: test-config's would then have two owners"]
+  },
+  {
+    "id": "an-edit-asks-vitest-only-for-a-limit",
+    "decision": "A scoped run asks Vitest only for the configurations in a folder above a source of its scope that sets interruptAfterTimeLimit, and for none when no source does; the full run always asks for every one, so a package's testTimeout set under an installed limit is caught before a commit, not on the edit",
+    "reason": "The scenarios 'An edit that touches no time limit' and 'An edit that touches a time limit': the owner's budgets are 2 s for verify:edit, 2 min for pre-commit and 10 min for CI (2026-12-21), test-config's own",
+    "evidence": "Measured 2026-12-21, one configuration asked: 0.23 to 0.50 s on ty's five and skill-test-project's one; every configuration at once, in timeout-from-vitest",
+    "refused": ["Asking on every edit: up to 1.4 s of the 2 s"]
+  },
+  {
+    "id": "reads-a-constant-of-the-file",
+    "decision": "A time limit and a test's own timeout are read through a constant, the timeout from the options Vitest takes second too: a name is read when its file declares it once, as a constant or a function (src/helpers/resolve-constant/)",
+    "reason": "The owner, 2026-12-22, asked for a simple way to make the checks that read the syntax alone more reliable; one helper serves each of them",
+    "evidence": "The scenario 'A time limit held in a constant'",
+    "refused": [
+      "A name imported from another file: it needs the TypeScript type checker, a program built for the whole project on each run, and the edit gate has 2 seconds",
+      "A name declared twice in its file: the syntax alone does not say which one it means, and a wrong guess would fail correct code"
+    ]
+  },
+  {
+    "id": "reads-the-plugin-and-the-option",
+    "decision": "The limit is read in both of fast-check's forms: version 4's option, `interruptAfterTimeLimit: <number>`, and version 5's plugin, `interruptAfterTimeLimit(<number>)`, called on a name the file gives fast-check or imported from it by name, under another name too",
+    "reason": "fast-check 5 has no such option: read in the option alone, a limit above its timeout passes unseen, with a notice that the rule read nothing",
+    "evidence": "The owner's yes to the five scenarios, 2026-12-22; claim-verification property-based-testing, ledger L45 (`audit/m-global-plugin.test.ts`: a plugin installed in a setup file stops an it.prop) and L16, fast-check 5.0.1, @fast-check/vitest 0.6.2, Vitest 4.1.11",
+    "refused": [
+      "Any call named interruptAfterTimeLimit: a project's own function of that name would be judged",
+      "Dropping the option: a project on fast-check 4 still writes it"
+    ]
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "delivery.verification: a property killed by Vitest before its limit fires fails as a timeout, never as the partial, interrupted run it was configured to be",
+    "reason": "The note's §8, first item; candidates row PBT-5's characteristic",
+    "evidence": "plan.md, PBT-5",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkPropertyTimeLimit returns from the source files and the pending list it is given; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/delivery/verification/property-time-limit",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent (found by the property-based testing claim project)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "candidates row PBT-5",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant: the test still runs; it dies by timeout instead of by its own limit",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "candidates row PBT-5, tier relevant, accepted by the owner on 2026-12-18",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. It parses each source file once with the TypeScript parser and asks the project's Vitest once (timeout-from-vitest). On skill-test-project, edec, ty, note-copies, test-config, deploy-platform and this repository it found nothing to report (2026-12-21)",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "A scratch script calling the reader and the check on each project, 2026-12-21",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no source file: 'the check read no source file: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenario 'A project with no source'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list. An entry names the failure's rule and path, never its text (owner, 2026-12-13)",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: delivery.verification, the rule it breaks (PROPERTY_TIME_LIMIT_RULES), the file with the limit, its line and the timeout in its problem, the fix (a lower limit, or the test's own raised timeout), and where to look (the note's §6.1 and claim L16)",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenario 'A time limit at or above its timeout'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "Its threshold is the test's own timeout, strictly: a limit equal to it races the timeout",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "claim L16",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: Vitest changes its default timeout, its createVitest API changes, or the fast-check connector starts extending it. Each review runs the claim's probe again and asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year' and 'A verified claim is a source of a rule too'",
+    "evidence": "claim-verification property-based-testing, L16",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Each rule has a breach scenario and a correct scenario, and each input a 'nothing read' scenario. Rules: time-limit-not-below-timeout — breach 'A time limit at or above its timeout', correct 'Time limits below their timeout', 'A time limit under its level configuration's timeout' and 'A time limit in a level's setup file', breach too 'A time limit two level configurations run' and 'An installed setup file's time limit'; fast-check 5's plugin has its own, breach 'A plugin's time limit at or above its timeout', correct 'A plugin's time limit below its timeout'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the source files — 'A project with no source'; the pending list, empty in every scenario but its two; the Vitest projects — 'A project that installs no Vitest'. A rule that read nothing leaves a notice: 'A rule that read nothing'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "property-time-limit.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "time-limit-not-below-timeout reads the sources and the setup files that set interruptAfterTimeLimit, and the projects the project's Vitest resolves; no-source-read reads the sources (its job is the empty read); pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure': each rule's target says when it read nothing",
+    "evidence": "property-time-limit.ts, checkPropertyTimeLimit",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "time-limit-not-below-timeout leaves a notice when no source and no setup file sets interruptAfterTimeLimit, `the rule read nothing: no source sets interruptAfterTimeLimit`; none when the check read no source file. no-source-read and pending-entry-fixed leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
+    "evidence": "The scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-22",
+    "reason": "The date of the function's last review, which the runner's review reminder reads (AGENTS.md, 'Each function is reviewed at least once a year')",
+    "evidence": "2026-12-22: fast-check 5 made the limit a plugin, claim L16's probe run again on it; 2026-12-21: built from its spec, the owner's yes the same day, its §8 checklist answered",
+    "refused": []
+  }
+]

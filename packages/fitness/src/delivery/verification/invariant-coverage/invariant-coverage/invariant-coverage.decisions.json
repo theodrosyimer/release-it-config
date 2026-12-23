@@ -1,0 +1,126 @@
+[
+  {
+    "id": "claim-source",
+    "decision": "The rule follows a verified claim: a decide that refuses every command passes a declared-invariant property without testing anything, and only the drawn states' statistics show it",
+    "reason": "AGENTS.md, 'A verified claim is a source of a rule too'",
+    "evidence": "claim-verification property-based-testing, ledger L43; the property-based testing note, §5.13, Declared invariants; plan.md, PBT-R1; the owner's yes to the spec, 2026-12-21",
+    "refused": [
+      "Running the property and measuring whether its arbitrary reaches the guarded case: the check is static (plan.md, 'Static, though listed here', owner, 2026-12-21); the project's own test run executes the property"
+    ]
+  },
+  {
+    "id": "invariant-property-by-place",
+    "decision": "A declared-invariant property test is a {name}.property.test.ts directly in a domain/ folder, where the code-architecture note puts the property beside the fold that enforces a declared invariant; a slice's property tests are not read",
+    "reason": "The scenarios 'Invariant properties that show their coverage' and 'An invariant property that shows nothing'; the code-architecture note, `domain/`, and the Slice Rules' 'Property tests sit next to what they constrain'",
+    "evidence": "The owner's yes to the spec, 2026-12-21",
+    "refused": []
+  },
+  {
+    "id": "statistics-by-callee",
+    "decision": "A property shows its statistics when it calls `fc.statistics(…)`, the callee read as written",
+    "reason": "The scenario 'Invariant properties that show their coverage'",
+    "evidence": "The owner's yes to the spec, 2026-12-21",
+    "refused": [
+      "statistics imported by name from fast-check, or fast-check imported under another name: not read; no scenario holds one",
+      "Checking what the statistics classify (the guarded case, the second request on it): not read; the fix names them, the property's author writes them"
+    ]
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "delivery.verification: a property that never draws the guarded case passes without verifying the invariant it declares",
+    "reason": "The note's §8, first item; candidates row PBT-R1's characteristic",
+    "evidence": "plan.md, PBT-R1",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkInvariantCoverage returns from the source files and the pending list it is given; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/delivery/verification/invariant-coverage",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent (found by the property-based testing claim project)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "candidates row PBT-R1",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant: the property still runs and still guards what it draws; only the proof that it draws the guarded case is missing",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "candidates row PBT-R1, tier relevant",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. It parses with the TypeScript parser only the property tests directly in a domain/ folder; its six scenarios run in a few milliseconds each (2026-12-21)",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "vitest run src/delivery/verification/invariant-coverage, 2026-12-21",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no source file: 'the check read no source file: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenario 'A project with no source'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list. An entry names the failure's rule and path, never its text (owner, 2026-12-13)",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: delivery.verification, the rule it breaks (INVARIANT_COVERAGE_RULES), the property test, the problem (a decide that refuses everything passes it), the fix (fc.statistics on the drawn states) and where to look (the note's §5.13 and claim L43)",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenario 'An invariant property that shows nothing'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: a declared-invariant property calls fc.statistics, or it fails",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "claim L43",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: fast-check renames or removes statistics, or the code-architecture note moves declared-invariant properties out of domain/. Each review runs the claim's probe again and asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year' and 'A verified claim is a source of a rule too'",
+    "evidence": "claim-verification property-based-testing, L43",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Each rule has a breach scenario and a correct scenario, and each input a 'nothing read' scenario. Rules: invariant-coverage-unshown — breach 'An invariant property that shows nothing', correct 'Invariant properties that show their coverage'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the source files — 'A project with no source'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "invariant-coverage.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "invariant-coverage-unshown reads the property tests directly in a domain/ folder; no-source-read reads the sources (its job is the empty read); pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure': each rule's target says when it read nothing",
+    "evidence": "invariant-coverage.ts, checkInvariantCoverage",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "invariant-coverage-unshown leaves a notice when no source is a declared-invariant property test, `the rule read nothing: no source is a declared-invariant property test`; none when the check read no source file. no-source-read and pending-entry-fixed leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
+    "evidence": "The scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-21",
+    "reason": "The date of the function's last review, which the runner's review reminder reads (AGENTS.md, 'Each function is reviewed at least once a year')",
+    "evidence": "2026-12-21: built from its spec, the owner's yes the same day, its §8 checklist answered",
+    "refused": []
+  }
+]

@@ -136,6 +136,11 @@ its files are the owner's baseline, changed only by the owner's word.
   and `--env-mode=loose`, or the packages never get `TEST_COMPILED_OUTPUT` and test their source in
   silence. Every package's `dist` travels in one archive (`compiled-output-archive.ts`), and each
   mutating package has its own job, listed when the setup runs.
+- **This project's fitness functions are fitness's setup's** (owner, 2026-12-23): `packages/fitness`
+  is its copy, never edited here; `fitness.config.json` and `fitness/pending/` are this project's.
+  `pnpm test:architecture` runs them, the pre-commit gate and the CI too. Its test-names function
+  holds every scenario of `src/release/prd.json` to a test under `describe('<slice id>')` >
+  `describe('Scenario: <scenario>')`, the slice id written as a literal there.
 - **A project's test scripts are `@thyi/test-config`'s** (owner, 2026-12-19): the CI workflow
   this setup writes runs the script names test-config's contract lists for a library, read from
   that exported list in the copy the project installs (owner, 2026-12-21), never a dependency of

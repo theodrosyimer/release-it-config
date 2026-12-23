@@ -1,0 +1,37 @@
+[
+  {
+    "id": "one-reader-for-every-list",
+    "decision": "One reader reads every function's pending list, and each function takes its list as data; a list the reader cannot read gives no entry and one failure of runner/read-pending-list/invalid-pending-list",
+    "reason": "naming-rules.decisions.json, pending-list-read-by-the-runner: one reader instead of one per function, and a function a test calls with data; plan.md, the runner: \"refusing a list that is missing, not JSON or not a list of entries\"",
+    "evidence": "read-pending-list.ts: readPendingList; prd.json slice fitness/runner/read-pending-list",
+    "refused": ["a reader per function"]
+  },
+  {
+    "id": "a-missing-list-is-a-failure",
+    "decision": "A missing list fails like one that is not JSON: the setup writes [] for each function, so a missing one means the project's configuration broke",
+    "reason": "plan.md, the runner (owner, 2026-12-13): the list that is missing is among the three it refuses",
+    "evidence": "prd.json scenario 'A missing pending list'",
+    "refused": ["reading a missing list as empty, which would hide a broken configuration"]
+  },
+  {
+    "id": "an-entry-names-one-of-the-function-s-rules",
+    "decision": "Each entry is { rule, path }, its rule one of the function's own rules (the list the function exports), so a list cannot hold a fault no rule of its function reports",
+    "reason": "AGENTS.md: a pending list matches a failure's rule and path, never its text; each function exports <NAME>_RULES",
+    "evidence": "prd.json scenario 'A pending list whose entry is not one of the function's'",
+    "refused": []
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "Its failure puts delivery.configuration-management at risk (ISO/IEC/IEEE 32675:2022, 3.1): a pending list is a configuration item of the project, and one the run cannot read makes the run's verdict untrustworthy",
+    "reason": "The note's §8, first item, and its output rule: each rule names the characteristics it puts at risk, the one most at risk first, from the characteristics named by standards (owner, 2026-12-14; plan.md, 'a failure's characteristics follow named standards'); ISO/IEC 25010:2023 clause 3 is cited by number, never quoted",
+    "evidence": "read-pending-list.ts: READ_PENDING_LIST_CHARACTERISTICS_BY_RULE",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Its rule has a breach scenario and a correct scenario, and its input a 'nothing read' scenario: breach 'A pending list that is not JSON' and 'A pending list whose entry is not one of the function's', correct 'A pending list of entries'; nothing read, the list: 'A missing pending list'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "read-pending-list.integration.test.ts: one describe('Scenario: …') block per scenario named above, under its slice id; src/architecture/minimum-scenarios holds it on every pnpm check",
+    "refused": []
+  }
+]

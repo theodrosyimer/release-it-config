@@ -1,0 +1,133 @@
+[
+  {
+    "id": "claim-source",
+    "decision": "The rule follows from a verified claim alone: fast-check's fc.uuid() draws versions 1 to 8, while the domain's ids are version 4 (the global CLAUDE.md, uuid v4 for public ids)",
+    "reason": "AGENTS.md, 'A verified claim is a source of a rule too': the claim, its probe file, its verdict and the versions it measured are recorded, and the periodic review runs the probe again",
+    "evidence": "claim-verification property-based-testing, ledger L4, `probes/01-defaults.mjs`, verdict VERIFIED, fast-check 4.x (the note's §4.1: 'fc.uuid() versions 1–8 (v3 generated only 1–5)'); candidates row PBT-4, accepted 2026-12-18 ('Follows, with your uuid v4 rule')",
+    "refused": []
+  },
+  {
+    "id": "fast-check-calls-by-name",
+    "decision": "A call is fc.uuid when its callee is a member named uuid of a name the file imports fast-check by (fc.uuid(…)), or uuid imported by name from fast-check or @fast-check/vitest; Drizzle's uuid('id') and Zod's z.uuid() are not. It is version 4 only when its first argument is an object literal whose version is the number 4",
+    "reason": "The scenarios 'Version 4 ids', 'An id of any version' and 'Another library's uuid' name these forms; the file's own import statements say which library a name comes from",
+    "evidence": "The owner's yes to the spec, 2026-12-21; a clone of skill-test-project, 2026-12-22: a Drizzle column uuid('id') was reported with fast-check's fix",
+    "refused": [
+      "Resolving the binding to fast-check with the type checker: a compiler program per run, where the parser reads one file at a time (AGENTS.md, 'An edit's run is fitness project check --changed': importers from syntax trees, never a compiler program)"
+    ]
+  },
+  {
+    "id": "reads-a-constant-of-the-file",
+    "decision": "fc.uuid's options are read through a constant: a name is read when its file declares it once, as a constant or a function (src/helpers/resolve-constant/)",
+    "reason": "The owner, 2026-12-22, asked for a simple way to make the checks that read the syntax alone more reliable; one helper serves each of them",
+    "evidence": "The scenario 'Version 4 options held in a constant'",
+    "refused": [
+      "A name imported from another file: it needs the TypeScript type checker, a program built for the whole project on each run, and the edit gate has 2 seconds",
+      "A name declared twice in its file: the syntax alone does not say which one it means, and a wrong guess would fail correct code"
+    ]
+  },
+  {
+    "id": "a-test-may-name-another-version",
+    "decision": "In a *.test.ts, a call whose version is written as a number other than 4 passes; one with no version fails there too, and a fixture or an arbitrary asks for version 4 alone",
+    "reason": "A test draws another version to prove the boundary refuses it, and writing the number says so (owner, 2026-12-22); the ids the domain makes come from arbitraries and fixtures",
+    "evidence": "prd.json scenarios 'A test that names another version' and 'A test that names no version'; em-build-kit's request-booking.property.test.ts",
+    "refused": ["Every call of a test file: a bare fc.uuid() there draws versions nobody chose"]
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "delivery.verification: a property drawing ids of versions the domain never makes tests inputs production never sees, and can pass or fail for them",
+    "reason": "The note's §8, first item; candidates row PBT-4's characteristic",
+    "evidence": "plan.md, 'Static candidates, accepted 2026-12-18', PBT-4",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkUuidVersion returns from the source files and the pending list it is given; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/delivery/verification/uuid-version",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent (found by the property-based-testing claim project)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "candidates row PBT-4",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant: a property over ids of the wrong version still runs; what it proves is weaker",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "candidates row PBT-4, tier relevant, accepted by the owner on 2026-12-18",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. It parses each source file once with the TypeScript parser; its six scenarios run in a few milliseconds each (2026-12-21). Its cost on a real project is not measured yet",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "vitest run src/delivery/verification/uuid-version, 2026-12-21",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no source file: 'the check read no source file: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenario 'A project with no source'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list, so the list only shrinks. An entry names the failure's rule and path, never its text (owner, 2026-12-13)",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: delivery.verification, the rule it breaks (UUID_VERSION_RULES), the file at fault with the call's line in its problem, what broke and what it costs, the fix, and where to look (the property-based testing note's §4.1 and the probe that settled the claim; the pending rule's file for a listed failure that is fixed; the fitness note's §6.2 for an empty read)",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do' and 'A verified claim is a source of a rule too'",
+    "evidence": "The scenario 'An id of any version'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: version 4 is the owner's id strategy (the global CLAUDE.md, 'uuid v4 (public facing IDs)')",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "The global CLAUDE.md, Tech Stack",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: fast-check's default for fc.uuid changes, the property-based testing note changes, or the owner's id strategy changes. Each review runs the probe again and asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year' and 'A verified claim is a source of a rule too'",
+    "evidence": "claim-verification property-based-testing/probes/01-defaults.mjs",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Each rule has a breach scenario and a correct scenario, and each input a 'nothing read' scenario. Rules: uuid-not-version-4 — breach 'An id of any version', correct 'Version 4 ids'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the source files — 'A project with no source'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "uuid-version.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "uuid-not-version-4 reads the fc.uuid calls of the sources; no-source-read reads the sources (its job is the empty read); pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure': each rule's target says when it read nothing",
+    "evidence": "uuid-version.ts, checkUuidVersion",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "uuid-not-version-4 leaves a notice when no source calls fc.uuid, `the rule read nothing: no source calls fc.uuid`; none when the check read no source file. no-source-read and pending-entry-fixed leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
+    "evidence": "The scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-21",
+    "reason": "The date of the function's last review, which the runner's review reminder reads (AGENTS.md, 'Each function is reviewed at least once a year')",
+    "evidence": "2026-12-21: built from its spec, the owner's yes the same day, its §8 checklist answered",
+    "refused": []
+  }
+]

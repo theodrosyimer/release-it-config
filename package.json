@@ -69,7 +69,9 @@
     "verify:edit": "test-config gate time edit",
     "verify:edit:run": "test-config changes fix; pnpm run --parallel --no-bail --workspace-root \"/^(ts:check|lint:check:changed|test:related|test:architecture:changed)$/\"",
     "verify:pre-commit": "test-config gate time pre-commit",
-    "verify:pre-commit:run": "pnpm run --sequential --no-bail \"/^(ts:check|lint:check|test:unit)$/\" && pnpm test:mutation:incremental"
+    "verify:pre-commit:run": "pnpm run --sequential --no-bail \"/^(ts:check|lint:check|test:unit)$/\" && fitness project check && pnpm test:mutation:incremental",
+    "test:architecture": "fitness project check",
+    "test:architecture:changed": "fitness project check --changed"
   },
   "dependencies": {
     "@thyi/command-line": "0.2.0",
@@ -80,12 +82,13 @@
     "@fast-check/poisoning": "0.3.1",
     "@fast-check/vitest": "0.5.0",
     "@release-it/conventional-changelog": "12.0.2",
+    "@repo/fitness": "workspace:*",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/typescript-checker": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
     "@thyi/contract": "2.1.0",
     "@thyi/oxc-config": "4.11.1",
-    "@thyi/test-config": "1.0.1",
+    "@thyi/test-config": "1.1.0",
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "fast-check": "4.9.0",

@@ -1,0 +1,142 @@
+[
+  {
+    "id": "imports-the-resolved-configuration",
+    "decision": "Each configuration is imported, a JSON one with its import attribute ({ with: { type: 'json' } }) and a JavaScript one without, and the cleanTempDir of its default export is read: the value Stryker consumes, a parent's spread applied. Its text is never read",
+    "reason": "The mutation testing with Stryker note, \"Configuration\": \"A check of a Stryker setting imports the config, never reads its text. The import yields the resolved object Stryker consumes, the parent's spread applied (a JSON module with its import attribute, a .js config without one), so a package that turns a flag back on through the spread is caught, and neither a comment naming the flag nor an explicit false is taken for it.\" Stryker 10.1.1 itself reads a .json configuration with JSON.parse and imports any other (dist/src/config/config-reader.js: readJsonConfig, importJSConfig), so the value read is the one it runs with",
+    "evidence": "stryker-sandbox-removal.ts: importCleanTempDir; prd.json scenario 'A parent configuration whose spread overrides the setting' (the package sets \"always\", names it in a comment, and spreads a parent whose true replaces it); edec packages/gates/src/runner/check-repository.ts:1077-1089 reads ignoreStatic the same way. Measured 2026-12-18 on Node 26.15.1 and under Vitest 5.1.2 in a scratch tree: both resolve a spread parent, a .cjs and a JSON configuration to the same values; only an import's error text differs (Node: 'Expected double-quoted property name in JSON …', Vitest's module runner: 'trailing comma at line 1 column 29')",
+    "refused": [
+      "a search of the text, which takes a comment for the setting and misses what a parent's spread gives",
+      "parsing a JavaScript configuration's syntax tree, which cannot follow the spread into the parent's file"
+    ]
+  },
+  {
+    "id": "configuration-names",
+    "decision": "A configuration is a file git lists under the root (tracked, or untracked and not ignored) whose name is stryker, then any dotted qualifiers, then .conf or .config, then .json, .js, .mjs or .cjs, with or without a leading dot: Stryker 10.1.1's sixteen names, and the same qualified, as a parent several packages spread (stryker.parent.conf.json) or a configuration a script names (stryker.session-intake.config.mjs). A record beside one (stryker.parent.conf.decisions.json) is none: its name does not end in .conf or .config before its format",
+    "reason": "Stryker finds its configuration by sixteen names (10.1.1, dist/src/config/config-file-formats.js: SUPPORTED_CONFIG_FILE_NAMES, prefixes '' and '.', suffixes .conf and .config, formats json, js, mjs, cjs) or takes one as stryker run's argument (dist/src/stryker-cli.js: [configFile]). The Stryker note, \"Configuration\": one shared parent holds the shared keys, cleanTempDir among them, and \"A parent without the setting then fails for itself and for every child that spreads it\". The owner's projects name their parent stryker.parent.conf.json (edec, ty) and keep its decisions in stryker.parent.conf.decisions.json (ty)",
+    "evidence": "src/helpers/stryker-files/stryker-files.ts: CONFIGURATION_NAME, isStrykerConfiguration, shared with stryker-signal-cleanup; prd.json scenarios 'Configurations that always remove their sandbox' (a decisions record beside the parent, not read) and 'A parent configuration whose spread overrides the setting' (the parent fails for itself); ai-daw-session-assistant packages/modules/package.json:93, `stryker run stryker.session-intake.config.mjs`, a configuration only the qualified name reaches",
+    "refused": [
+      "Stryker's sixteen names alone: a parent and a configuration a script names would go unread",
+      "every stryker.*.json: it takes a decisions record for a configuration",
+      "reading each package.json script for the file stryker run is given: an option's value (--incrementalFile <file>.json) cannot be told from the configuration without Stryker's option list"
+    ]
+  },
+  {
+    "id": "dot-folders-left-out",
+    "decision": "A file under a folder whose name starts with a dot is never read as a configuration, whatever the folder",
+    "reason": "A sandbox Stryker leaves behind (.stryker-tmp/sandbox-*/) holds a copy of the project's configuration, and git lists it when nothing ignores the folder; it would be imported and reported as the project's. The Stryker note, \"The sandbox\": \"Every tool that walks a tree leaves .stryker-tmp/ out … Such a tool skips every dot-folder, a property rather than a named list, and its integration test plants a .stryker-tmp/sandbox-1/ copy.\" A project that never set \"always\" holds such leftovers, so the copy would keep failing after its configuration is fixed",
+    "evidence": "src/helpers/stryker-files/stryker-files.ts: isUnderDotFolder, shared with stryker-signal-cleanup; prd.json scenario 'A sandbox a stopped run left behind'",
+    "refused": [
+      "a named list (.stryker-tmp alone), which misses another tempDirName such as .stryker/tmp"
+    ]
+  },
+  {
+    "id": "a-configuration-that-cannot-be-imported-is-reported",
+    "decision": "A configuration whose import fails (no JSON, a parent that does not exist, a module that throws) is reported as configuration-not-imported with the import's error, never thrown",
+    "reason": "A check refuses by returning failures and never by throwing (src/runner/check/check.ts); the runner reports a check that throws as runner/run-checks/check-threw, a defect of the check. Stryker refuses such a configuration too (the Stryker note, \"Configuration\": an absent or malformed config makes stryker run refuse with its own schema error), so no sandbox is made, but the check cannot tell its cleanTempDir",
+    "evidence": "stryker-sandbox-removal.ts: importConfiguration; prd.json scenario 'A configuration that cannot be imported'",
+    "refused": ["skipping it, which passes a configuration the check never read"]
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "Every rule puts delivery.verification at risk first (ISO/IEC/IEEE 32675:2022, 3.1): a sandbox a failed run leaves is a stale copy of the project inside its tree, which the project's later checks and tools read as if it were the project. sandbox-kept-on-failure also puts delivery.continuous-integration at risk (the same clause): the leftovers enter the task runner's inputs, each a cause of cache misses",
+    "reason": "The note's §8, first item, and its output rule: each rule names the characteristics it puts at risk, the one most at risk first, from the characteristics named by standards (owner, 2026-12-14); a standard is cited by its number and clause, never quoted. The owner placed edec's mutation-cadence-faults, which checks a Stryker setting (ignoreStatic), in delivery/verification (owner, 2026-12-14, plan.md, \"Order of work\", step 2). The Stryker note, \"The sandbox\": \"a stale sandbox-* copy sorts before src/, so it can be taken for the real file: a rename once fired inside a throwaway sandbox\"; \"261 leftover sandboxes under six packages were 1169 of 1638 inputs of one turbo task and 1331 of 2296 of another, each a cause of cache misses\" (measured 2026-09-27)",
+    "evidence": "stryker-sandbox-removal.ts: STRYKER_SANDBOX_REMOVAL_CHARACTERISTICS_BY_RULE",
+    "refused": [
+      "reliability.faultlessness first: a leftover sandbox breaks nothing the product does; it is the development tree and its pipeline that read it"
+    ]
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkStrykerSandboxRemoval returns from the project's files and the pending list it is given; no failure passes, and the same tree gives the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "stryker-sandbox-removal.integration.test.ts: each scenario compares the exact failures; the import's error, worded differently by Node and by Vitest's module runner, is compared by the problem's fixed prefix and its presence",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no configuration may resolve to anything but \"always\", but the listed ones); invocation automated; proactivity intentional: the owner's convention of 2026-12-17, written before any project broke it unseen",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "The note's §2 table; the Stryker note, \"The sandbox\": \"Every project that runs mutation tests sets cleanTempDir: \\\"always\\\" … (owner, 2026-12-17). No check holds this convention yet\"",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant, proposed and not yet confirmed by the owner: a sandbox left behind changes nothing a run verifies, and the ignore entries the note prescribes keep it inert (.gitignore, the formatter's ignore, the lint preset, turbo's inputs); it costs cache misses and disk, and a tool that walks the tree may still read it",
+    "reason": "The note's §8, fourth item, and §2.2: key, relevant or not relevant, per pipeline; the Stryker note, \"The sandbox\", \"Leftovers stay inert\"",
+    "evidence": "plan.md, \"What is taken, and from where\", the row Stryker sandbox removal: relevant (proposed)",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. It lists the project's files once with git, then imports each configuration; measured 2026-12-18 on Node 26.15.1: edec 28 ms (1319 files, 7 configurations), ty 73 ms (308, 6), note-copies 20 ms (63, 1), skill-test-project 55 ms (657, 2), claude-code 182 ms (4055, 3), nestjs-baseline 52 ms (988, none), fitness 20 ms (153, none), ai-daw-session-assistant 29 ms (1 configuration, reported)",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "A scratch script calling checkStrykerSandboxRemoval(root, []) on each project's checkout, performance.now() around the call, 2026-12-18; the configuration counts from the same name rule over git ls-files --cached --others --exclude-standard",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when git lists no file under the root: 'the check read no file: an empty read is a broken read'. A project whose files hold no Stryker configuration runs no mutation test, so it passes with a notice",
+    "reason": "The note's §8, sixth item, and §6.2; the fitness note, \"Nothing read is the function's, not each rule's\" and \"A rule that read nothing leaves a notice\"",
+    "evidence": "prd.json scenarios 'A project with no file' and 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per configuration it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list, so the list only shrinks. An entry names the failure's rule and path, never its text (owner, 2026-12-13)",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "prd.json scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: delivery.verification first, delivery.continuous-integration also at risk for a configuration that keeps its sandbox, the rule it breaks (STRYKER_SANDBOX_REMOVAL_RULES), the configuration at fault, its resolved value or the import's error, the fix when one is known, and where to look (the Stryker note's \"The sandbox\" or \"Configuration\"; the pending rule's file for a listed failure that is fixed; the fitness note's §6.2 for an empty read)",
+    "reason": "The note's §8, eighth item, and §3.4; the owner, 2026-12-12 (AGENTS.md, 'A failure says what to do')",
+    "evidence": "stryker-sandbox-removal.ts: SEE_SANDBOX, SEE_CONFIGURATION, SEE_PENDING, SEE_EMPTY; prd.json: every view naming a failure names its rule, path, problem, fix and where to look",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: its rule is the owner's convention of 2026-12-17, the Stryker note's \"The sandbox\", whose owner is the owner",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "The Stryker note, \"Configuration\", the row cleanTempDir: \"always\"",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: its source note changes, a project is set up from here, a standard it checks changes, or a value drifts from what was expected. Each review asks the note's four questions (§3.6). Its own events: a Stryker release that changes its configuration names or how it reads a configuration (SUPPORTED_CONFIG_FILE_NAMES, readJsonConfig, importJSConfig), and the release whose TemporaryDirectory removes the sandbox on a signal (the note's removal trigger for the signal-cleanup patch)",
+    "reason": "The note's §8, tenth item, and §6.11; the owner, 2026-12-13 (AGENTS.md, \"Each function is reviewed at least once a year\")",
+    "evidence": "Lethain's notes on Building Evolutionary Architectures: \"meet periodically (at least annually …)\"; the Software Architecture Wiki: \"held at least annually or triggered by significant events\"; both read 2026-12-13",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Each rule has a breach scenario and a correct scenario, and each input a 'nothing read' scenario. Rules: a configuration's value — breaches 'A configuration that keeps a failed run's sandbox' and 'A parent configuration whose spread overrides the setting', correct 'Configurations that always remove their sandbox'; a configuration's import — breach 'A configuration that cannot be imported', correct the same; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the project's files — 'A project with no file'; the pending list, empty in every scenario but its two, the state it shrinks to. A rule that read nothing leaves a notice: 'A rule that read nothing' / 'Configurations that always remove their sandbox' (no notice); none beside the empty read: 'A project with no file'. A sandbox's copy is not read: 'A sandbox a stopped run left behind'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "stryker-sandbox-removal.integration.test.ts: one describe('Scenario: …') block per scenario named above, under its slice id; src/architecture/minimum-scenarios holds it on every pnpm check",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "Rule → what it reads: sandbox-kept-on-failure → each configuration that imports; configuration-not-imported → each configuration whose import fails; no-file-read → the project's files (its job is the empty read); pending-entry-fixed → the pending list. Not read: a configuration under another name (mutation.json given to stryker run), a configuration under a dot-folder, and the --cleanTempDir option a script passes to stryker run, which overrides the configuration (dist/src/stryker-cli.js: '--cleanTempDir <true | false | always>')",
+    "reason": "Which rules can read nothing while the check passes its guards: derived from what each rule examines in the code",
+    "evidence": "src/helpers/stryker-files/stryker-files.ts: isStrykerConfiguration; stryker-sandbox-removal.ts: getFailures; prd.json scenarios 'A rule that read nothing', 'Configurations that always remove their sandbox' and 'A project with no file'",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "sandbox-kept-on-failure leaves a notice when the project holds no Stryker configuration, `the rule read nothing: no Stryker configuration`; none when the check read no file. configuration-not-imported, which judges whether a configuration can be read rather than what it sets, leaves none, as test-names' invalid-prd does; no-file-read, whose job is an empty read, and pending-entry-fixed (an empty pending list is the state it shrinks to) leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'): a young project, or one that runs no mutation test, passes and still sees which rules applied to nothing",
+    "evidence": "stryker-sandbox-removal.ts: the notices of checkStrykerSandboxRemoval; prd.json scenario 'A rule that read nothing'",
+    "refused": [
+      "a failure for a project with no Stryker configuration: the rule is for every project that runs mutation tests",
+      "a second notice for configuration-not-imported, which would say the same thing twice"
+    ]
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-18",
+    "reason": "The date of the function's last review, which the runner's review reminder reads: it notices a function reviewed more than a year before a run (AGENTS.md, 'Each function is reviewed at least once a year'). A review asks the fitness note's four questions (§3.6) and writes its date here",
+    "evidence": "2026-12-18: the function built, its §8 checklist decisions answered, and run on eight of the owner's projects",
+    "refused": []
+  }
+]

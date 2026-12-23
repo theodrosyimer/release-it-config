@@ -6,7 +6,7 @@ each gate's script ([project-setup.md](project-setup.md)): `pnpm verify:edit` ru
 `test-config gate time pre-commit`.
 
 Holds `verify:edit` to the verify:edit timing budget, or `verify:pre-commit` to the pre-commit timing
-budget. Runs its steps, `pnpm run verify:<edit|pre-commit>:run`, their output on standard error, and times the
+budget. Runs its steps, `node --run verify:<edit|pre-commit>:run`, their output on standard error, and times the
 run. It records the run's seconds in `~/.atelier/<project>/gate-times.json`, outside the repository
 (`<project>`: the root `package.json`'s name without its scope), keeping each gate's last 5 runs,
 then prints on standard output:

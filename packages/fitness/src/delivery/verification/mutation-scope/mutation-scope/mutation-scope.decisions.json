@@ -1,0 +1,135 @@
+[
+  {
+    "id": "claim-source",
+    "decision": "The rule is the mutation scope's criterion: a file whose role makes it a pure module that owns a decision is mutated. A slice's decide, evolve, project and react, and a fold in a context's domain/, are such files by their role; a pure module with no such role stays a round's call, never this check's",
+    "reason": "The mutation testing scope eligibility note, The criterion and Why not everything; code-architecture, Slice Rules; test-config's setup writes each mutating package's mutate list empty and each round adds its own files, so a forgotten entry leaves a file unmutated in silence",
+    "evidence": "plan.md, 'The mutation scope's check, accepted 2026-12-21', MS-1; the owner's yes to the spec, 2026-12-21, and to the five Stryker setups it then covered, the same day",
+    "refused": [
+      "Every pure module: the note's 'Why not everything'; which other modules a round mutates is its own call"
+    ]
+  },
+  {
+    "id": "eligible-files-by-path",
+    "decision": "A file is eligible by its name alone: it ends with .decide.ts, .evolve.ts, .project.ts or .react.ts, or it sits directly in a domain/ folder with no role suffix (compare-scenarios.ts, not booking-requested.event.ts nor listing-gateway.port.ts); a file in domain/ with no role suffix that holds types alone is no fold and is not eligible",
+    "reason": "The naming conventions give each role its suffix, and a fold in domain/ is the one module there that carries none (code-architecture, domain/)",
+    "evidence": "The scenarios 'Every eligible file mutated' and 'An eligible file left out'; a clone of skill-test-project, 2026-12-22: domain/events.ts, a file of event types, was asked into mutate, where it has no mutant",
+    "refused": ["Reading a file's code to tell whether it is pure: its role says it"]
+  },
+  {
+    "id": "mutate-read-as-stryker-reads-it",
+    "decision": "Each Stryker configuration is imported, a JSON one with its import attribute and a JavaScript one without, and its default export's mutate list is read in order: an entry that starts with ! takes the files it matches out. Its entries are matched from the configuration's folder, the package it runs; a file outside every configuration's folder is in a package that runs no mutation test",
+    "reason": "The Stryker note, 'Configuration': a check of a Stryker setting imports the config, so a parent it spreads applies; Stryker 10.1.1 reads mutate in order, a ! entry setting mutate false (dist/src/fs/project-reader.js, resolveFileDescriptions)",
+    "evidence": "The scenarios 'A JavaScript configuration that spreads a parent', 'A mutate list that excludes', 'A single package's configuration at the root' and 'A package that runs no mutation test'. Vitest's module runner ignores import attributes, so no test pins the JavaScript branch: plain Node does, measured 2026-12-21 on clones of edec and ai-daw-session-assistant, where importing their .js and .mjs configurations with the JSON attribute threw ERR_IMPORT_ATTRIBUTE_TYPE_INCOMPATIBLE",
+    "refused": [
+      "A line range in a mutate entry (file.ts:1-10): none of the owner's configurations holds one (2026-12-21)",
+      "Several configurations run from one folder, as claude-code's root runs its skills' (stryker run skills/<skill>/stryker.config.json), whose entries are relative to that folder: not covered yet"
+    ]
+  },
+  {
+    "id": "configuration-without-mutate",
+    "decision": "A configuration with no mutate list is not checked: a parent that packages spread (edec's and ty's stryker.parent.conf.json) runs nothing, and a package's configuration without one mutates Stryker's default, every source under src/ and lib/, where every eligible file sits",
+    "reason": "Stryker 10.1.1's default mutate (schema/stryker-schema.json): {src,lib}/**/!(*.+(s|S)pec|*.+(t|T)est).+(cjs|mjs|js|ts|mts|cts|jsx|tsx|html|vue|svelte)",
+    "evidence": "The scenarios 'A JavaScript configuration that spreads a parent' and 'A configuration with no mutate list'",
+    "refused": [
+      "A failure for a configuration with no mutate list: the parent would fail, and a package mutating Stryker's default leaves no eligible file under src/ out"
+    ]
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "delivery.verification: an eligible file left out of mutate is never mutated, so a survivor in it is never found; maintainability.testability is also at risk, since the tests of the module that owns the decision go unmeasured",
+    "reason": "The note's §8, first item; candidates row MS-1's characteristics",
+    "evidence": "plan.md, 'The mutation scope's check, accepted 2026-12-21', MS-1",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkMutationScope returns from the files git lists, the Stryker configurations among them and the pending list it is given; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/delivery/verification/mutation-scope",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity intentional (the owner's ruling that test-config writes mutate empty and each round adds its files, 2026-12-21)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "candidates row MS-1",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant: a file left out still runs and is tested; only its mutants go unrun",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "candidates row MS-1, tier relevant, accepted by the owner on 2026-12-21",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. It lists the files git lists once, imports each Stryker configuration once and matches each eligible file's path; its twelve scenarios run in tens of milliseconds each, most of it the git fixture (2026-12-21). Its cost on a real project is not measured yet",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "vitest run src/delivery/verification/mutation-scope, 2026-12-21",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when git lists no file: 'the check read no source file: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenario 'A project with no file'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list, so the list only shrinks. An entry names the failure's rule and path, never its text (owner, 2026-12-13)",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: delivery.verification, maintainability.testability also at risk, the rule it breaks (MUTATION_SCOPE_RULES), the eligible file with its role in its problem, what it costs (its mutants are never run), the fix (add it to mutate in the configuration named), and where to look (the mutation testing scope eligibility note, The criterion; the pending rule's file for a listed failure that is fixed; the fitness note's §6.2 for an empty read)",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenario 'An eligible file left out'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: every eligible file of a mutating package is mutated",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "candidates row MS-1",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: a new role owns a decision, Stryker changes how it reads mutate or its default, or a project runs Stryker from another folder than the configuration's. Each review asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "Stryker 10.1.1, dist/src/fs/project-reader.js and schema/stryker-schema.json",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Each rule has a breach scenario and a correct scenario, and each input a 'nothing read' scenario. Rules: eligible-file-not-mutated — breach 'An eligible file left out', correct 'Every eligible file mutated'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the project's files — 'A project with no file'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "mutation-scope.integration.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "eligible-file-not-mutated reads the Stryker configurations and the eligible files under their folders; no-source-read reads the files git lists (its job is the empty read); pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure': each rule's target says when it read nothing",
+    "evidence": "mutation-scope.ts, checkMutationScope",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "eligible-file-not-mutated leaves a notice when the project holds no Stryker configuration, `the rule read nothing: no package runs mutation tests`; none when git lists no file. no-source-read and pending-entry-fixed leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
+    "evidence": "The scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-21",
+    "reason": "The date of the function's last review, which the runner's review reminder reads (AGENTS.md, 'Each function is reviewed at least once a year')",
+    "evidence": "2026-12-21: built from its spec, the owner's yes the same day, its §8 checklist answered",
+    "refused": []
+  }
+]

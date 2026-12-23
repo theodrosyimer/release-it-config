@@ -1,0 +1,54 @@
+[
+  {
+    "id": "noun-verb-commands",
+    "decision": "Four commands, a noun then a verb: project setup, project check, config schema and reference generate; COMMAND_LINE (command-line-definition.ts) defines them once with their options and their faults, the parser, the usage, the recorded contract and the skill test reading it",
+    "reason": "The owner's rulings: every command of every CLI is the program, a noun, then a verb (2026-12-19), and these four names (2026-12-22), replacing the one-word commands of 2026-12-13",
+    "evidence": "command-line-definition.ts; skill.integration.test.ts; public-contract.test.ts",
+    "refused": ["one-word commands (check, schema, setup, reference), the form of 2026-12-13"]
+  },
+  {
+    "id": "json-out-text-behind-a-flag",
+    "decision": "@thyi/command-line's answerCommandLine prints every answer: one line of JSON, and with --text a line for a person each; a failure and a notice of a run that passes take the line an error's take (getFailureLine, getNoticeLine)",
+    "reason": "The owner's ruling (2026-12-22): every tool answers in one shape, printed by one package; the fitness note asks each line to start with the characteristic at risk",
+    "evidence": "prd.json scenario 'The text for a person'",
+    "refused": ["a printer of its own here, which drifts from the other tools"]
+  },
+  {
+    "id": "exit-codes",
+    "decision": "Exit status 0 when the command did what it says, 2 when the words of the call cannot be read (usage), 1 for every other error: a run that does not pass, a missing or invalid configuration, a refused setup",
+    "reason": "The CLI design note, §4, Every tool answers a fault in one shape (owner, 2026-12-22), replacing 2 for every error of the call: the error's code tells a failing project from a missing configuration",
+    "evidence": "prd.json scenarios of fitness/runner/command-line",
+    "refused": []
+  },
+  {
+    "id": "errors-as-json",
+    "decision": "An error is { error: { code, problem, fix, paths?, failures?, notices? } } on standard output; a run that does not pass is the error fitness-broken; an invalid configuration's fields are failures, each path a JSON Pointer; a scoped run that does not pass says what it read in a notice, runner/scoped-run/not-the-verdict, since an error holds no scope",
+    "reason": "The owner's ruling (2026-12-22): one shape for every tool's faults",
+    "evidence": "command-line-definition.ts: FAULTS; project-check.ts: answerRun",
+    "refused": [
+      "printing an error as text on standard error, which an agent piping JSON would lose",
+      "a run that does not pass as a value with passed: false, which an agent has to know to look for"
+    ]
+  },
+  {
+    "id": "the-program-outside-vitest",
+    "decision": "command-line.cli.ts is run by node as a gate runs it, outside Vitest; its integration test spawns it without the VITEST variable",
+    "reason": "ArchUnitTS 2.5.5 reads process.env.VITEST as running under Vitest and throws without a global expect (dist/src/testing/vitest/vitest-adapter.js:7); the program loads it through workspace architecture",
+    "evidence": "2026-12-13: spawned with VITEST inherited, the program wrote 'ArchUnitTS Vitest Integration Error' on its error output; spawned without it, the test passed",
+    "refused": []
+  },
+  {
+    "id": "root-defaults-to-the-call-s-folder",
+    "decision": "--root is optional: the call's folder is the root when it is not given",
+    "reason": "code-architecture, Designing an API, step 2: a safe default where one exists",
+    "evidence": "prd.json scenario 'A run of a project that passes', its second test",
+    "refused": []
+  },
+  {
+    "id": "both-schemas-in-config-schema",
+    "decision": "config schema prints { configuration, runResult }: the schema of fitness.config.json beside the run result's",
+    "reason": "The CLI design note, §2: config schema prints the configuration's JSON Schema; the command it replaces, schema, printed the run result's, which an agent still reads the failures against",
+    "evidence": "prd.json scenario 'The output's schema'",
+    "refused": ["the run result's schema alone, under a name that promises the configuration's"]
+  }
+]

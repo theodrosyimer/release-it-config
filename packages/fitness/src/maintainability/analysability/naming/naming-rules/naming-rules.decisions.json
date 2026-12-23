@@ -1,0 +1,160 @@
+[
+  {
+    "id": "findings-refused-at-exit-77",
+    "decision": "The function returns its failures and exits nothing: how a run that finds one ends is the runner's (plan.md, the runner); edec's command, check-naming.ts, exits 77, the refused-by-policy class",
+    "reason": "The prd.json names no exit code for a view with findings; the owner ruled the class glossary:check uses for the same kind of refusal (2026-11-14)",
+    "refused": [
+      "exit 1, which names no class",
+      "exit 65, the data-error class, which the pending list's refusals do not use either"
+    ]
+  },
+  {
+    "id": "gate-only-no-hook",
+    "decision": "A project runs the check in its gate, never in a hook; in edec, naming:check runs as a task of verify:fitness",
+    "reason": "The owner ruled the check runs in the gate only, and the glossary command line stays about the ubiquitous language (2026-11-14)",
+    "refused": ["a PreToolUse or pre-commit hook of its own", "a subcommand of glossary:check"]
+  },
+  {
+    "id": "pending-list-only-shrinks",
+    "decision": "The project's pending list names the failures that stay until fixed, each its rule and its path, as { rule, path }, matched on both and never on the problem's text or a line; an entry that matches no failure is reported as the rule pending-entry-fixed and removed. The function is handed the list; reading the file is the runner's",
+    "reason": "A new convention ships with its check and lists the existing cases it cannot fix at once, and that list can only shrink (rules/new-convention-ships-with-its-check); the owner, 2026-12-13: pending lists match rule and path, never the problem's text, so a problem can be reworded without breaking a project's list",
+    "refused": [
+      "matching an entry by line",
+      "matching an entry by the declaration's name, which no other function's list does",
+      "a list the check never reports as fixed, which could grow"
+    ]
+  },
+  {
+    "id": "one-failure-per-declaration",
+    "decision": "checkNaming reports one failure per misnamed declaration, its rule, its file, a problem naming the declaration and its line, and its fix: for a true constant its name in UPPER_SNAKE, for an exported constant object its name in PascalCase and in UPPER_SNAKE, all computed from the name's words; for a function of the form xxxOf the naming rule's own words, since only its intent gives the new name",
+    "reason": "The owner, 2026-12-12 (AGENTS.md, 'A failure says what to do'): a record per failure, its fix an exact step when one is known; rules/naming-conventions.md, 'Universal': 'outcomeOf → getOutcome', 'a renamed function never drops a word that carries its intent'",
+    "evidence": "naming-rules.ts: FUNCTION_RULE, CONSTANT_RULE, EXPORTED_OBJECT_RULE, toUpperSnake, toPascalCase; prd.json: every view naming a failure",
+    "refused": [
+      "one line per reason grouping the declarations, edec's view, which a pending list cannot match by rule and path",
+      "a computed new name for a function of the form xxxOf, which would guess its verb"
+    ]
+  },
+  {
+    "id": "pending-list-read-by-the-runner",
+    "decision": "The scenarios on a pending list that is missing, not JSON or not a list of entries left this slice: the function takes the list as data, as package contract does, and the runner reads every function's pending list and refuses one it cannot read",
+    "reason": "One reader for every function's pending list, instead of one per function, and a function a test calls with data",
+    "evidence": "prd.json: the slice's scenarios; plan.md: the runner",
+    "refused": ["each function reading its own pending list file"]
+  },
+  {
+    "id": "clean-is-no-line",
+    "decision": "A clean result is no failure, as every fitness function's is, where edec's view printed the line 'every function and constant follows the naming rules: misnamed: []'",
+    "reason": "The runner merges the failures of every function: a failure is something to fix, so a clean function adds none",
+    "evidence": "naming-rules.ts: checkNaming; the 21 tests expecting []",
+    "refused": ["keeping edec's clear line, which a merged report would read as a failure"]
+  },
+  {
+    "id": "an-exported-object-has-two-correct-cases",
+    "decision": "An exported constant object passes in PascalCase, a namespace object read by member, and in UPPER_SNAKE, a true constant such as a lookup map ({VALUE}_BY_{KEY}), an endpoint or an initial state; the rule keeps its id, which pending lists hold",
+    "reason": "rules/naming-conventions.md, \"Universal\", names both, and the text of an object does not say which it is",
+    "evidence": "The owner, 2026-11-17 and 2026-11-20, in that rule; found 2026-12-21 by running the function on this repository, whose 37 maps, {NAME}_CHARACTERISTICS_BY_RULE and the like, it reported",
+    "refused": [
+      "PascalCase alone: it asked for LedgerPath and CharacteristicsByRule, against the naming rule"
+    ]
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "Every rule puts maintainability.analysability at risk (ISO/IEC 25010:2023, 3.7.3; owner, 2026-12-18): names a reader understands, as rules/naming-conventions.md gives them (no function of the form xxxOf, true constants in UPPER_SNAKE, exported constant objects in PascalCase or UPPER_SNAKE)",
+    "reason": "The note's §8, first item, and its output rule: each rule names the characteristics it puts at risk, the one most at risk first, from the characteristics named by standards (owner, 2026-12-14; plan.md, 'a failure's characteristics follow named standards'); ISO/IEC 25010:2023 clause 3 is cited by number, never quoted",
+    "evidence": "naming-rules.ts: NAMING_CHARACTERISTICS_BY_RULE",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkNaming returns from the sources and the pending list; no failure passes, and the same input gives the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "naming-rules.test.ts: every scenario compares the exact failures",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static; invocation automated; proactivity intentional",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "The note's §2 table",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant: a misnamed declaration costs readers, not the architecture",
+    "reason": "The note's §8, fourth item, and §2.2: key, relevant or not relevant, per pipeline",
+    "evidence": "The owner, 2026-12-13, confirming plan.md, \"What is taken, and from where\"",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. Its cost is parsing each source file once with the TypeScript parser; its 53 tests here run in milliseconds each",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "fitness `pnpm check`, 2026-12-11; 53 tests since the failures became records (vitest, 2026-12-13)",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no source file: 'the check read no source file: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "prd.json scenario 'Workspace with no source file'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per declaration it catches absolute breaches; the pending list is a ratchet: an entry that no longer matches a failure fails, as the rule pending-entry-fixed, until it leaves the list",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "decision pending-list-only-shrinks",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: maintainability first, the rule it breaks (NAMING_RULES), the file at fault, what broke naming the declaration and its line, the fix when one exact step is known, and where to look (rules/naming-conventions.md, 'Universal'; the pending rule's file for an entry that no longer fails; the fitness note's §6.2 for an empty read)",
+    "reason": "The note's §8, eighth item, and §3.4; the owner, 2026-12-12 (AGENTS.md, 'A failure says what to do'): only the output's shape changes, the check detecting what it detected",
+    "evidence": "naming-rules.ts: CHARACTERISTIC, SEE_NAMING, SEE_PENDING, SEE_EMPTY; prd.json: every view naming a failure names its rule, path, problem, fix and where to look",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: its rules are the owner's, rules/naming-conventions.md, whose owner is the owner",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "rules/naming-conventions.md",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: its source note changes, a project is set up from here, a standard it checks changes, or a value drifts from what was expected. Each review asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; the owner, 2026-12-13 (AGENTS.md, \"Each function is reviewed at least once a year\")",
+    "evidence": "Lethain's notes on Building Evolutionary Architectures: \"meet periodically (at least annually …)\"; the Software Architecture Wiki: \"held at least annually or triggered by significant events\"; both read 2026-12-13",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Each rule has a breach scenario and a correct scenario, and each input a 'nothing read' scenario. Rules: no function of the form xxxOf — breach 'Function of the form xxxOf', 'Function with Of between two words' and 'Each kind of function declaration of the form xxxOf', correct 'Names that follow the rules', 'Name ending in Of that is not a function' and 'Call of a function the project does not declare'; true constants in UPPER_SNAKE — breach 'True constant not in UPPER_SNAKE', 'Each kind of true constant', 'Exported true constant that is not an object' and 'Test file', correct 'Names that follow the rules', 'Module-level values that are not true constants' and 'Constant inside a function'; exported constant objects in PascalCase or UPPER_SNAKE — breach 'Exported constant object in neither PascalCase nor UPPER_SNAKE', correct 'Names that follow the rules'; the pending list — breach 'Pending entry for a name the tree no longer declares', 'Pending entry for a name that now follows the rules' and 'Misnamed declarations and fixed entries, each a failure of its own', correct 'Misnamed declaration the pending list holds'. Nothing read, per input: the sources — 'Workspace with no source file'; the pending list, empty in every scenario but its own, the state it shrinks to. A rule that read nothing leaves a notice: 'A rule that read nothing' and 'A source that declares no function' / 'Names that follow the rules', whose test now declares the function, the constant and the exported object its given names; none beside the empty read: 'Workspace with no source file'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "naming-rules.test.ts: one describe('Scenario: …') block per scenario named above, under its slice id",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "Rule → what it reads: function-of-the-form-xxx-of → the names of the functions the sources declare (declarations, arrow-function constants, methods, function-typed property signatures); constant-not-in-upper-snake → the module-level true constants that are not exported object literals; exported-object-not-in-pascal-case → the exported module-level constant object literals; no-source-read → the sources (its job is the empty read); pending-entry-fixed → the pending list. Each of the three name rules can read nothing",
+    "reason": "Which rules can read nothing while the check passes its guards: derived from what each rule examines in the code",
+    "evidence": "naming-rules.ts: NameRule, NAME_RULES, getReadings, readSource, checkNaming; prd.json scenarios 'A rule that read nothing', 'A source that declares no function', 'Names that follow the rules' and 'Workspace with no source file'",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "It reports a notice for each name rule that read no name: `the rule read nothing: no source declares a function`, `… no source declares a true constant`, `… no source exports a constant object`; none when it read no source file. Each node is read by the rule its kind gives (NAME_RULES, getReadings), and a finding is a reading whose name the rule refuses. A rule whose own job is an empty read, and pending-entry-fixed (an empty pending list is the state it shrinks to), leave no notice, and no notice is given beside a nothing-read failure",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'): each function reports, in CheckResult.notices, every rule that read nothing in the run, never as a failure; the fitness note, 'A rule that read nothing leaves a notice': a young project passes and still sees which rules applied to nothing",
+    "evidence": "naming-rules.ts: NameRule, NAME_RULES, getReadings, readSource, checkNaming; prd.json scenarios 'A rule that read nothing', 'A source that declares no function', 'Names that follow the rules' and 'Workspace with no source file'",
+    "refused": [
+      "a failure for a rule that read nothing, which fails a young project for what it has not built yet"
+    ]
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-13",
+    "reason": "The date of the function's last review, which the runner's review reminder reads: it notices a function reviewed more than a year before a run (AGENTS.md, 'Each function is reviewed at least once a year'). A review asks the fitness note's four questions (§3.6) and writes its date here",
+    "evidence": "2026-12-13: the function's §8 checklist decisions answered and its pending list moved to the runner's one reader",
+    "refused": []
+  }
+]

@@ -1,0 +1,6 @@
+[
+  {
+    "rule": "requirements/traceability/contract-reference/page-not-generated",
+    "path": "docs/contract-reference.md"
+  }
+]

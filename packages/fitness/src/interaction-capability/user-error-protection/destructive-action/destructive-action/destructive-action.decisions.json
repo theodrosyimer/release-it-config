@@ -1,0 +1,125 @@
+[
+  {
+    "id": "reads-declarations-only",
+    "decision": "The function reads what a command line declares: each command's writes, the destructive-action fault, the allow-destructive option, and the scenarios of the package's prd.json. Whether the command does refuse is proven only by the package's own tests on those scenarios, and the function says so: a package whose declarations all hold gets the notice proven-by-its-tests",
+    "reason": "The owner, 2026-12-19: 'yes can we add a message to be explicit here?', on 'Only each tool's own tests prove the refusal actually happens'",
+    "evidence": "destructive-action.ts: checkPackage; prd.json scenario 'A command line that refuses a destructive action'",
+    "refused": [
+      "running the command line on a scratch project to watch it refuse: a fitness function reads files, and each command needs its own fixture"
+    ]
+  },
+  {
+    "id": "writes-is-declared",
+    "decision": "Every command declares writes, nothing or project-files: a missing or other value fails writes-not-declared, so a command can never escape the rule by saying nothing",
+    "reason": "test-config's plan.md, 'Step 9's design', and fitness plan.md, 'The CLI design note's rules' (owner's yes, 2026-12-19, to the two contract fields writes and faults)",
+    "evidence": "destructive-action.ts: WRITES",
+    "refused": ["guessing from a command's name or description whether it writes files"]
+  },
+  {
+    "id": "scenarios-told-by-their-words",
+    "decision": "The refusal's scenario is one whose then names destructive-action; the flag's is one whose when passes --allow-destructive; both are read from every prd.json under the package's folder, a nested package's left out, chapters and sub-chapters alike",
+    "reason": "Designing CLIs for Agents, Not Humans, §5: 'each command's spec carries the scenarios: a path it did not write, refused and named; the same run with --allow-destructive <path>, done'",
+    "evidence": "destructive-action.ts: readScenarios, getProjectFilesFailures; read-command-lines.ts: getOwner",
+    "refused": [
+      "matching the scenario's name: the words that prove the behavior are its when and its then"
+    ]
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "interaction-capability.user-error-protection (ISO/IEC 25010:2023, 3.4.4) first for every rule; refusal-not-declared puts interaction-capability.user-assistance also at risk (the refusal is where the agent learns to ask), scenario-missing requirements.traceability also (ISO/IEC/IEEE 29148:2018, 3.1.23)",
+    "reason": "The note's §8, first item, and its output rule (owner, 2026-12-14); test-config's plan.md, 'Step 9's design' (owner, 2026-12-19)",
+    "evidence": "destructive-action.ts: DESTRUCTIVE_ACTION_CHARACTERISTICS_BY_RULE",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkDestructiveAction returns from the project's files and the pending list it is given; no failure passes, and the same tree gives the same failures and notices",
+    "reason": "The note's §8, second item",
+    "evidence": "destructive-action.integration.test.ts",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static; invocation automated; proactivity intentional: the owner's ruling of 2026-12-19",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "Designing CLIs for Agents, Not Humans, §5",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Key, confirmed by the owner (2026-12-19): a command that destroys what a project wrote, unasked, loses the owner's work",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "compose-checks.ts: tier key",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage, reading what command grammar reads and the prd.json files of each package with a bin. Measured 2026-12-19 on Node 26.15.0, from a scratch script: oxc-config 13 ms, release-it-config 9 ms, renovate-setup 9 ms, contract 8 ms, test-config 7 ms, fitness 10 ms, deploy-platform 15 ms (the commits command grammar's checklist-stage-and-cost names). Every recorded command line that day declared no writes: oxc-config and renovate-setup fail writes-not-declared once, release-it-config twice, contract three times, and each leaves the three notices of a command line writing no project files",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "The scratch script's output, 2026-12-19",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when git lists no file under the root. A project with no package that declares a bin passes and prints nothing: the function does not apply to it",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "prd.json scenarios 'A project with no file' and 'A package with no command line'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per package it catches absolute breaches; the pending list is a ratchet, an entry naming the rule and the package, so one entry of scenario-missing covers both scenarios of that package",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "apply-pending-list.ts",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: its characteristics, the rule (DESTRUCTIVE_ACTION_RULES), the package's folder, what is missing (the command and its writes, the fault, the flag, the scenario), the fix, and where to look (the CLI design note's §5)",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "destructive-action.ts",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: its rule is the owner's of 2026-12-19",
+    "reason": "The note's §8, ninth item",
+    "evidence": "Designing CLIs for Agents, Not Humans, §5",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: the CLI design note's §5 changes (its code destructive-action or its flag --allow-destructive among it), the recorded commandLine changes shape, or a project is set up from here",
+    "reason": "The note's §8, tenth item; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "last-review",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Rules: writes-not-declared — breach 'A command that does not say what it writes', correct 'A command line that refuses a destructive action'; refusal-not-declared — breach 'A command that writes project files and declares no refusal', correct the same happy path; flag-not-declared — breach 'A command that writes project files and takes no allow-destructive', correct the same; scenario-missing — breach 'A refusal no scenario proves', correct the same; proven-by-its-tests — the notice of the happy path; pending-entry-fixed — breach 'A listed fault that is fixed', correct 'A fault the pending list names'; no-file-read — 'A project with no file'. Nothing read, per input: the project's files — 'A project with no file'; the pending list, empty in every scenario but its two. Rules that read nothing: 'A command line that writes nothing' and 'A rule that read nothing'. The three are the minimum, never the whole list",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "prd.json; destructive-action.integration.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "Rule → what it reads: writes-not-declared → the commands of each recorded command line of a package with a bin; refusal-not-declared, flag-not-declared and scenario-missing → each such command line with a command writing project-files; proven-by-its-tests → each such command line whose three hold; no-file-read → the project's files; pending-entry-fixed → the pending list. Not read: whether the command refuses at run time; a package with no bin; a command line not recorded (command grammar reports it)",
+    "reason": "Which rules can read nothing while the check passes its guards",
+    "evidence": "destructive-action.ts",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "A command line none of whose commands writes project-files leaves a notice each of refusal-not-declared, flag-not-declared and scenario-missing, 'the rule read nothing: no command writes project files'; one with no command adds writes-not-declared's, 'the rule read nothing: the command line records no command'. A package with no bin leaves none",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure' and 'Every function runs wherever it applies'",
+    "evidence": "prd.json scenarios 'A command line that writes nothing' and 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-19",
+    "reason": "The date of the function's last review, which the runner's review reminder reads (AGENTS.md, 'Each function is reviewed at least once a year')",
+    "evidence": "2026-12-19: the function built, its §8 checklist decisions answered, and run on seven of the owner's projects",
+    "refused": []
+  }
+]

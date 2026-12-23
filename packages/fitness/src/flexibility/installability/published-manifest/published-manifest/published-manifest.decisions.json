@@ -1,0 +1,129 @@
+[
+  {
+    "id": "rule-source",
+    "decision": "Every file a published package's exports and imports name is one its files ship, each field read as the package is published: publishConfig's in place of the package's own",
+    "reason": "The owner's libraries give their source under the condition @repo/source, which every project of the owner's selects: a published package.json that names it resolves to a file the install lacks",
+    "evidence": "@thyi/contract 1.0.0, installed from npm and loaded with node --conditions=@repo/source, answered ERR_MODULE_NOT_FOUND …/src/index.ts, and 1.0.1, which holds the publishConfig override, loads with the condition and without it (2026-12-22); the owner's order, 2026-12-22",
+    "refused": [
+      "Forbidding the condition by its name: any condition that names a missing file breaks the install the same way"
+    ]
+  },
+  {
+    "id": "published-fields",
+    "decision": "publishConfig.exports and publishConfig.imports each replace the package's own field whole",
+    "reason": "pnpm writes them so into the package.json it packs",
+    "evidence": "pnpm's documentation, package.json, publishConfig, lists exports among the fields it overrides (read 2026-12-22) and does not list imports; that imports is overridden too is measured: contract's src/architecture/published-manifest.integration.test.ts reads both from the package.json pnpm pack writes",
+    "refused": [
+      "Running pnpm pack in the check: it runs the package's prepack scripts and needs its build, too slow for a commit"
+    ]
+  },
+  {
+    "id": "files-entries",
+    "decision": "An entry of files ships the file it names, or every file under the folder it names, with a last slash or without, or every file a glob matches (node:path's matchesGlob). package.json is shipped whatever files says. A target holding a * is compared as it is written. A target set to null names no file",
+    "reason": "The first two forms are those the owner's published packages use; the glob and ./package.json are right too, and a key failure on them would block a correct commit (owner, 2026-12-22: 'if needed yes')",
+    "evidence": "A survey of the 17 package.json files that are not private and hold exports or imports, under ~/dev/projects/oss and personal, 2026-12-22",
+    "refused": [
+      "A leading ! entry, which oxc-config holds for its tests alone: a target it excludes is not reported"
+    ]
+  },
+  {
+    "id": "applies-to-published-packages",
+    "decision": "The function applies to a package that is not private and whose package.json holds files, with exports or imports (publishesEntries). A run that gives it packages reads those alone",
+    "reason": "A private package is never published; with no files, what ships depends on .gitignore and .npmignore, so there is no list to compare with",
+    "evidence": "The scenarios 'The packages it applies to' and 'The packages a run gives it'; the owner, 2026-12-22: 'with its appliesTo set'",
+    "refused": []
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "flexibility.installability (ISO/IEC 25010:2023, 3.8.3): the package installs and cannot be loaded where it was installed",
+    "reason": "The note's §8, first item",
+    "evidence": "The error of @thyi/contract 1.0.0, in rule-source",
+    "refused": [
+      "compatibility.interoperability: the package exchanges nothing wrong with another, it is not there to load"
+    ]
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkPublishedManifest returns from the project's package.json files and the pending list it is given; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/flexibility/installability/published-manifest",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent: found when a published package did not load",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "rule-source",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Key (owner, 2026-12-22)",
+    "reason": "The note's §8, fourth item, and §2.2: a pushed fix or feat publishes by itself, so the commit is the last gate before the package reaches whoever installs it",
+    "evidence": "release-it-config's release workflow, which runs once CI passes on main",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. It reads each package's package.json once and starts no process",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "published-manifest.ts, checkPublishedManifest",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no package.json: 'the check read no package.json: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenario 'A project with no package.json'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "The pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list. An entry is the package's package.json, so it covers both fields of that package",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: flexibility.installability, the rule it breaks (PUBLISHED_MANIFEST_RULES), the package's package.json, the field and the files it names in its problem, the fix (the publishConfig field to write), and where to look (pnpm's documentation, publishConfig)",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenario 'A published entry the package does not ship'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: no published entry names a file the package does not ship",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "rule-source",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: pnpm changes what publishConfig overrides, or npm changes what it always ships. Each review asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "files-entries",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Each rule has a breach scenario and a correct scenario, and each input a 'nothing read' scenario. Rules: unshipped-file-named — breach 'A published entry the package does not ship', correct 'Published entries the package ships'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the project's package.json files — 'A project with no package.json'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "published-manifest.integration.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "unshipped-file-named reads the published exports and imports of the packages the function applies to; no-manifest-read reads whether any package.json exists; pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure': each rule's target says when it read nothing",
+    "evidence": "published-manifest.ts, checkPublishedManifest",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-22",
+    "reason": "The date of the function's last review, which the runner's review reminder reads (AGENTS.md, 'Each function is reviewed at least once a year')",
+    "evidence": "2026-12-22: built, its §8 checklist answered",
+    "refused": []
+  }
+]

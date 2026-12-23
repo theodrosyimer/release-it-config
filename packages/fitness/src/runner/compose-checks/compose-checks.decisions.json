@@ -1,0 +1,51 @@
+[
+  {
+    "id": "one-configuration-file",
+    "decision": "A project's configuration is fitness.config.json at its root, checked by fitnessConfigSchema: the functions it runs, and only the values no convention derives (its context homes, its frontend, its composition root, its layering record, its test reports folder), each with the owner's default but the frontend",
+    "reason": "plan.md, the runner (owner, 2026-12-13): its input as JSON (the CLIs-for-agents note, §4.1); code-architecture, Designing an API, step 2: ask only for what cannot be derived; plan.md, the setup command: the frontend and the context homes come from the project",
+    "evidence": "fitness-config.ts: fitnessConfigSchema, CONFIGURATION_PATH",
+    "refused": ["one configuration per function, which would repeat the context homes three times"]
+  },
+  {
+    "id": "pending-list-path-derived",
+    "decision": "A function's pending list is fitness/pending/<characteristic>/<subcharacteristic>/<function>.json, derived from its name, so no configuration names it",
+    "reason": "code-architecture, Designing an API, step 2: a path that follows a layout is computed, never asked for",
+    "evidence": "fitness-config.ts: getPendingListPath; prd.json scenarios 'A function run on the workspace's sources and its pending list' and 'A function whose pending list cannot be read'",
+    "refused": []
+  },
+  {
+    "id": "tiers-from-each-function-s-decisions",
+    "decision": "Each check's tier is its function's checklist-tier decision: cohesion, naming and decorated handlers relevant; slice layout, workspace architecture, package contract, test names, session identity and owner-scoped queries key",
+    "reason": "The owner, 2026-12-13, confirming plan.md, \"What is taken, and from where\"",
+    "evidence": "compose-checks.ts: getComposed; prd.json scenario 'Every function, in one order' (fitness/runner/every-function)",
+    "refused": []
+  },
+  {
+    "id": "every-name-composed",
+    "decision": "The composition is a record over every function name, so a name added to FUNCTION_NAMES without its wiring fails to compile",
+    "reason": "code-architecture, Designing an API, step 3: let the types refuse a wrong call",
+    "evidence": "compose-checks.ts: getComposed returns Record<FunctionName, Composed>",
+    "refused": []
+  },
+  {
+    "id": "the-list-s-failure-beside-the-function-s",
+    "decision": "A function whose pending list cannot be read still runs with no listed entry, and its check reports the reader's failure before the function's own",
+    "reason": "check.decisions.json, a-thrown-check-is-a-verification-failure: one broken input must not silence a check; read-pending-list.decisions.json, a-missing-list-is-a-failure",
+    "evidence": "compose-checks.ts: withListFailures; prd.json scenario 'A function whose pending list cannot be read'",
+    "refused": []
+  },
+  {
+    "id": "test-names-through-the-one-reader",
+    "decision": "Test names takes its pending list as data like every other function, read by the one reader at its derived path; its stand-alone command reads it the same way",
+    "reason": "naming-rules.decisions.json, pending-list-read-by-the-runner: one reader for every list",
+    "evidence": "compose-checks.ts: the requirements/traceability/test-names entry",
+    "refused": []
+  },
+  {
+    "id": "wiring-held-by-two-scenarios",
+    "decision": "The composition's runs were written with its first scenario, a Check being its run; the two scenarios that run checks passed on arrival, and each was seen failing when its wiring was broken on purpose (the list's entries dropped; the list's failure dropped), then restored",
+    "reason": "CLAUDE.md, Testing: a test that passes on arrival forces no code, so it is said",
+    "evidence": "2026-12-13: with pending: [] the scenario 'A function run on the workspace's sources and its pending list' failed; without the list's failures 'A function whose pending list cannot be read' failed; both passed once restored",
+    "refused": []
+  }
+]

@@ -102,6 +102,9 @@ jobs:
       - name: Contract reference
         run: pnpm exec contract reference check
 
+      - name: Fitness functions
+        run: pnpm test:architecture
+
   # FIRST RESULT, with static: no database, no network, no process started. On the compiled output,
   # the files the release publishes.
   unit-tests:

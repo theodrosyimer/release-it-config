@@ -1,0 +1,37 @@
+[
+  {
+    "id": "last-review-is-a-decision",
+    "decision": "A function's last review is a record of its decisions, id last-review, its decision an ISO date; the reminder reads it and nothing else of the file",
+    "reason": "plan.md, the runner (owner, 2026-12-13): each function's decisions record the date of its last review",
+    "evidence": "review-reminder.ts: readLastReview; each function's <module>.decisions.json, last-review",
+    "refused": ["a separate file of dates, which would drift from the function it dates"]
+  },
+  {
+    "id": "a-notice-never-a-failure",
+    "decision": "A function reviewed more than a year before the run (its date plus one year earlier than the run's date), or one whose decisions record no review, leaves a notice; a year to the day leaves none",
+    "reason": "plan.md, the runner: a notice, never a failure; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "prd.json scenarios of fitness/runner/review-reminder",
+    "refused": ["a failure, which would fail every project the day a review falls due"]
+  },
+  {
+    "id": "the-run-s-date-is-given",
+    "decision": "runCommandLine takes the run's date as a Temporal.PlainDate; the program passes Temporal.Now.plainDateISO(), each test a fixed date",
+    "reason": "CLAUDE.md, Tech Stack: Temporal for every date, never Date; a test that read the clock would change its answer with the calendar",
+    "evidence": "command-line.ts: runCommandLine's today; command-line.test.ts: TODAY",
+    "refused": []
+  },
+  {
+    "id": "temporal-types",
+    "decision": "tsconfig.json's lib holds esnext.temporal beside es2025: TypeScript 7.0.2 types Temporal only with it",
+    "reason": "Probed 2026-12-13: with lib es2025 alone, Temporal.PlainDate fails with TS2503 'Cannot find namespace Temporal'; with es2025 and esnext.temporal it compiles. Node 26.15.0 runs Temporal natively",
+    "evidence": "tsconfig.json: compilerOptions.lib",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Each rule has a breach scenario and a correct scenario, and the input a 'nothing read' scenario: review-overdue, breach 'A function reviewed more than a year ago', correct 'A function reviewed within the year'; no-review-recorded, breach and nothing read 'A function whose decisions record no review', correct 'A function reviewed within the year'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "review-reminder.test.ts; src/architecture/minimum-scenarios holds it on every pnpm check",
+    "refused": []
+  }
+]

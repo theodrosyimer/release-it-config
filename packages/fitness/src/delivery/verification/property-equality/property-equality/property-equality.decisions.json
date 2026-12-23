@@ -1,0 +1,126 @@
+[
+  {
+    "id": "claim-source",
+    "decision": "The rule follows a verified claim: Every property compares with toStrictEqual, never toEqual, which takes { key: undefined } for {} and so lets a key appear or go unseen",
+    "reason": "AGENTS.md, 'A verified claim is a source of a rule too'",
+    "evidence": "claim-verification property-based-testing, L12 and L13, measured on vitest 4.1.11; the function was built from plan.md's row PBT-1; The owner's yes to the spec, 2026-12-23",
+    "refused": []
+  },
+  {
+    "id": "what-it-reads",
+    "decision": "The calls of toEqual in a *.property.test.ts file, and in the predicate of a property elsewhere: fc.property, or it.prop of @fast-check/vitest",
+    "reason": "The scenarios 'Correct code' and 'A breach'",
+    "evidence": "The owner's yes to the spec, 2026-12-23",
+    "refused": [
+      {
+        "option": "Refuse toEqual in every test",
+        "reason": "The owner limited the rule to property tests, 2026-12-22"
+      }
+    ]
+  },
+  {
+    "id": "applies-to",
+    "decision": "The function applies to a package that declares fast-check",
+    "reason": "AGENTS.md, 'The setup installs only the functions a project needs'",
+    "evidence": "src/runner/compose-checks/compose-checks.ts",
+    "refused": []
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "loose-equality: delivery.verification",
+    "reason": "The note's §8, first item; candidates row PBT-1's characteristics",
+    "evidence": "candidates row PBT-1",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkPropertyEquality returns; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/delivery/verification/property-equality",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent (found by a claim project)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "candidates row PBT-1",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Key: a property that cannot see the difference it was written for proves nothing",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "candidates row PBT-1, tier key, accepted by the owner on 2026-12-18",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. Its cost: one parse of each source; its scenarios run in a few milliseconds each (2026-12-23)",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "vitest run src/delivery/verification/property-equality, 2026-12-23",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no source file: 'the check read no source file: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenario 'A project with no source'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (PROPERTY_EQUALITY_RULES), the file, the problem with what it costs, the fix and the claim's evidence",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenario 'A breach'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: one breach fails",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "candidates row PBT-1",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: a release of the library changes the claim's behavior. Each review runs the claim's probe again and asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "Property-Based Testing in TypeScript, §7.1; claim-verification property-based-testing/audit/a-toequal.test.ts (L12, L13)",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Rules: loose-equality — breach 'A breach', correct 'Correct code'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the files — 'A project with no source'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "property-equality.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "loose-equality reads what 'what-it-reads' says; no-source-read reads the files (its job is the empty read); pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'",
+    "evidence": "property-equality.ts, judge",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "loose-equality leaves a notice, `the rule read nothing: no source holds a property`; none when the check read no source file. no-source-read and pending-entry-fixed leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
+    "evidence": "The scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-23",
+    "reason": "The date of the function's last review, which the runner's review reminder reads",
+    "evidence": "2026-12-23: built from its spec, the owner's yes to the spec, 2026-12-23, its §8 checklist answered",
+    "refused": []
+  }
+]

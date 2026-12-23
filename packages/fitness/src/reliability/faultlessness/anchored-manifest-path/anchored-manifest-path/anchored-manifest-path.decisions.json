@@ -1,0 +1,121 @@
+[
+  {
+    "id": "claim-source",
+    "decision": "The rule follows a verified claim: No source reads an installed package's package.json by a path relative to the working folder, since it then names the version of whatever project the command runs from",
+    "reason": "AGENTS.md, 'A verified claim is a source of a rule too'",
+    "evidence": "claim-verification emmett-beta, README.md, \"Why this is a separate project\"; plan.md, EM-13; the owner's yes to the spec, 2026-12-22",
+    "refused": []
+  },
+  {
+    "id": "what-it-reads",
+    "decision": "The rule reads the files alone: a path is the text or the template a call reads first (readFile, readFileSync, join, resolve and their like), or one joined to process.cwd(), a constant of the file followed",
+    "reason": "The scenarios 'Correct code' and 'A breach'",
+    "evidence": "The owner's yes to the spec, 2026-12-22",
+    "refused": ["A root a function is given: where it starts is its caller's"]
+  },
+  {
+    "id": "applies-to",
+    "decision": "The function applies to every package: any may read a version",
+    "reason": "AGENTS.md, 'The setup installs only the functions a project needs'",
+    "evidence": "src/runner/compose-checks/compose-checks.ts",
+    "refused": []
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "working-folder-path: reliability.faultlessness",
+    "reason": "The note's §8, first item; candidates row EM-13's characteristic",
+    "evidence": "plan.md, EM-13",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkAnchoredManifestPath returns; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/reliability/faultlessness/anchored-manifest-path",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent (found by a claim project)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "candidates row EM-13",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant: the application runs; what it loses is seen later",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "candidates row EM-13, tier relevant, accepted by the owner on 2026-12-18",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. It reads each file once; its scenarios run in a few milliseconds each (2026-12-22)",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "vitest run src/reliability/faultlessness/anchored-manifest-path, 2026-12-22",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no source file: 'the check read no source file: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenario 'A project with no source file'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (ANCHORED_MANIFEST_PATH_RULES), the file or the package, the problem with what it costs, the fix and the claim's evidence",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenario 'A breach'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: one breach fails",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "candidates row EM-13",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: a library of the claim changes the behavior. Each review runs the claim's probe again and asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "claim-verification emmett-beta, README.md, \"Why this is a separate project\"",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Rules: working-folder-path — breach 'A breach', correct 'Correct code'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the files — 'A project with no source file'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "anchored-manifest-path.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "working-folder-path reads what the rule is about in the files; no-source-file-read reads the files (its job is the empty read); pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'",
+    "evidence": "anchored-manifest-path.ts, judge",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "working-folder-path leaves a notice, `the rule read nothing: no source reads a package.json in node_modules`; none when the check read no source file. no-source-file-read and pending-entry-fixed leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
+    "evidence": "The scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-22",
+    "reason": "The date of the function's last review, which the runner's review reminder reads",
+    "evidence": "2026-12-22: built from its spec, the owner's yes to the spec, 2026-12-22, its §8 checklist answered",
+    "refused": []
+  }
+]

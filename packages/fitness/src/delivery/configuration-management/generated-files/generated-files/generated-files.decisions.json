@@ -1,0 +1,123 @@
+[
+  {
+    "id": "edec-source",
+    "decision": "The rule is one of edec's own gates, written for every project: No file a tool writes on each run is committed: a TypeScript build record, a SQLite database",
+    "reason": "test-config's plan.md, edec's own checks: each that generalizes moves here (owner, 2026-12-21)",
+    "evidence": "edec check-repository.ts, committed-artifacts (GATES-ART-001); plan.md, EC-9; the owner's yes to the spec, 2026-12-22",
+    "refused": []
+  },
+  {
+    "id": "what-it-reads",
+    "decision": "The rule reads the files alone: the files git tracks, and the untracked ones it does not ignore, by their extension: .tsbuildinfo, .sqlite, .sqlite3, .sqlite-wal, .sqlite-shm",
+    "reason": "The scenarios 'Correct code' and 'A breach'",
+    "evidence": "The owner's yes to the spec, 2026-12-22",
+    "refused": [
+      "Every other generated file: a lockfile, a recorded contract and a generated page are committed on purpose"
+    ]
+  },
+  {
+    "id": "applies-to",
+    "decision": "The function applies to every package: any may commit one",
+    "reason": "AGENTS.md, 'The setup installs only the functions a project needs'",
+    "evidence": "src/runner/compose-checks/compose-checks.ts",
+    "refused": []
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "generated-file-committed: delivery.configuration-management",
+    "reason": "The note's §8, first item; candidates row EC-9's characteristic",
+    "evidence": "plan.md, EC-9",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkGeneratedFiles returns; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/delivery/configuration-management/generated-files",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent (a fault edec met)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "candidates row EC-9",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant: the application runs; what it loses is seen later",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "candidates row EC-9, tier relevant, the owner's yes, 2026-12-22",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. It reads each file once; its scenarios run in a few milliseconds each (2026-12-22)",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "vitest run src/delivery/configuration-management/generated-files, 2026-12-22",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no file: 'the check read no file: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenario 'A project with no file'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (GENERATED_FILES_RULES), the file or the package, the problem with what it costs, the fix and its source",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenario 'A breach'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: one breach fails",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "candidates row EC-9",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: edec changes its gate. Each review reads that gate again and asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "edec check-repository.ts, committed-artifacts (GATES-ART-001)",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Rules: generated-file-committed — breach 'A breach', correct 'Correct code'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the files — 'A project with no file'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "generated-files.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "generated-file-committed reads what the rule is about in the files; no-file-read reads the files (its job is the empty read); pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'",
+    "evidence": "generated-files.ts, judge",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "generated-file-committed leaves a notice, `the rule read nothing: git lists no file`; none when the check read no file. no-file-read and pending-entry-fixed leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
+    "evidence": "The scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-22",
+    "reason": "The date of the function's last review, which the runner's review reminder reads",
+    "evidence": "2026-12-22: built from its spec, the owner's yes to the spec, 2026-12-22, its §8 checklist answered",
+    "refused": []
+  }
+]

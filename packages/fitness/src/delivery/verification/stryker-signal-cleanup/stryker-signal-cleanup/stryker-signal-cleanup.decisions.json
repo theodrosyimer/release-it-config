@@ -1,0 +1,173 @@
+[
+  {
+    "id": "reads-the-workspace-file",
+    "decision": "A workspace's patches and its catalog are read from its pnpm-workspace.yaml alone, parsed with yaml's parseDocument: its patchedDependencies for the keys that patch @stryker-mutator/core, and its catalog for the version a 'catalog:' specifier pins. package.json's pnpm field is never read",
+    "reason": "The mutation testing with Stryker note, \"The sandbox\": the patch is \"applied through patchedDependencies in pnpm-workspace.yaml\". pnpm reads no setting from package.json's pnpm field since its version 11, patchedDependencies among them (pnpm.io, \"Configuring\": \"pnpm does not read settings from the pnpm field of package.json. A setting found there is ignored with a warning\"; \"Migrating from v10\"), so a patch declared there patches nothing",
+    "evidence": "stryker-signal-cleanup.ts: WORKSPACE_FILE, readWorkspaceFile, patchesSchema, catalogSchema; prd.json scenario 'Workspaces that carry the signal-cleanup patch' (a catalog pin and a direct pin); pnpm docs read 2026-12-18 through Context7 (/pnpm/pnpm.io, docs/configuring.md, docs/migration.md); the owner's projects declare it there: edec, ty, note-copies, skill-test-project, claude-code (three workspaces), ai-daw-session-assistant since its 2ef0595",
+    "refused": [
+      "reading package.json's pnpm.patchedDependencies, which pnpm 11 and later ignore",
+      "reading the lockfile's patchedDependencies hashes: pnpm's own --frozen-lockfile refuses a lockfile whose patch hashes disagree with patchedDependencies (pnpm 12.8 release notes, ERR_PNPM_INCONSISTENT_PATCH_HASH)"
+    ]
+  },
+  {
+    "id": "workspaces-as-pnpm-finds-them",
+    "decision": "A file belongs to the workspace of the nearest folder, from its own up to the root, that holds a pnpm-workspace.yaml git lists; a file no such folder covers belongs to its own folder, whose pnpm-workspace.yaml is then the file at fault. Each workspace is judged once, however many of its files run mutation tests",
+    "reason": "pnpm discovers a pnpm-workspace.yaml in a parent folder and applies that workspace's settings, unless --ignore-workspace makes the project standalone (pnpm.io, \"pnpm CLI\", --ignore-workspace); the file defines the workspace's root, and with no packages field the workspace holds its root package alone (pnpm.io, \"Settings\", packages). A repository can hold several workspaces, as claude-code holds its root, tools/agsync and tools/rename-symbol, each with its own patch",
+    "evidence": "stryker-signal-cleanup.ts: getFolders, getWorkspace; prd.json scenarios 'Workspaces that carry the signal-cleanup patch' (tools/agsync's own workspace) and 'Workspaces that do not patch Stryker' (two manifests, one workspace; a configuration no pnpm-workspace.yaml covers); claude-code at 5256be6f, a planted name-only key in tools/agsync/pnpm-workspace.yaml reported there and nowhere else (checklist-stage-and-cost); pnpm docs read 2026-12-18 through Context7 (/pnpm/pnpm.io, docs/pnpm-cli.md, docs/settings.md)",
+    "refused": [
+      "one workspace per repository, the root's: claude-code's tools/agsync and tools/rename-symbol would be judged by the root's patch",
+      "reading pnpm-workspace.yaml's packages globs to place each package: a package outside the globs is still under the folder pnpm finds, and a workspace with no packages field (note-copies, claude-code's root) holds one package"
+    ]
+  },
+  {
+    "id": "runs-mutation-tests",
+    "decision": "A workspace runs mutation tests when it holds a Stryker configuration (the names stryker-sandbox-removal reads, from the shared src/helpers/stryker-files/) or a package.json that declares @stryker-mutator/core in its dependencies or devDependencies; only such a workspace is judged, and a project with neither passes with a notice",
+    "reason": "The Stryker note, \"The sandbox\": \"Every project that runs mutation tests ... carries the signal-cleanup patch\" (owner, 2026-12-17). The dependency is what pnpm patches; a configuration whose workspace declares no core runs a Stryker pnpm does not install, which no patch reaches, so it is reported as unpatched too",
+    "evidence": "stryker-signal-cleanup.ts: getSpecifier, the runners of checkStrykerSignalCleanup; src/helpers/stryker-files/stryker-files.ts: isStrykerConfiguration; prd.json scenarios 'Workspaces that do not patch Stryker' (a configuration alone at the root), 'A rule that read nothing'",
+    "refused": [
+      "a dependency alone: a configuration run through a Stryker pnpm does not install would pass unseen",
+      "peerDependencies and optionalDependencies, which none of the owner's projects declares core in, and which no scenario reads"
+    ]
+  },
+  {
+    "id": "key-is-the-exact-pin",
+    "decision": "Each version a workspace's manifests pin, a 'catalog:' specifier read from the workspace's catalog, needs a patch key '@stryker-mutator/core@<that version>'; one failure per version without it, naming the workspace's core keys. A key of the name alone or of a range is valid for pnpm and still breaks the rule",
+    "reason": "The Stryker note, \"The sandbox\": \"The patchedDependencies key is the exact core version ('@stryker-mutator/core@10.1.1': ...), which ties the Stryker pin to the patched version\". pnpm applies a name-only key to every version and a range key to every version in it (pnpm.io, \"pnpm patch\", patchedDependencies: exact versions first, then ranges, then the name alone), so an upgrade would carry a patch written for another version, and keep it past the note's removal trigger, unseen. A stale exact key fails pnpm's install by itself (allowUnusedPatches defaults to false), but a second version pinned beside a keyed one does not",
+    "evidence": "stryker-signal-cleanup.ts: isCoreKey, resolvePin, the unkeyed failures of getFailures; prd.json scenario 'A patch not keyed to the version pinned' (the name alone, a range, another version, and two versions in one workspace); edec at 5ecb0ecf with its catalog planted to 10.2.0, reported 'its patch keys are '@stryker-mutator/core@10.1.1'' (checklist-stage-and-cost); pnpm docs read 2026-12-18 through Context7 (/pnpm/pnpm.io, docs/cli/patch.md)",
+    "refused": [
+      "accepting the name alone or a range because pnpm applies it: the note ties the key to the pin",
+      "a failure for a key that names no version pinned, beside the version's own failure: pnpm refuses an unused patch at install, and the version's failure already names the key"
+    ]
+  },
+  {
+    "id": "signal-cleanup-told-by-its-call",
+    "decision": "Each patch file a core key names, from its workspace's folder, must be a file git lists and must call process.prependListener; a missing file and a patch with no such call are both patch-not-signal-cleanup, each with its own problem and fix",
+    "reason": "The Stryker note, \"The sandbox\": the patch \"registers a synchronous removal on SIGINT, SIGTERM, SIGHUP and SIGABRT with process.prependListener\", and \"After pnpm install, check the patched file: its listener loop calls process.prependListener\". A key naming another patch of core, or a patch file that is not committed, leaves a stopped run's sandbox behind. pnpm 12.8 refuses a missing patch file at install (ERR_PNPM_PATCH_NOT_FOUND), but only on a machine that installs; the check reads what a clone holds",
+    "evidence": "stryker-signal-cleanup.ts: SIGNAL_CLEANUP_CALL, getPatchFailures; prd.json scenario 'A patch that does not remove the sandbox'; edec's, ty's and note-copies' patches differ only in their comment's project name (diff, 2026-12-18), each calling process.prependListener once",
+    "refused": [
+      "driving the installed module, as edec's packages/gates/src/pipeline/stryker-pins/stryker-signal-cleanup.integration.test.ts does: it needs the project's install, and edec's stryker-pins moves to delivery/configuration-management when edec's functions move (plan.md, 'Order of work', step 2)",
+      "matching the whole patch text: every project's comment names itself"
+    ]
+  },
+  {
+    "id": "a-workspace-file-that-does-not-parse-is-reported",
+    "decision": "A workspace file with a YAML error is reported as workspace-file-not-parsed with the parser's reason, without the excerpt it quotes, and nothing else is judged for its workspace; the check never throws on it",
+    "reason": "A check refuses by returning failures, never by throwing (src/runner/check/check.ts). yaml 2.9.1's parser recovers what it can: a quote left open turned the patches into one string, measured 2026-12-18, so reading the content of a file with errors would report a patch missing that the file declares. pnpm cannot read such a file either",
+    "evidence": "stryker-signal-cleanup.ts: readWorkspaceFile; prd.json scenario 'A workspace file that cannot be parsed'; measured with yaml 2.9.1: parseDocument of an unclosed quoted key gives one MISSING_CHAR error, 'Missing closing 'quote at line 3, column 1:' then the excerpt, and toJS() gives patchedDependencies as a string",
+    "refused": [
+      "parse with logLevel 'silent', which returns the recovered content as if the file were whole",
+      "letting the parser throw: the runner would report the check itself as defective"
+    ]
+  },
+  {
+    "id": "dot-folders-left-out",
+    "decision": "A package.json under a folder whose name starts with a dot is never read as a pin, and the configurations read are those the shared isStrykerConfiguration names, which leaves the same folders out",
+    "reason": "A sandbox Stryker leaves behind (.stryker-tmp/sandbox-*/) holds a copy of the package, its manifest and its configuration, and git lists it when nothing ignores it; a sandbox that also holds a pnpm-workspace.yaml, as the scenario plants, would be judged as a workspace of its own. The Stryker note, \"The sandbox\": every tool that walks a tree skips every dot-folder, a property rather than a named list",
+    "evidence": "src/helpers/stryker-files/stryker-files.ts: isUnderDotFolder, isStrykerConfiguration, moved there from stryker-sandbox-removal.ts unchanged; stryker-signal-cleanup.ts: getSpecifier; prd.json scenario 'A sandbox a stopped run left behind'",
+    "refused": ["a named list (.stryker-tmp alone), which misses another tempDirName"]
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "The function sits in delivery/verification, as stryker-sandbox-removal, the first half of the same ruling (ISO/IEC/IEEE 32675:2022, 3.1). patch-not-declared and patch-not-signal-cleanup put delivery.verification at risk first, delivery.continuous-integration also: a run a signal stops leaves a stale copy of the project in its tree, and the leftovers enter the task runner's inputs. patch-not-keyed-to-pin puts delivery.configuration-management at risk first, delivery.verification also: what it guards is the tie between the version pinned and the patch applied to it. workspace-file-not-parsed, pending-entry-fixed and no-file-read put delivery.verification at risk",
+    "reason": "The note's §8, first item, and its output rule: each rule names the characteristics it puts at risk, the one most at risk first (owner, 2026-12-14). The Stryker note, \"The sandbox\": turbo's cancellation leaves a sandbox in each package still running, 261 sandboxes were 1169 of 1638 inputs of one turbo task, and the key \"ties the Stryker pin to the patched version\". The owner placed edec's stryker-pins, which holds Stryker's pins, in delivery/configuration-management (owner, 2026-12-14, plan.md, 'Order of work', step 2)",
+    "evidence": "stryker-signal-cleanup.ts: STRYKER_SIGNAL_CLEANUP_CHARACTERISTICS_BY_RULE",
+    "refused": [
+      "delivery.configuration-management for the whole function: a patch missing or not the cleanup leaves sandboxes whatever the pins",
+      "reliability.faultlessness first: a leftover sandbox breaks nothing the product does"
+    ]
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkStrykerSignalCleanup returns from the project's files and the pending list it is given; no failure passes, and the same tree gives the same failures, workspaces and versions in code-unit order",
+    "reason": "The note's §8, second item",
+    "evidence": "stryker-signal-cleanup.integration.test.ts: each scenario compares the exact failures and notices",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (every workspace that runs mutation tests carries the patch keyed to each version it pins, but the listed ones); invocation automated; proactivity intentional: the owner's convention of 2026-12-17, whose note said no check held the patch",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "The note's §2 table; the Stryker note, \"The sandbox\": \"No check holds the patch yet, though a convention ships with its check\"",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant, proposed and not yet confirmed by the owner, as stryker-sandbox-removal: a sandbox a stopped run leaves changes nothing a run verifies, and the ignore entries the note prescribes keep it inert; it costs cache misses and disk, and a tool that walks the tree may still read it",
+    "reason": "The note's §8, fourth item, and §2.2; the Stryker note, \"The sandbox\", \"Leftovers stay inert\"",
+    "evidence": "plan.md, \"What is taken, and from where\", the row Stryker signal cleanup: relevant (proposed)",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. It lists the project's files once with git, reads each package.json, and each workspace file and patch of a workspace that runs mutation tests. Measured 2026-12-18 on Node 26.15.0, no failure in any: edec 42 ms (1319 files listed, 5ecb0ecf), ty 31 ms (308, 5614a4d), note-copies 11 ms (63, 14ce080), skill-test-project 36 ms (657, 05606d4), claude-code 73 ms (4055, 5256be6f, three workspaces), ai-daw-session-assistant 15 ms (338, 955a8a1); nestjs-baseline 67 ms (988, e6ceb13a) and fitness 13 ms (158) with the notice, running no mutation test. ai-daw-session-assistant at fb2e41d, before its 2ef0595 moved Stryker to 10.1.1 with the patch, fails patch-not-declared for pnpm-workspace.yaml (its catalog pins 9.6.1). Planted in copies: claude-code's tools/agsync key made the name alone fails patch-not-keyed-to-pin there alone; edec's catalog moved to 10.2.0 fails it for pnpm-workspace.yaml",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "A scratch script calling checkStrykerSignalCleanup(root, []) on each checkout, performance.now() around the call, the file count from git ls-files --cached --others --exclude-standard; the earlier commit and the planted faults on copies made with git archive, never in the projects",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when git lists no file under the root: 'the check read no file: an empty read is a broken read'. A project whose files hold no Stryker configuration and no package.json declaring @stryker-mutator/core runs no mutation test, so it passes with a notice",
+    "reason": "The note's §8, sixth item, and §6.2; the fitness note, \"Nothing read is the function's, not each rule's\" and \"A rule that read nothing leaves a notice\"",
+    "evidence": "prd.json scenarios 'A project with no file' and 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per workspace it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list. An entry names the failure's rule and path, never its text (owner, 2026-12-13); patch-not-keyed-to-pin names the workspace file for each version, so one entry covers every version of that file",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "prd.json scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: its characteristics as checklist-characteristic says, the rule it breaks (STRYKER_SIGNAL_CLEANUP_RULES), the workspace file or the patch file at fault, what is wrong (the version pinned and the keys, the missing file, the call it lacks, the parser's reason), the fix when one is known, and where to look (the Stryker note's \"The sandbox\"; the pending rule's file for a listed failure that is fixed; the fitness note's §6.2 for an empty read)",
+    "reason": "The note's §8, eighth item, and §3.4; the owner, 2026-12-12 (AGENTS.md, 'A failure says what to do')",
+    "evidence": "stryker-signal-cleanup.ts: SEE_SANDBOX, SEE_PENDING, SEE_EMPTY; prd.json: every view naming a failure names its rule, path, problem, fix and where to look",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: its rule is the owner's convention of 2026-12-17, the Stryker note's \"The sandbox\", whose owner is the owner",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "The Stryker note, \"The sandbox\" and \"Pins and versions\"",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: its source note changes, a project is set up from here, a standard it checks changes, or a value drifts from what was expected. Each review asks the note's four questions (§3.6). Its own events: the note's removal trigger, a Stryker release whose own TemporaryDirectory removes the sandbox on a signal, after which a project on that release rightly carries no patch and this function must change or go; a Stryker release that moves dist/src/utils/temporary-directory.js or the patch's call; and a pnpm release that changes how patchedDependencies keys, catalogs or the workspace file are read",
+    "reason": "The note's §8, tenth item, and §6.11; the owner, 2026-12-13 (AGENTS.md, \"Each function is reviewed at least once a year\"); the Stryker note, \"The sandbox\", \"Removal trigger\"",
+    "evidence": "Lethain's notes on Building Evolutionary Architectures: \"meet periodically (at least annually …)\"; the Software Architecture Wiki: \"held at least annually or triggered by significant events\"; both read 2026-12-13",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Each rule has a breach scenario and a correct scenario, and each input a 'nothing read' scenario. Rules: patch-not-declared — breach 'Workspaces that do not patch Stryker', correct 'Workspaces that carry the signal-cleanup patch'; patch-not-keyed-to-pin — breach 'A patch not keyed to the version pinned', correct the same happy path; patch-not-signal-cleanup — breach 'A patch that does not remove the sandbox', correct the same happy path; workspace-file-not-parsed — breach 'A workspace file that cannot be parsed', correct the same happy path; pending-entry-fixed — breach 'A listed fault that is fixed', correct 'A fault the pending list names'; no-file-read — 'A project with no file'. Nothing read, per input: the project's files — 'A project with no file'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'. A sandbox's copy is not read: 'A sandbox a stopped run left behind'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "stryker-signal-cleanup.integration.test.ts: one describe('Scenario: …') block per scenario named above, under its slice id; src/architecture/minimum-scenarios holds it on every pnpm check",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "Rule → what it reads: patch-not-declared → each workspace that runs mutation tests, whose workspace file parses; patch-not-keyed-to-pin → each version such a workspace pins, when it has a core key; patch-not-signal-cleanup → each patch file such a workspace keys to core; workspace-file-not-parsed → the workspace file of each workspace that runs mutation tests; no-file-read → the project's files (its job is the empty read); pending-entry-fixed → the pending list. Not read: a named catalog ('catalog:<name>', catalogs.<name>) or 'catalog:default', none of which the owner's projects uses, whose specifier is then taken as the version and reported; whether a pin is an exact version, the Stryker pins' rule (the note, \"Configuration\", the three packages pinned to one exact version); a 'catalog:' specifier whose catalog lacks core, which pnpm refuses at install; the installed node_modules and the lockfile; a workspace file or a manifest under a dot-folder",
+    "reason": "Which rules can read nothing while the check passes its guards: derived from what each rule examines in the code",
+    "evidence": "stryker-signal-cleanup.ts: getSpecifier, resolvePin, getFailures, getPatchFailures; prd.json scenarios 'A rule that read nothing', 'Workspaces that carry the signal-cleanup patch' and 'A project with no file'",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "patch-not-declared leaves a notice when no workspace runs mutation tests, `the rule read nothing: no Stryker configuration and no @stryker-mutator/core dependency`; none when the check read no file. patch-not-keyed-to-pin, patch-not-signal-cleanup and workspace-file-not-parsed read only within a workspace that runs mutation tests, so their empty read is the same fact and leaves no notice of its own; no-file-read, whose job is an empty read, and pending-entry-fixed (an empty pending list is the state it shrinks to) leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'): a project that runs no mutation test passes and still sees which rules applied to nothing",
+    "evidence": "stryker-signal-cleanup.ts: the notices of checkStrykerSignalCleanup; prd.json scenario 'A rule that read nothing'",
+    "refused": [
+      "a failure for a project that runs no mutation test: the rule is for every project that does",
+      "a notice per rule, which would say the same thing four times"
+    ]
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-18",
+    "reason": "The date of the function's last review, which the runner's review reminder reads: it notices a function reviewed more than a year before a run (AGENTS.md, 'Each function is reviewed at least once a year'). A review asks the fitness note's four questions (§3.6) and writes its date here",
+    "evidence": "2026-12-18: the function built, its §8 checklist decisions answered, and run on eight of the owner's projects",
+    "refused": []
+  }
+]

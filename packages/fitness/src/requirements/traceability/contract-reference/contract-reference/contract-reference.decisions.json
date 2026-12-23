@@ -1,0 +1,109 @@
+[
+  {
+    "id": "taken-from-deploy-platform",
+    "decision": "The contract reference's generator and its check come from deploy-platform's packages/fitness (traceability/generate-contract-reference), where an integration test held that each recorded package's page is what its record generates; here the check is a fitness function every project runs, and fitness reference generate writes the pages",
+    "reason": "The owner, 2026-12-13: packages/fitness is the setup's copy in every project, so deploy-platform's own functions move into fitness rather than being lost when the setup writes the copy",
+    "evidence": "deploy-platform packages/fitness/src/traceability/generate-contract-reference/generate-contract-reference.integration.test.ts, 'is, for every package that records its contract, the page its record generates'",
+    "refused": [
+      "its turbo-inputs test: which turbo task reads a page is deploy-platform's own build configuration, not the contract's"
+    ]
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "Its rules put requirements.traceability at risk first (ISO/IEC/IEEE 29148:2018, 3.1.23 and 3.1.24; owner, 2026-12-18): a package's reference page is traced to its recorded contract. page-not-generated also puts agent.discoverability at risk: the page is how an agent finds what a package offers",
+    "reason": "The note's §8, first item, and its output rule: each rule names the characteristics it puts at risk, the one most at risk first, from the characteristics named by standards (owner, 2026-12-14; plan.md, 'a failure's characteristics follow named standards'); ISO/IEC 25010:2023 clause 3 is cited by number, never quoted",
+    "evidence": "contract-reference.ts: CONTRACT_REFERENCE_CHARACTERISTICS_BY_RULE",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkContractReference returns from the records and pages on disk and the pending list it is given; no failure passes, and the same inputs give the same list",
+    "reason": "The note's §8, second item",
+    "evidence": "contract-reference.ts: a byte-for-byte comparison, no threshold",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no stale page allowed but the listed ones); invocation automated; proactivity intentional",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "The note's §2 table",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Key: a stale page tells a reader a contract the package does not keep",
+    "reason": "The note's §8, fourth item, and §2.2; deploy-platform's gate failed on a stale page",
+    "evidence": "deploy-platform: the integration test ran in pnpm check, which the pre-commit hook and CI run",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. On deploy-platform's tree it took 25, 18 and 19 ms (2026-12-13, three runs, its two recorded packages)",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "A scratch script calling checkContractReference on deploy-platform's root, 2026-12-13",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no recorded contract: 'the check read no recorded contract: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2; the fitness note, 'Nothing read is the function's'",
+    "evidence": "prd.json scenario 'A workspace whose packages record no contract'",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Each rule has a breach scenario and a correct scenario, and each input a 'nothing read' scenario. Rules: a page its record generates — breach 'A page that is not what its record generates', correct 'A page its record generates'; the pending list — breach 'A listed page that is generated', correct 'A failure the pending list names'. Nothing read, per input: the recorded contracts — 'A workspace whose packages record no contract'; the pending list, empty in every scenario but its two, the state it shrinks to",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "contract-reference.integration.test.ts: one describe('Scenario: …') block per scenario named above, under its slice id",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per page it catches absolute breaches; across the workspace the pending list is a ratchet: a stale page it does not list fails, and a listed one that is generated fails until its entry is removed",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "contract-reference.ts: the pending-entry-fixed failure",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: traceability first, the rule it breaks (CONTRACT_REFERENCE_RULES), the page at fault, what broke, the fix (run fitness reference generate), and where to look (rules/package-contract-and-its-reference.md; the pending rule's file for a listed page that is generated; the fitness note's §6.2 for an empty read)",
+    "reason": "The note's §8, eighth item, and §3.4",
+    "evidence": "prd.json: every view naming a failure names its rule, path, problem, fix and where to look",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: its rule is the owner's convention, rules/package-contract-and-its-reference.md, whose owner is the owner",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "rules/package-contract-and-its-reference.md",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: its source note changes, a project is set up from here, a standard it checks changes, or a value drifts from what was expected. Each review asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; the owner, 2026-12-13 (AGENTS.md, \"Each function is reviewed at least once a year\")",
+    "evidence": "The same answer as every function's (package-contract.decisions.json, checklist-periodic-review)",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "Rule → what it reads: page-not-generated → the page of each package that records its contract; no-record-read → the records (its job is the empty read); pending-entry-fixed → the pending list",
+    "reason": "The owner, 2026-12-13: a rule whose target is empty leaves a notice",
+    "evidence": "contract-reference.ts: readRecords, listBreaches",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "It reports no notice: page-not-generated reads the page of every recorded package, and when none records, the empty read is already a failure; no-record-read's job is the empty read, and pending-entry-fixed's empty list is the state it shrinks to",
+    "reason": "The fitness note, 'A rule that read nothing leaves a notice', and 'Nothing read is the function's'",
+    "evidence": "prd.json scenario 'A page its record generates': no failure and no notice",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-13",
+    "reason": "The date of the function's last review, which the runner's review reminder reads: it notices a function reviewed more than a year before a run (AGENTS.md, 'Each function is reviewed at least once a year'). A review asks the fitness note's four questions (§3.6) and writes its date here",
+    "evidence": "2026-12-13: taken from deploy-platform, its §8 checklist decisions answered",
+    "refused": []
+  }
+]

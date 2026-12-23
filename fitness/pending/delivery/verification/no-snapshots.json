@@ -1,0 +1,14 @@
+[
+  {
+    "rule": "delivery/verification/no-snapshots/snapshot-asserted",
+    "path": "src/architecture/own-workflows.integration.test.ts"
+  },
+  {
+    "rule": "delivery/verification/no-snapshots/snapshot-asserted",
+    "path": "src/architecture/own-workflows.integration.test.ts"
+  },
+  {
+    "rule": "delivery/verification/no-snapshots/snapshot-asserted",
+    "path": "src/architecture/own-workflows.integration.test.ts"
+  }
+]

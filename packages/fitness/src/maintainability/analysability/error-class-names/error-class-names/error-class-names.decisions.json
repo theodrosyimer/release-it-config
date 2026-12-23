@@ -1,0 +1,119 @@
+[
+  {
+    "id": "claim-source",
+    "decision": "The rule is the owner's error architecture: a domain error is named …Error, an application exception …Exception",
+    "reason": "The global CLAUDE.md, Error Architecture: \"`Error` suffix for domain, `Exception` suffix for application\"",
+    "evidence": "edec `packages/errors/src/errors.archunit.test.ts` (ERRORS-ARC-001, its second test), and skill-test-project's own copy; plan.md, 'edec's architecture tests, accepted 2026-12-21', EA-2; the owner's yes to the spec, 2026-12-21",
+    "refused": [
+      "edec's form, every class …Error with ApplicationException alone exempt by name: it lets a subclass of ApplicationException be named …Error"
+    ]
+  },
+  {
+    "id": "classes-by-syntax",
+    "decision": "A class reaches BaseError when the chain of names it extends, matched across the sources by class name, reaches BaseError; it is named …Exception when it is ApplicationException or reaches it, …Error otherwise. Tests are not read: a test declares the classes it plants",
+    "reason": "The scenarios 'Error classes named for errors' and 'An error class named otherwise'; edec's test links classes the same way",
+    "evidence": "The owner's yes to the spec, 2026-12-21",
+    "refused": [
+      "The type checker's resolution of each base class: a compiler program per run, where the parser reads one file at a time. Two classes of one name in two files mislink, as in edec's test",
+      "A base class other than BaseError: the owner's architecture names it; a project whose errors extend Error directly gets the notice"
+    ]
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "maintainability.analysability: a reader tells an error class from any other, and a domain error from an application exception, by its name alone",
+    "reason": "The note's §8, first item; candidates row EA-2's characteristic",
+    "evidence": "plan.md, EA-2",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkErrorClassNames returns from the source files and the pending list it is given; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/maintainability/analysability/error-class-names",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity intentional (the owner's error architecture)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "candidates row EA-2",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant: a misnamed error class still works; it costs the reader",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "candidates row EA-2, tier relevant, accepted by the owner on 2026-12-21",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. It parses each source file once with the TypeScript parser; its six scenarios run in a few milliseconds each (2026-12-21). On clones of edec, skill-test-project, ai-daw-session-assistant and ty it found nothing to report (2026-12-21); its cost there is not measured",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "vitest run src/maintainability/analysability/error-class-names, 2026-12-21",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no source file: 'the check read no source file: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenario 'A project with no source'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list. An entry names the failure's rule and path, never its text (owner, 2026-12-13)",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: maintainability.analysability, the rule it breaks (ERROR_CLASS_NAMES_RULES), the file, the class with its line and the chain of classes it extends up to BaseError in its problem, the name it should have as the fix, and where to look (the global CLAUDE.md, Error Architecture)",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenario 'An error class named otherwise'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: every error class carries its suffix",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "candidates row EA-2",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: the error architecture renames its base classes or adds a level. Each review asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "the global CLAUDE.md, Error Architecture",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Each rule has a breach scenario and a correct scenario, and each input a 'nothing read' scenario. Rules: error-class-misnamed — breach 'An error class named otherwise', correct 'Error classes named for errors'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the source files — 'A project with no source'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "error-class-names.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "error-class-misnamed reads the classes that reach BaseError; no-source-read reads the sources (its job is the empty read); pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure': each rule's target says when it read nothing",
+    "evidence": "error-class-names.ts, checkErrorClassNames",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "error-class-misnamed leaves a notice when no class reaches BaseError, `the rule read nothing: no class reaches BaseError`; none when the check read no source file. no-source-read and pending-entry-fixed leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
+    "evidence": "The scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-21",
+    "reason": "The date of the function's last review, which the runner's review reminder reads (AGENTS.md, 'Each function is reviewed at least once a year')",
+    "evidence": "2026-12-21: built from its spec, the owner's yes the same day, its §8 checklist answered",
+    "refused": []
+  }
+]

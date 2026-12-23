@@ -1,0 +1,117 @@
+[
+  {
+    "id": "reads-the-recorded-faults",
+    "decision": "The faults are read from each package's recorded contract, commandLine.faults: each fault's code is its key, and it carries a fix, or a see when no fix is known. A fix or a see is read as given only when it is a non-empty string",
+    "reason": "Designing CLIs for Agents, Not Humans, §4 (owner, 2026-12-19): every refusal names the known fix; 'The fix is a field of the answer', and 'When several fit, or none is known, the field is absent and the answer says where to look instead'. commandLine.faults is the field the owner approved for the recorded contract on 2026-12-19 (fitness plan.md, 'The CLI design note's rules')",
+    "evidence": "read-command-lines.ts: faultSchema; fault-fixes.ts: isText",
+    "refused": [
+      "reading the faults from the command line's code: the contract is the one place a consumer learns them",
+      "taking an empty string for a fix: it tells the agent nothing"
+    ]
+  },
+  {
+    "id": "a-command-line-not-recorded-is-reported-once",
+    "decision": "A package with a bin whose recorded contract holds no commandLine is left to command grammar's command-line-not-recorded: this function reports nothing for it",
+    "reason": "One fact, one failure: the owner's spec of 2026-12-19, scenario 'A command line its contract does not record'",
+    "evidence": "fault-fixes.ts; prd.json",
+    "refused": []
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "interaction-capability.user-assistance (ISO/IEC 25010:2023, 3.4.7) for every rule",
+    "reason": "The note's §8, first item; test-config's plan.md, 'Step 9's design' (owner, 2026-12-19)",
+    "evidence": "fault-fixes.ts: FAULT_FIXES_CHARACTERISTICS_BY_RULE",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkFaultFixes returns from the project's files and the pending list it is given; no failure passes, and the same tree gives the same failures, packages in code-unit order and faults in their record's order",
+    "reason": "The note's §8, second item",
+    "evidence": "fault-fixes.integration.test.ts",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static; invocation automated; proactivity intentional: the owner's rulings of 2026-12-18 and 2026-12-19",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "Designing CLIs for Agents, Not Humans, §4",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant, confirmed by the owner (2026-12-19): a fault with no fix still refuses; it costs an agent the search for what to do",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "compose-checks.ts: tier relevant",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage, reading what command grammar reads. Measured 2026-12-19 on Node 26.15.0, from a scratch script: oxc-config 10 ms, release-it-config 9 ms, renovate-setup 9 ms, contract 9 ms, test-config 7 ms, fitness 10 ms, deploy-platform 16 ms (the commits checklist-stage-and-cost of command grammar names). oxc-config, release-it-config, renovate-setup and contract each fail faults-not-recorded once: no record held commandLine.faults that day",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "The scratch script's output, 2026-12-19",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when git lists no file under the root. A project with no package that declares a bin passes and prints nothing: the function does not apply to it",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "prd.json scenarios 'A project with no file' and 'A package with no command line'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per package it catches absolute breaches; the pending list is a ratchet, an entry naming the rule and the package",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "apply-pending-list.ts",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: its characteristic, the rule (FAULT_FIXES_RULES), the package's folder, the fault's code, the fix, and where to look (the CLI design note's §4)",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "fault-fixes.ts",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: its rule is the owner's of 2026-12-18 and 2026-12-19",
+    "reason": "The note's §8, ninth item",
+    "evidence": "Designing CLIs for Agents, Not Humans, §4",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: the CLI design note's §4 changes, the recorded commandLine.faults changes shape, or a project is set up from here",
+    "reason": "The note's §8, tenth item; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "last-review",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Rules: fault-without-fix — breach 'A fault with neither a fix nor where to look', correct 'Faults that each name a fix or where to look'; faults-not-recorded — breach 'A command line that records no faults', correct the same happy path; pending-entry-fixed — breach 'A listed fault that is fixed', correct 'A fault the pending list names'; no-file-read — 'A project with no file'. Nothing read, per input: the project's files — 'A project with no file'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'. The three are the minimum, never the whole list",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "prd.json; fault-fixes.integration.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "Rule → what it reads: fault-without-fix → the faults of each recorded command line of a package with a bin; faults-not-recorded → each such command line; no-file-read → the project's files; pending-entry-fixed → the pending list. Not read: whether a fix is right, which only a person or the command's own tests can tell; a package with no bin",
+    "reason": "Which rules can read nothing while the check passes its guards",
+    "evidence": "fault-fixes.ts",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "fault-without-fix leaves a notice for a command line whose faults are an empty object, beside its failure faults-not-recorded; a command line with no faults key fails faults-not-recorded and leaves no notice. no-file-read and pending-entry-fixed leave none",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'; the owner's spec of 2026-12-19",
+    "evidence": "prd.json scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-19",
+    "reason": "The date of the function's last review, which the runner's review reminder reads (AGENTS.md, 'Each function is reviewed at least once a year')",
+    "evidence": "2026-12-19: the function built, its §8 checklist decisions answered, and run on seven of the owner's projects",
+    "refused": []
+  }
+]

@@ -1,0 +1,132 @@
+[
+  {
+    "id": "claim-source",
+    "decision": "The rule is edec's licence layering made general: no package published under an open-source licence depends on a private package of the same workspace",
+    "reason": "Whoever takes an open-source package takes what it ships with; a private package's code carries no licence that lets them",
+    "evidence": "edec `packages/gates/src/modularity/workspace-architecture/workspace.archunit.test.ts:229` (ADR-0027's layering places no private package above the Apache-2.0 package); ISO/IEC 5230:2020, 3.1.5 License obligations; plan.md, 'edec's architecture tests, accepted 2026-12-21', LB-1; the owner's yes to the spec, 2026-12-21",
+    "refused": [
+      "edec's ADR-0027 licence map as the source: it is one project's record, and every package.json states its own licence"
+    ]
+  },
+  {
+    "id": "licences-from-manifests",
+    "decision": "A package's licence is its package.json's `license`: open source when it is set and is not UNLICENSED; private when it is UNLICENSED or absent. A dependency is the workspace's when a package of the workspace carries its name",
+    "reason": "The scenarios 'Open-source packages that depend on open-source packages only' and 'An open-source package that depends on a private one'; npm reads an absent licence as no right granted",
+    "evidence": "The owner's yes to the spec, 2026-12-21",
+    "refused": [
+      "Reading the legacy `licenses` array, which none of the owner's package.json files holds, nor the file a 'SEE LICENSE IN <file>' names: blog-examples' four plugin-system packages declare 'SEE LICENSE IN LICENSE' (2026-12-21), which the check reads as an open-source licence"
+    ]
+  },
+  {
+    "id": "shipped-fields-only",
+    "decision": "dependencies, peerDependencies and optionalDependencies are read; devDependencies are not, since they are not installed with the published package",
+    "reason": "edec's Apache-2.0 `@edec/standard` devDepends on `@edec/config`, which declares no licence, and ships nothing of it",
+    "evidence": "edec `packages/standard/package.json`, read 2026-12-21; the scenario 'Open-source packages that depend on open-source packages only'",
+    "refused": ["Reading devDependencies: it would fail edec on code no one receives"]
+  },
+  {
+    "id": "applies-to-open-source-packages",
+    "decision": "The function applies to a package that declares an open-source licence (`declaresOpenSourceLicence`), the per-package form of 'a workspace whose packages declare more than one licence'",
+    "reason": "A function's appliesTo reads one package at a time; a workspace with no open-source package has nothing to check",
+    "evidence": "plan.md, LB-1's owner's choice; the owner's yes to the spec, 2026-12-21",
+    "refused": []
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "compliance.licence: an open-source package that ships a private one gives its takers code no licence covers",
+    "reason": "The note's §8, first item; candidates row LB-1's characteristic",
+    "evidence": "plan.md, LB-1",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkOpenSourceDependencies returns from the workspace's package.json files and the pending list it is given; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/compliance/licence/open-source-dependencies",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity intentional (edec's layering rule)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "candidates row LB-1",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant: the fault matters when the package is published, which no commit does",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "candidates row LB-1, tier relevant, accepted by the owner on 2026-12-21",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. It reads each workspace package's package.json once; its six scenarios run in tens of milliseconds each, most of it the git fixture (2026-12-21)",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "vitest run src/compliance/licence/open-source-dependencies, 2026-12-21",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no package.json: 'the check read no package.json: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenario 'A workspace with no package.json'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "The pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list. An entry is the dependent's package.json, so it covers every private dependency of that package (owner, 2026-12-13: an entry is its rule and path)",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: compliance.licence, the rule it breaks (OPEN_SOURCE_DEPENDENCIES_RULES), the dependent's package.json, its licence and the private dependency with its field and licence in its problem, the fix (move the code into an open-source package, or license the dependency compatibly), and where to look (ISO/IEC 5230:2020, 3.1.5)",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenario 'An open-source package that depends on a private one'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: an open-source package ships no private one",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "candidates row LB-1",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: a package of the owner's changes its licence, or a project needs a licence compatibility finer than open versus private. Each review asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "ISO/IEC 5230:2020, 3.1.5",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Each rule has a breach scenario and a correct scenario, and each input a 'nothing read' scenario. Rules: private-package-depended-on — breach 'An open-source package that depends on a private one', correct 'Open-source packages that depend on open-source packages only'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the workspace's package.json files — 'A workspace with no package.json'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "open-source-dependencies.integration.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "private-package-depended-on reads the packages that declare an open-source licence and their shipped dependencies; no-manifest-read reads whether any package.json exists; pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure': each rule's target says when it read nothing",
+    "evidence": "open-source-dependencies.ts, checkOpenSourceDependencies",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "private-package-depended-on leaves a notice when no package declares an open-source licence, `the rule read nothing: no package declares an open-source licence`; none when no package.json is read. no-manifest-read and pending-entry-fixed leave none. With its appliesTo, a run skips the function in such a workspace, so the notice shows only in a run that calls it directly",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
+    "evidence": "The scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-21",
+    "reason": "The date of the function's last review, which the runner's review reminder reads (AGENTS.md, 'Each function is reviewed at least once a year')",
+    "evidence": "2026-12-21: built from its spec, the owner's yes the same day, its §8 checklist answered",
+    "refused": []
+  }
+]

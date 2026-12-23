@@ -1,0 +1,118 @@
+[
+  {
+    "id": "record-faults-are-the-contract-tool-s",
+    "decision": "The check keeps the faults about a package's layout (the rules no-single-entry, no-record-script, record-script-reads-internals); the faults about the recorded contract itself (NoRecord, UndescribedSchema) are @thyi/contract's",
+    "reason": "deploy-platform's plan, step 7: the generator and the faults NoRecord and UndescribedSchema leave packages/gates for @thyi/contract, the faults about how the workspace is laid out stay",
+    "evidence": "deploy-platform packages/gates/src/modularity/package-contract/package-contract.ts:13-19, the five faults; deploy-platform plan.md, \"The order of work in step 7\", item 1.2",
+    "refused": ["keeping NoRecord and UndescribedSchema here too: two tools would own one rule"]
+  },
+  {
+    "id": "conventions-are-the-owner-s",
+    "decision": "The source condition @repo/source, the entry ./src/index.ts and the record script scripts/record-public-contract.ts stay in the code: they are the owner's conventions for every package, so no project configures them",
+    "reason": "rules/code-architecture.md, IMPORTS: every package's exports select the source condition @repo/source; rules/package-contract-and-its-reference.md names the record script",
+    "evidence": "package-contract.ts: singleEntrySchema; read-workspace-packages.ts: RECORD_SCRIPT_PATH",
+    "refused": [
+      "a configuration naming them, which only a project breaking the owner's conventions would set"
+    ]
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "Every rule puts maintainability.modularity at risk (ISO/IEC 25010:2023, 3.7.1): each package exposes one contract and nothing behind it, and its recorded contract is written from that entry alone",
+    "reason": "The note's §8, first item, and its output rule: each rule names the characteristics it puts at risk, the one most at risk first, from the characteristics named by standards (owner, 2026-12-14; plan.md, 'a failure's characteristics follow named standards'); ISO/IEC 25010:2023 clause 3 is cited by number, never quoted",
+    "evidence": "package-contract.ts: PACKAGE_CONTRACT_CHARACTERISTICS_BY_RULE",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkPackageContract returns from the packages and the pending list it is given; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "package-contract.test.ts: each scenario compares the exact failures",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity intentional",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "The note's §2 table",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Key: a second entry exposes what the contract was meant to hide",
+    "reason": "The note's §8, fourth item, and §2.2: key, relevant or not relevant, per pipeline",
+    "evidence": "The owner, 2026-12-13, confirming plan.md, \"What is taken, and from where\"",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. On deploy-platform's own packages its test took 23 ms (2026-12-11, pnpm check); reading the record scripts with the TypeScript parser is its only cost beyond the file reads",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "deploy-platform `pnpm check`, 2026-12-11: package-contract.integration.test.ts (1 test) 23ms",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no package: 'the check read no package: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2; deploy-platform's version checked it only in its project test (packages.length > 0)",
+    "evidence": "prd.json scenario 'A workspace with no package'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per package it catches absolute breaches; across the workspace the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list, so the list only shrinks. An entry names the failure's rule and path, never its text (owner, 2026-12-13)",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "prd.json scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: modularity first, the rule it breaks (PACKAGE_CONTRACT_RULES), the file at fault (the package's package.json or its record script), what broke, the fix, and where to look (rules/package-contract-and-its-reference.md; the pending rule's file for a listed failure that is fixed; the fitness note's §6.2 for an empty read)",
+    "reason": "The note's §8, eighth item, and §3.4; the owner, 2026-12-12 (AGENTS.md, 'A failure says what to do'): only the output's shape changes, the check detecting what it detected",
+    "evidence": "package-contract.ts: createBreach, SEE_RULE, SEE_PENDING, SEE_EMPTY; prd.json: every view naming a failure names its rule, path, problem, fix and where to look",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: its rule is the owner's convention, rules/package-contract-and-its-reference.md, whose owner is the owner",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "rules/package-contract-and-its-reference.md",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: its source note changes, a project is set up from here, a standard it checks changes, or a value drifts from what was expected. Each review asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; the owner, 2026-12-13 (AGENTS.md, \"Each function is reviewed at least once a year\")",
+    "evidence": "Lethain's notes on Building Evolutionary Architectures: \"meet periodically (at least annually …)\"; the Software Architecture Wiki: \"held at least annually or triggered by significant events\"; both read 2026-12-13",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Each rule has a breach scenario and a correct scenario, and each input a 'nothing read' scenario. Rules: one entry — breach 'Exports that name more or less than the contract', correct 'A package built as the convention says'; a record script — breach 'A package with no record script', correct 'A package built as the convention says'; a record script reading the entry alone — breach 'A record script that reads the package's internals', correct 'A package built as the convention says'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the packages — 'A workspace with no package'; the pending list, empty in every scenario but its two, the state it shrinks to. A rule that read nothing leaves a notice: 'A rule that read nothing' / 'A package built as the convention says' (no notice); none beside the empty read: 'A workspace with no package'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "package-contract.test.ts: one describe('Scenario: …') block per scenario named above, under its slice id",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "Rule → what it reads: no-single-entry → every package's exports; no-record-script → every package; record-script-reads-internals → the record scripts of the packages that hold one; no-package-read → the packages (its job is the empty read); pending-entry-fixed → the pending list. The first two read every package, which the empty-read failure requires, so they cannot read nothing while the check passes; only record-script-reads-internals can, when no package holds a record script",
+    "reason": "Which rules can read nothing while the check passes its guards: derived from what each rule examines in the code",
+    "evidence": "package-contract.ts: listNotices; prd.json scenarios 'A rule that read nothing', 'A package built as the convention says' and 'A workspace with no package'",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "It reports the notice of record-script-reads-internals, `the rule read nothing: no package holds a record script`, when no package holds a record script; none when it read no package. A rule whose own job is an empty read, and pending-entry-fixed (an empty pending list is the state it shrinks to), leave no notice, and no notice is given beside a nothing-read failure",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'): each function reports, in CheckResult.notices, every rule that read nothing in the run, never as a failure; the fitness note, 'A rule that read nothing leaves a notice': a young project passes and still sees which rules applied to nothing",
+    "evidence": "package-contract.ts: listNotices; prd.json scenarios 'A rule that read nothing', 'A package built as the convention says' and 'A workspace with no package'",
+    "refused": [
+      "a failure for a rule that read nothing, which fails a young project for what it has not built yet"
+    ]
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-13",
+    "reason": "The date of the function's last review, which the runner's review reminder reads: it notices a function reviewed more than a year before a run (AGENTS.md, 'Each function is reviewed at least once a year'). A review asks the fitness note's four questions (§3.6) and writes its date here",
+    "evidence": "2026-12-13: the function's §8 checklist decisions answered and its pending list moved to the runner's one reader",
+    "refused": []
+  }
+]

@@ -1,0 +1,123 @@
+[
+  {
+    "id": "edec-source",
+    "decision": "The rule is one of edec's own gates, written for every project: Every Stryker configuration resolves ignoreStatic to true: a static mutant reruns every test of the package, and its rule is held by a test of its own",
+    "reason": "test-config's plan.md, edec's own checks: each that generalizes moves here (owner, 2026-12-21)",
+    "evidence": "edec packages/gates/src/pipeline/mutation-cadence-faults/ (MUT-GAT-003); Stryker documentation, ignoreStatic; plan.md, EC-4; the owner's yes to the spec, 2026-12-22",
+    "refused": []
+  },
+  {
+    "id": "what-it-reads",
+    "decision": "The rule reads the files alone: the default export of the configuration once imported, a parent it spreads applied",
+    "reason": "The scenarios 'Correct code' and 'A breach'",
+    "evidence": "The owner's yes to the spec, 2026-12-22",
+    "refused": [
+      "The text of the configuration: a comment or an explicit false would be read as the setting"
+    ]
+  },
+  {
+    "id": "applies-to",
+    "decision": "The function applies to a package that runs mutation tests",
+    "reason": "AGENTS.md, 'The setup installs only the functions a project needs'",
+    "evidence": "src/runner/compose-checks/compose-checks.ts",
+    "refused": []
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "static-mutants-run: delivery.verification, also performance-efficiency.time-behaviour",
+    "reason": "The note's §8, first item; candidates row EC-4's characteristic",
+    "evidence": "plan.md, EC-4",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkStrykerStaticMutants returns; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/delivery/verification/stryker-static-mutants",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent (a fault edec met)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "candidates row EC-4",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant: the application runs; what it loses is seen later",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "candidates row EC-4, tier relevant, the owner's yes, 2026-12-22",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. It reads each file once; its scenarios run in a few milliseconds each (2026-12-22)",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "vitest run src/delivery/verification/stryker-static-mutants, 2026-12-22",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no file: 'the check read no file: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenario 'A project with no file'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (STRYKER_STATIC_MUTANTS_RULES), the file or the package, the problem with what it costs, the fix and its source",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenario 'A breach'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: one breach fails",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "candidates row EC-4",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: edec changes its gate. Each review reads that gate again and asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "edec packages/gates/src/pipeline/mutation-cadence-faults/ (MUT-GAT-003); Stryker documentation, ignoreStatic",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Rules: static-mutants-run — breach 'A breach', correct 'Correct code'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the files — 'A project with no file'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "stryker-static-mutants.integration.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "static-mutants-run reads what the rule is about in the files; no-file-read reads the files (its job is the empty read); pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'",
+    "evidence": "stryker-static-mutants.ts, judge",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "static-mutants-run leaves a notice, `the rule read nothing: no Stryker configuration could be imported`; none when the check read no file. no-file-read and pending-entry-fixed leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
+    "evidence": "The scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-22",
+    "reason": "The date of the function's last review, which the runner's review reminder reads",
+    "evidence": "2026-12-22: built from its spec, the owner's yes to the spec, 2026-12-22, its §8 checklist answered",
+    "refused": []
+  }
+]

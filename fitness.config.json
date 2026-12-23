@@ -1,0 +1,8 @@
+{
+  "contextHomes": ["packages/modules/src"],
+  "frontend": "none",
+  "compositionRoot": "apps/api",
+  "layeringRecord": "docs/adr/0001-package-layering.md",
+  "databaseClientBuilders": [],
+  "overrides": []
+}

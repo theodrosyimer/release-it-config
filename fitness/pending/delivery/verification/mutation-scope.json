@@ -1,0 +1,10 @@
+[
+  {
+    "rule": "delivery/verification/mutation-scope/eligible-file-not-mutated",
+    "path": "src/release/domain/npm-publisher.ts"
+  },
+  {
+    "rule": "delivery/verification/mutation-scope/eligible-file-not-mutated",
+    "path": "src/release/domain/package-json.ts"
+  }
+]

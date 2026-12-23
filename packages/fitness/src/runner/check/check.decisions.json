@@ -1,0 +1,74 @@
+[
+  {
+    "id": "failure-records",
+    "decision": "A check reports each failure as a record: its characteristic, its rule, its path, its problem, its fix when one is known, and always where to look; a runner prints the records as JSON by default and as one line each for a person behind a flag",
+    "reason": "The owner, 2026-12-12: a failure says the characteristic at risk (the fitness-functions note, §3.4) and adds the solution when it is known, or guides the reader where to look; a command line answers in JSON first (code-architecture, 'Designing an API', citing the CLI note's §4)",
+    "evidence": "check.ts: Failure, CheckResult; run-checks.ts: createThrownFailure; prd.json scenario 'A check that throws'",
+    "refused": ["a failure as one line of text, which an agent has to parse back into its parts"]
+  },
+  {
+    "id": "a-thrown-check-is-a-verification-failure",
+    "decision": "A check that throws is reported as a delivery.verification failure of the project, with its fix (return the failures as records) and the check contract as where to look, of the rule runner/run-checks/check-threw; a run that lists no check is one of runner/run-checks/no-check-listed, delivery.verification too",
+    "reason": "A check that throws leaves the gate unable to say whether its rule holds: what is at risk is the run's verification of the project (ISO/IEC/IEEE 32675:2022, 3.1), not the check's own characteristic",
+    "evidence": "run-checks.ts: RUN_CHECKS_CHARACTERISTICS_BY_RULE, createThrownFailure, NO_CHECK_FAILURE",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "runChecks has, for each rule, its breach scenario and its correct scenario, and for its one input its nothing-read scenario. Rule: the failures of every check, in the order the list declares them: breach \"A check that refuses\" and \"Several checks that refuse\", correct \"Checks that all pass\". Rule: the notices apart from the failures, in the same order: breach \"Checks that report notices\", correct \"Checks that all pass\". Rule: a check that throws is a delivery.verification failure and the later checks still run: breach \"A check that throws\", correct \"Checks that all pass\". Input, the list of checks: nothing read \"No check listed\", a delivery.verification failure of the project. Rule: the tier decides the run: breach \"A check that refuses\", correct \"A relevant check that refuses\"",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "src/runner/run-checks/run-checks.test.ts: one describe per scenario of prd.json fitness/runner/run-checks",
+    "refused": []
+  },
+  {
+    "id": "rule-ids",
+    "decision": "Every failure carries rule, the stable id of the rule it breaks, written <characteristic>/<subcharacteristic>/<function>/<rule> (maintainability/modularity/slice-layout/kind-no-slice-holds); each function exports the list of its rules and types its failures by it, so a rule it writes is a rule it lists",
+    "reason": "The owner, 2026-12-13 (plan.md as of commit 91d17dd, 'The contract grows with it'): pending lists match rule and path, never the problem's text, so a problem can be reworded without breaking a project's list; the test of the minimum checks ids; an agent filters with jq 'select(.rule == …)'",
+    "evidence": "check.ts: Failure.rule; module-folders.ts: MODULE_FOLDER_RULES; cohesion.ts: COHESION_RULES; slice-layout.ts: SLICE_LAYOUT_RULES; run-checks.ts: the fold's own two rules",
+    "refused": ["a pending list matched by the problem's text, which a rewording breaks"]
+  },
+  {
+    "id": "characteristic-set",
+    "decision": "characteristic is one of a fixed set, CHARACTERISTICS: the characteristics and subcharacteristics of ISO/IEC 25010:2023 (second edition, 2023-11, clause 3), written <characteristic>.<subcharacteristic>, each with its clause beside it; then requirements.traceability (ISO/IEC/IEEE 29148:2018), delivery.continuous-integration, delivery.verification, delivery.configuration-management, delivery.audit and delivery.continuous-deployment (ISO/IEC/IEEE 32675:2022, 3.1), compliance.licence (ISO/IEC 5230:2020) and agent.discoverability (no standard). A failure's characteristic is the one most at risk; alsoAtRisk, when there are any, the others, each of the set. Each function maps its rules to their characteristics in <NAME>_CHARACTERISTICS_BY_RULE, typed satisfies Record<Rule, AtRisk>, and createRuleFailure reads them by the breach's rule",
+    "reason": "The owner, 2026-12-13: the compiler refuses a misspelled characteristic (code-architecture, 'Designing an API: wishful thinking', step 3); the owner, 2026-12-14: the characteristics follow named standards, cited by number and clause, never quoted; the owner, 2026-12-18: the map beside the rule list, so a rule without its characteristics fails to compile",
+    "evidence": "check.ts: CHARACTERISTICS, AtRisk, RuleBreach, createRuleFailure, failureSchema's alsoAtRisk; run-checks.test.ts, 'Guarantee: A failure whose characteristic, or a value of its alsoAtRisk, is not one of the fixed set the contract names does not compile'",
+    "refused": ["a free string, which lets a typo split one characteristic into two in a report"]
+  },
+  {
+    "id": "notices-as-records",
+    "decision": "A notice is a record, rule, path and message, as a failure is, in place of plain text",
+    "reason": "The owner, 2026-12-13: a rule that read nothing leaves a notice (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'), and the fitness note's 'What every fitness function returns', item 5: 'A notice is a record too: rule, path, message'",
+    "evidence": "check.ts: Notice; run-checks.test.ts, 'Checks that report notices'",
+    "refused": []
+  },
+  {
+    "id": "tier-in-the-run",
+    "decision": "Each Check declares its tier, key or relevant, as the owner confirmed it for its function (its checklist-tier decision); runChecks reports passed false when a key check failed or a check could not be run, and passed true when only relevant checks failed",
+    "reason": "The fitness note, §2.2 and 'What every fitness function returns', item 4: only a key failure fails the run, a relevant one is reported without stopping it; a check that throws cannot be trusted to have passed, whatever its tier",
+    "evidence": "check.ts: Tier, Check.tier; run-checks.ts: RunResult.passed; run-checks.test.ts, 'A check that refuses', 'A relevant check that refuses', 'A check that throws', 'No check listed'",
+    "refused": ["the tier written on each failure, a second copy of what its check declares"]
+  },
+  {
+    "id": "the-fold-reports-no-notice-of-its-own",
+    "decision": "The fold reports no notice of its own: its two rules read the list of checks and each check's run, and an empty list is already its failure no-check-listed; it carries every check's notices, in the order the list declares the checks",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'): each function reports every rule that read nothing in the run as a notice, never a failure",
+    "evidence": "run-checks.ts: RUN_CHECKS_RULES, NO_CHECK_FAILURE; run-checks.test.ts, 'Checks that report notices'",
+    "refused": []
+  },
+  {
+    "id": "output-is-one-zod-schema",
+    "decision": "Failure, Notice and CheckResult are z.infer of one Zod schema in check.ts, and RunResult of the run's in run-checks.ts, each field described in the schema itself (.meta({ description })), so the command line publishes the output as JSON Schema",
+    "reason": "The owner, 2026-12-13 (plan.md, the runner): the output is a boundary, so Zod at the boundary and one recorded contract per package (rules/package-contract-and-its-reference.md)",
+    "evidence": "check.ts: failureSchema, noticeSchema, checkResultShape, checkResultSchema; run-checks.ts: runResultSchema; pnpm check, 2026-12-13: the type check clean and 378 tests passing after the change",
+    "refused": ["hand-written types beside a schema, which would drift from it"]
+  },
+  {
+    "id": "failures-sorted-by-code-unit",
+    "decision": "runChecks returns the failures sorted by rule, then path, in code-unit order (a comparison with < and >); failures of one rule and one path keep the order their checks reported them. The notices keep the order the list declares the checks",
+    "reason": "The owner, 2026-12-13 (plan.md, the runner): two runs of one tree give the same bytes; CLAUDE.md: a byte-stable artifact orders by code unit, never by a locale collation, which a runtime upgrade can change",
+    "evidence": "run-checks.ts: compareCodeUnits, byRuleThenPath; prd.json scenario 'Several checks that refuse' (Zeta.ts before alpha.ts, two problems of one file in the order reported)",
+    "refused": [
+      "localeCompare or Intl.Collator, whose order comes from the runtime's collation data"
+    ]
+  }
+]

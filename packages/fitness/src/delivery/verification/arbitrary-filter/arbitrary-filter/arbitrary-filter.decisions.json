@@ -1,0 +1,116 @@
+[
+  {
+    "id": "claim-source",
+    "decision": "The rule is the owner's choice among the ways to act on two verified claims: an unsatisfiable .filter hangs with no error, and fc.uniqueArray draws distinct values with no filter",
+    "reason": "AGENTS.md, 'A verified claim is a source of a rule too': the claims, their probe files, their verdicts and the versions they measured are recorded, and the periodic review runs the probes again",
+    "evidence": "claim-verification property-based-testing, ledger L6, probes/04-filter-hang.mjs (no output, exit 124 under timeout 20), and L44, audit/l-unique-array.mjs (2026-12-17, Node 26.15.0, fast-check 4.9.0); candidates row PBT-2, the owner's choice of 2026-12-17: never, so the check refuses every fc .filter, with no list",
+    "refused": ["A list of allowed filters: the owner ruled none (2026-12-17)"]
+  },
+  {
+    "id": "arbitraries-by-syntax",
+    "decision": "A .filter is on an arbitrary when the chain it ends starts from a name the file gives fast-check (its default or namespace import, or fc imported by name from fast-check or @fast-check/vitest), or when it is called on a value whose name ends with Arbitrary; an array's filter is none",
+    "reason": "The scenarios 'Arbitraries built without a filter' and 'A filtered arbitrary'; the arbitrary naming rule names every arbitrary {x}Arbitrary",
+    "evidence": "The owner's yes to the spec, 2026-12-21",
+    "refused": [
+      "The type checker's Arbitrary type: a compiler program per run, where the parser reads one file at a time"
+    ]
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "delivery.verification: a filtered arbitrary hangs the test run with no error when its filter keeps nothing, and a kept value can be drawn too rarely to be tested",
+    "reason": "The note's §8, first item; candidates row PBT-2's characteristic",
+    "evidence": "plan.md, 'Static candidates, accepted 2026-12-18', PBT-2",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkArbitraryFilter returns from the source files and the pending list it is given; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/delivery/verification/arbitrary-filter",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent (found by the property-based-testing claim project)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "candidates row PBT-2",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant: a filtered arbitrary that keeps values still runs; one that keeps none hangs the run, which the test runner's timeout ends",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "candidates row PBT-2, tier relevant, accepted by the owner on 2026-12-18",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. It parses each source file once with the TypeScript parser; its six scenarios run in a few milliseconds each (2026-12-21). Its cost on a real project is not measured yet",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "vitest run src/delivery/verification/arbitrary-filter, 2026-12-21",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no source file: 'the check read no source file: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenario 'A project with no source'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list, so the list only shrinks. An entry names the failure's rule and path, never its text (owner, 2026-12-13)",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: delivery.verification, the rule it breaks (ARBITRARY_FILTER_RULES), the file at fault with the filter's line in its problem, what broke and what it costs, the fix, and where to look (the property-based testing note's §4.2 and the probe that settled the claim; the pending rule's file for a listed failure that is fixed; the fitness note's §6.2 for an empty read)",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do' and 'A verified claim is a source of a rule too'",
+    "evidence": "The scenario 'A filtered arbitrary'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: no filter is allowed (the owner, 2026-12-17)",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "candidates row PBT-2",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: fast-check gives .filter a budget, the property-based testing note changes, or a project needs a filter no constraint replaces. Each review runs the probes again and asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year' and 'A verified claim is a source of a rule too'",
+    "evidence": "claim-verification property-based-testing/probes/04-filter-hang.mjs and audit/l-unique-array.mjs",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Each rule has a breach scenario and a correct scenario, and each input a 'nothing read' scenario. Rules: filtered-arbitrary — breach 'A filtered arbitrary', correct 'Arbitraries built without a filter'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the source files — 'A project with no source'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "arbitrary-filter.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "filtered-arbitrary reads the sources that import fast-check; no-source-read reads the sources (its job is the empty read); pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure': each rule's target says when it read nothing",
+    "evidence": "arbitrary-filter.ts, checkArbitraryFilter",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "filtered-arbitrary leaves a notice when no source imports fast-check, `the rule read nothing: no source imports fast-check`; none when the check read no source file. no-source-read and pending-entry-fixed leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
+    "evidence": "The scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-21",
+    "reason": "The date of the function's last review, which the runner's review reminder reads (AGENTS.md, 'Each function is reviewed at least once a year')",
+    "evidence": "2026-12-21: built from its spec, the owner's yes the same day, its §8 checklist answered",
+    "refused": []
+  }
+]

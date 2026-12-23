@@ -1,0 +1,126 @@
+[
+  {
+    "id": "note-source",
+    "decision": "The rule is one a note of the owner prescribes: Every package shipped with the code declares a licence: one that declares none grants no right to use it",
+    "reason": "plan.md, 'Static candidates, accepted 2026-12-18', its choice the owner's of 2026-12-22",
+    "evidence": "ISO/IEC 5230:2020, 2.2 identified licenses; the fitness-functions note, §4; claim-verification emmett, L3; plan.md, EM-12; the owner's yes to the spec, 2026-12-22",
+    "refused": []
+  },
+  {
+    "id": "what-it-reads",
+    "decision": "The rule reads the files alone: each of a package.json's dependencies, at the version installed, but the workspace's own packages; license, or the older licenses, must hold something. The path is the installed package's own package.json, so the pending list holds one entry per package: it fails once that package declares a licence, and hides no other",
+    "reason": "The scenarios 'Correct code' and 'A breach'",
+    "evidence": "The owner's yes to the spec, 2026-12-22",
+    "refused": [
+      "The project's package.json as the path: one entry would cover every package it ships, the next one with no licence included",
+      "devDependencies: they are not shipped",
+      "Which licence is allowed: the owner asked for the missing field alone (2026-12-22)",
+      "The dependencies of the dependencies"
+    ]
+  },
+  {
+    "id": "applies-to",
+    "decision": "The function applies to every package",
+    "reason": "AGENTS.md, 'The setup installs only the functions a project needs'",
+    "evidence": "src/runner/compose-checks/compose-checks.ts",
+    "refused": []
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "no-licence-declared: compliance.licence",
+    "reason": "The note's §8, first item; candidates row EM-12's characteristic",
+    "evidence": "plan.md, EM-12",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkDependencyLicence returns; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/compliance/licence/dependency-licence",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity intentional (a note prescribes it)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "candidates row EM-12",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant: the application runs; what it loses is seen later",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "candidates row EM-12, tier relevant, the owner's yes, 2026-12-22",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. It reads each file once; its scenarios run in a few milliseconds each (2026-12-22)",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "vitest run src/compliance/licence/dependency-licence, 2026-12-22",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no package.json: 'the check read no package.json: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenario 'A project with no package.json'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (DEPENDENCY_LICENCE_RULES), the file or the package, the problem with what it costs, the fix and the note",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenario 'A breach'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: one breach fails",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "candidates row EM-12",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: the note changes. Each review reads the note again and asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "ISO/IEC 5230:2020, 2.2 identified licenses; the fitness-functions note, §4; claim-verification emmett, L3",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Rules: no-licence-declared — breach 'A breach', correct 'Correct code'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the files — 'A project with no package.json'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "dependency-licence.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "no-licence-declared reads what the rule is about in the files; no-package-read reads the files (its job is the empty read); pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'",
+    "evidence": "dependency-licence.ts, judge",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "no-licence-declared leaves a notice, `the rule read nothing: no package.json ships an installed package from outside the workspace`; none when the check read no package.json. no-package-read and pending-entry-fixed leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
+    "evidence": "The scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-22",
+    "reason": "The date of the function's last review, which the runner's review reminder reads",
+    "evidence": "2026-12-22: built from its spec, the owner's yes to the spec, 2026-12-22, its §8 checklist answered",
+    "refused": []
+  }
+]

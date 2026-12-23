@@ -1,0 +1,180 @@
+[
+  {
+    "id": "tests-named-by-vitest",
+    "decision": "The check asks the project's own Vitest for the tests of every project each of its configurations resolves, runs none and reads no report. It asks twice at most: the text of each test file and of the {slice}.scenarios.ts it calls, parsed (`parseSpecifications`); then, only when a block has no test there, the test files loaded (`collectTests`) with no global setup. A configuration with a qualifier (vitest.config.control.ts), which Vitest does not find by itself, is not asked",
+    "reason": "The owner, 2026-12-22, replacing the reports the gate wrote (2026-10-15): Vitest knows each project's names, so fitness holds none; a run of the gate that skips a level, as a pre-commit gate skips the integration tests, no longer hides that level's tests. The naming note defines the block by the same list, `vitest list --json`",
+    "evidence": "read-vitest-tests.ts; run over contract, note-copies and test-config on 2026-12-22: 55, 80 and 163 blocks, none without a test, in 0.4 to 0.5 s each",
+    "refused": [
+      "the reports of nestjs-baseline's six Vitest projects, the check's default until 2026-12-22: no other project had those names, and the runner never gave another list",
+      "the projects' names as a key of fitness.config.json: Vitest knows them, and a copy drifts",
+      "parsing alone: a test file that only calls describeRequestBookingScenarios holds no title, the layout the code-architecture note requires (owner, 2026-12-22)",
+      "loading alone: several times slower, on every run, and it executes the top of each test file",
+      "the global setup when the files are loaded: skill-test-project's builds the project and starts PostgreSQL"
+    ]
+  },
+  {
+    "id": "a-test-that-fails-is-the-test-gates",
+    "decision": "A block counts when it holds a test Vitest would run here; whether it passes is not read. A test under skip or todo does not count, nor one a condition (skipIf, runIf) stops here",
+    "reason": "The owner, 2026-12-22, replacing the reports the gate wrote (2026-10-15): the gate that runs the tests stops on one that fails",
+    "evidence": "prd.json scenario 'A block whose tests never run fails'",
+    "refused": ["running the tests, or reading a run's report, to know which passed"]
+  },
+  {
+    "id": "text-first-then-loaded",
+    "decision": "A title the text does not show (a constant, a template with a value, describe.each, a function outside a scenarios file, a test function named otherwise than it, test, test… or …Test) is found by loading the files. A file Vitest cannot read is reported only when a block still has no test and its text names none, so an end-to-end entry that refuses to load without its running system is not: test-file-not-read",
+    "reason": "The parser evaluates nothing, so its silence proves nothing; a block is reported only once both readings miss it",
+    "evidence": "vitest 5.1.2, dist/chunks: astParseFile, collectTests; prd.json scenarios 'A scenario written in a shared scenarios file passes' and 'A title built when the file loads'",
+    "refused": []
+  },
+  {
+    "id": "each-file-parsed-alone",
+    "decision": "Each test file is parsed in a call of its own",
+    "reason": "Parsed together, one `.only` marks the tests of every other file as skipped, which a run does not do",
+    "evidence": "prd.json scenario 'A file that runs one test only'",
+    "refused": []
+  },
+  {
+    "id": "scenarios-and-guarantees",
+    "decision": "Every scenario and every guarantee of a done slice needs a test whose last two ancestor titles are the slice id and `Scenario: <scenario>` or `Guarantee: <guarantee>`, verbatim; any ancestor before the slice id is allowed",
+    "reason": "The naming rule (`rules/naming-conventions.md`, Test names) states both blocks and allows an outer block for a file that tests several slices; the last two titles make the test runner's list link a test to its block with nothing between them",
+    "evidence": "`fitness project check --function requirements/traceability/test-names` with its pending list emptied lists the done slices with no test under their blocks",
+    "refused": [
+      "scenarios only, as the queue row first wrote it: a guarantee's tests would go unchecked (owner, 2026-10-15)"
+    ]
+  },
+  {
+    "id": "invariants-held-by-done-slices",
+    "decision": "An invariant whose slices record `held` for a done slice of any listed prd.json needs a test whose last two ancestor titles are the invariant id and `Invariant: <statement>`, verbatim; an invariant no done slice holds is not checked, and a prd.json holding invariants and no chapter, a context folder's, is read like any other",
+    "reason": "The prd skill records an invariant's slices on the invariant and declares a context's invariants in its folder's prd.json (owner, 2026-10-22); the invariant's property test is written by the round of a slice that holds it, so a done holder is when the test must exist (rules/naming-conventions.md, \"Test names\")",
+    "refused": [
+      "a check when a slice closes: this baseline, which the ty CLI copies into every project, holds the check (owner, 2026-10-22)",
+      "invariants on the pending list: it names slices, and a pending holder still has its invariant checked"
+    ]
+  },
+  {
+    "id": "pending-list-only-shrinks",
+    "decision": "The project's `fitness/pending/requirements/traceability/test-names.json` lists the failures that stay until fixed, each its rule and its path (`{ \"rule\": \"requirements/traceability/test-names/scenario-without-test\", \"path\": \"<the slice's prd.json>\" }`); the check skips a failure an entry names both of, and reports an entry that matches no failure as `pending-entry-fixed`, so the list only shrinks. The check takes the list as data: the runner's one reader reads it and refuses one it cannot read (read-pending-list.decisions.json)",
+    "reason": "claude-code rules/new-convention-ships-with-its-check.md; the owner, 2026-12-13: pending lists match rule and path, never the problem's text. An entry matching no failure covers both cases the slice-id list reported apart: a listed slice that already passes and a listed id that is no done slice",
+    "refused": [
+      "a list of slice ids, which names neither the rule nor the path a pending list matches"
+    ],
+    "evidence": "test-names.ts: isListed; prd.json scenarios 'A failure the pending list names is not reported', 'A pending entry of another rule', 'A listed failure that no longer fails'"
+  },
+  {
+    "id": "every-problem-in-own-words",
+    "decision": "The check reports one record per breach, each its rule, its path, its problem in its own words, its fix when one exact step is known and where to look: a block no test that runs is named after (scenario-without-test, guarantee-without-test, invariant-without-test); no test at all, `Vitest finds no test: an empty read is a broken read`, no fix; a configuration Vitest cannot load, `Vitest cannot load this configuration, so its tests are not read`; one whose folder loads no Vitest, `its folder loads no Vitest, so its tests are not read`; a prd.json of another shape, `it holds neither chapters nor invariants of the prd skill's shape`; no done slice read, `the scan read no done slice: an empty read is a broken read`, no fix; a listed failure that no longer fails, as every function reports it. The records come sorted by rule, then path, then problem, in code-unit order",
+    "reason": "The owner, 2026-12-12 (AGENTS.md, 'A failure says what to do'): each see is the text that states the rule: rules/naming-conventions.md, 'Test names', for a block; the fitness note's §6.2 for an empty read; Vitest's guide for a configuration; the prd skill's references/prd-format.md for a prd.json; rules/new-convention-ships-with-its-check.md for the pending list",
+    "refused": ["a fix for an empty read, where no one step is known"],
+    "evidence": "test-names.ts: createBreach, createBlockBreach, the SEE_* constants, compareBreaches; prd.json: every view naming a failure names its rule, path, problem, fix and where to look"
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "Every rule puts requirements.traceability at risk (ISO/IEC/IEEE 29148:2018, 3.1.23 and 3.1.24): every scenario, guarantee and held invariant of a done slice has a test named after it, so the spec and the tests never drift apart unseen",
+    "reason": "The note's §8, first item, and its output rule: each rule names the characteristics it puts at risk, the one most at risk first, from the characteristics named by standards (owner, 2026-12-14; plan.md, 'a failure's characteristics follow named standards'); ISO/IEC 25010:2023 clause 3 is cited by number, never quoted",
+    "evidence": "test-names.ts: TEST_NAMES_CHARACTERISTICS_BY_RULE",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the sorted list of failures checkTestNames returns, computed from the files git lists, the tests Vitest names and the pending list; no failure passes",
+    "reason": "The note's §8, second item",
+    "evidence": "test-names.integration.test.ts: each scenario compares the exact failures",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit); result static; invocation automated; proactivity intentional",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "decision tests-named-by-vitest",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Key: a spec with no test is a promise nothing keeps",
+    "reason": "The note's §8, fourth item, and §2.2: key, relevant or not relevant, per pipeline",
+    "evidence": "The owner, 2026-12-13, confirming plan.md, \"What is taken, and from where\"",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage, before or after the tests. Its cost is Vitest's start and the parsing of each test file: 0.4 to 1 s on four projects of 80 to 991 tests, and nothing when a scoped run holds no done slice",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "contract, note-copies, test-config and skill-test-project, 2026-12-22",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads nothing: no done slice ('the scan read no done slice: an empty read is a broken read', no-done-slice-read), no test (no-test-read), and a configuration it could not read (configuration-not-loaded, vitest-not-installed, test-file-not-read)",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "test-names.ts: empty, listReadBreaches",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per block it catches absolute breaches; the pending list is a ratchet: an entry that matches no failure fails until it leaves the list, so the list only shrinks",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "decision pending-list-only-shrinks",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: traceability first, the rule it breaks (TEST_NAMES_RULES), the path at fault (the prd.json that names the block, the Vitest configuration, the pending list, or `.` for the project), what broke, the fix when one exact step is known, and where to look",
+    "reason": "The note's §8, eighth item, and §3.4; the owner, 2026-12-12 (AGENTS.md, 'A failure says what to do')",
+    "evidence": "test-names.ts: CHARACTERISTIC, createBreach; prd.json and the tests",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: its rule is the owner's, rules/naming-conventions.md, 'Test names', whose owner is the owner",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "rules/naming-conventions.md, 'Test names'",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: its source note changes, a project is set up from here, a standard it checks changes, or a value drifts from what was expected. Each review asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; the owner, 2026-12-13 (AGENTS.md, \"Each function is reviewed at least once a year\")",
+    "evidence": "Lethain's notes on Building Evolutionary Architectures: \"meet periodically (at least annually …)\"; the Software Architecture Wiki: \"held at least annually or triggered by significant events\"; both read 2026-12-13",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Each rule has its breach scenario and its correct scenario: scenario-without-test, 'A scenario with no test fails' and 'A scenario with a test under its own block passes'; guarantee-without-test, 'A guarantee with no test fails' and 'A guarantee with a test under its own block passes'; invariant-without-test, 'An invariant a done slice holds with no test fails' and 'An invariant a done slice holds with a test under its own block passes'; pending-entry-fixed, 'A listed failure that no longer fails' and 'A failure the pending list names is not reported'; configuration-not-loaded, 'A configuration Vitest cannot load', and vitest-not-installed, 'A configuration whose folder loads no Vitest', both correct in 'A test in any Vitest project counts'; test-file-not-read, 'A test file Vitest cannot read', correct in 'A title built when the file loads'; invalid-prd, 'A prd.json of another shape fails' and 'A prd.json of invariants and no chapter is read'. Each input has its nothing-read scenario: the prd.json files, 'The scan reads no done slice'; the files git lists, 'A root git cannot list stops the check'; the tests, 'Vitest finds no test'; the pending list, 'A scenario with a test under its own block passes' (an empty list). A rule that read nothing leaves a notice: 'A rule that read nothing' / 'Every rule reading something'. Run as `fitness project check` runs it, on names no project shares: 'A project whose Vitest projects have names of its own'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "test-names.integration.test.ts, read-vitest-tests.test.ts and compose-checks.test.ts: one describe('Scenario: …') per scenario, under describe('fitness/requirements/traceability/test-names')",
+    "refused": []
+  },
+  {
+    "id": "path-of-a-missing-test",
+    "decision": "A block no test is named after is reported for the prd.json, from the root, that names it: the one holding the slice for a scenario or a guarantee, the one declaring the invariant for an invariant. A pending entry naming that rule and that prd.json covers every block of that rule it names, as a slice-id entry covered every block of its slice",
+    "reason": "A failure's path is the file at fault (the fitness note, 'What every fitness function returns', item 1), and a missing test has no file of its own: the prd.json is the file that promises the block; the owner, 2026-12-13: pending lists match rule and path",
+    "evidence": "test-names.ts: doneSlices carrying each slice's prd.json path, invariantFailures carrying read.path; prd.json scenarios 'A scenario with no test fails', 'A prd.json of invariants and no chapter is read'",
+    "refused": [
+      "the slice id as the path, which names no file",
+      "a pending entry by slice id, coarser than nothing and finer than the rule and path every other function matches"
+    ]
+  },
+  {
+    "id": "rule-targets",
+    "decision": "Rule → what it reads: scenario-without-test → the scenarios of done slices; guarantee-without-test → the guarantees of done slices; invariant-without-test → the invariants a done slice holds; no-test-read, configuration-not-loaded, vitest-not-installed, invalid-prd, no-done-slice-read → the tests, the Vitest configurations and the prd.json files (their job is the empty or broken read); pending-entry-fixed → the pending list. Every done slice holds a scenario (the prd skill's format: one acceptance criterion at least), so scenario-without-test reads one whenever no-done-slice-read passes; guarantee-without-test and invariant-without-test can read nothing",
+    "reason": "Which rules can read nothing while the check passes its guards: derived from what each rule examines in the code",
+    "evidence": "test-names.ts: checkTestNames, its notices, invariantsHeld; prd.json scenarios 'A rule that read nothing', 'Every rule reading something' and 'The scan reads no done slice'",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "It reports a notice for guarantee-without-test, `the rule read nothing: no done slice holds a guarantee`, and for invariant-without-test, `the rule read nothing: no done slice holds an invariant`, when they read nothing; none when it read no done slice. A rule whose own job is an empty read, and pending-entry-fixed (an empty pending list is the state it shrinks to), leave no notice, and no notice is given beside a nothing-read failure",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'): each function reports, in CheckResult.notices, every rule that read nothing in the run, never as a failure; the fitness note, 'A rule that read nothing leaves a notice': a young project passes and still sees which rules applied to nothing",
+    "evidence": "test-names.ts: checkTestNames, its notices, invariantsHeld; prd.json scenarios 'A rule that read nothing', 'Every rule reading something' and 'The scan reads no done slice'",
+    "refused": [
+      "a failure for a rule that read nothing, which fails a young project for what it has not built yet"
+    ]
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-22",
+    "reason": "The date of the function's last review, which the runner's review reminder reads: it notices a function reviewed more than a year before a run (AGENTS.md, 'Each function is reviewed at least once a year'). A review asks the fitness note's four questions (§3.6) and writes its date here",
+    "evidence": "2026-12-22: the tests are asked of Vitest, no longer read from reports",
+    "refused": []
+  }
+]

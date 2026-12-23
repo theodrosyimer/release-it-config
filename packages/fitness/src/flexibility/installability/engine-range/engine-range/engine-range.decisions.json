@@ -1,0 +1,125 @@
+[
+  {
+    "id": "claim-source",
+    "decision": "The rule follows a verified claim: A package's engines.node allows no version of Node that one of its dependencies refuses",
+    "reason": "AGENTS.md, 'A verified claim is a source of a rule too'",
+    "evidence": "claim-verification nestjs-12-boundary-validation, L31; probes/11-package-metadata.ts; plan.md, N12-11; the owner's yes to the spec, 2026-12-22",
+    "refused": []
+  },
+  {
+    "id": "what-it-reads",
+    "decision": "The rule reads the files alone: a package's own engines.node, or the root's, against the engines.node of each of its dependencies, by the versions each range runs from and up to (src/helpers/node-range/)",
+    "reason": "The scenarios 'Correct code' and 'A breach'",
+    "evidence": "The owner's yes to the spec, 2026-12-22",
+    "refused": [
+      "devDependencies: a tool may need a later Node than the package's users run",
+      "A workspace dependency: its own package.json is judged itself",
+      "The semver package, one more dependency in every project's copy (the owner, 2026-12-22, asked to do without): over the 28,900 pairs of 170 ranges found in the owner's projects, its subset answers wrong where two alternatives meet (>=22.12.0 within ^20.19.0 || ^22.12.0 || >=23), and differs otherwise only on the prereleases of 0.0.0"
+    ]
+  },
+  {
+    "id": "applies-to",
+    "decision": "The function applies to a package that says which Node it runs on, by engines.node",
+    "reason": "AGENTS.md, 'The setup installs only the functions a project needs'",
+    "evidence": "src/runner/compose-checks/compose-checks.ts",
+    "refused": []
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "range-not-covered: flexibility.installability",
+    "reason": "The note's §8, first item; candidates row N12-11's characteristic",
+    "evidence": "plan.md, N12-11",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkEngineRange returns; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/flexibility/installability/engine-range",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent (found by a claim project)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "candidates row N12-11",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant: the application runs; what it loses is seen later",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "candidates row N12-11, tier relevant, accepted by the owner on 2026-12-18",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. It reads each file once; its scenarios run in a few milliseconds each (2026-12-22)",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "vitest run src/flexibility/installability/engine-range, 2026-12-22",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no package.json: 'the check read no package.json: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenario 'A project with no package.json'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (ENGINE_RANGE_RULES), the file or the package, the problem with what it costs, the fix and the claim's evidence",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenario 'A breach'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: one breach fails",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "candidates row N12-11",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: a library of the claim changes the behavior. Each review runs the claim's probe again and asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "claim-verification nestjs-12-boundary-validation, L31; probes/11-package-metadata.ts",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Rules: range-not-covered — breach 'A breach', correct 'Correct code'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the files — 'A project with no package.json'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "engine-range.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "range-not-covered reads what the rule is about in the files; no-package-read reads the files (its job is the empty read); pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'",
+    "evidence": "engine-range.ts, judge",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "range-not-covered leaves a notice, `the rule read nothing: no package.json says which Node it runs on, by engines.node`; none when the check read no package.json. no-package-read and pending-entry-fixed leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
+    "evidence": "The scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-22",
+    "reason": "The date of the function's last review, which the runner's review reminder reads",
+    "evidence": "2026-12-22: built from its spec, the owner's yes to the spec, 2026-12-22, its §8 checklist answered",
+    "refused": []
+  }
+]

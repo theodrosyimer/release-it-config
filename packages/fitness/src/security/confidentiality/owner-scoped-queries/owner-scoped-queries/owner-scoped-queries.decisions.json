@@ -1,0 +1,125 @@
+[
+  {
+    "id": "the-where-clause-is-the-defense",
+    "decision": "Both sides check the where clause of the statement itself: a read (a select chain's .where(…), or a relational findFirst / findMany's where) and a change or delete (an update or delete chain's .where(…)) of a table with an owner column must filter that column. A repository method's parameters are not read",
+    "reason": "The IDOR note, Mapping to Parko Architecture §2: the persistence query is \"the load-bearing defense\", and its Personal rule: \"Never query, update, or delete a record by its id alone\"; plan.md (owner's yes, 2026-12-13): \"the scan catches a WHERE without the owner even where a spec missed its edge case\". A method that takes the owner but leaves it out of its where would pass a parameter check and still leak",
+    "evidence": "owner-scoped-queries.ts: isScoped, isRelationalScoped; prd.json scenarios 'A read that does not filter by its owner' and 'A change or delete that does not filter by its owner'",
+    "refused": [
+      "the IDOR note's §5 candidate as written, a repository method's parameters: it proves the signature, not the statement"
+    ]
+  },
+  {
+    "id": "query-handlers-and-repositories-only",
+    "decision": "Reads are read in query handlers (*.query.ts) and repositories (*-repository.ts); changes and deletes in repositories alone. A projector is not read: it updates a read model by the event's id, with no session to scope it by",
+    "reason": "The em-build-kit's draft security/confidentiality/owner-scoped-queries scopes every query handler (docs/checks-to-add.md:1555); the IDOR note's candidate (§5) scopes repository mutations; rules/code-architecture.md places the projector beside its view, where it writes by event",
+    "evidence": "owner-scoped-queries.ts: READER_SUFFIXES, REPOSITORY_SUFFIX; prd.json scenario 'Queries and repositories scoped by their owner' (its projector updates by id alone)",
+    "refused": ["reading projectors, which would refuse every correct projection"]
+  },
+  {
+    "id": "an-owner-column-marks-an-owner-table",
+    "decision": "A table is an owner table when it declares the id of a person whose row it is, in camelCase or snake case: ownerId, guestId, hostId, userId, customerId or memberId (pgTable(…) or <schema>.table(…)); every read of it in a query handler or a repository must filter one of those columns, any one, since a booking is its guest's and its host's; so a public view keeps no such column",
+    "reason": "The rule the owner said yes to (plan.md, 2026-12-13): \"a select over a table with an ownerId / owner_id column whose where does not filter it by the session's owner\"; rules/code-architecture.md, OWNERSHIP: \"An owner-only state view stores ownerId in its read model\"",
+    "evidence": "owner-scoped-queries.ts: OWNER_COLUMNS, getOwnerTables; prd.json scenario 'Queries and repositories scoped by their owner' (listings has no owner column and is read freely); The owner's yes to PS-1 to PS-10, 2026-12-22 (PS-3)",
+    "refused": []
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "read-without-owner leads with security.confidentiality (ISO/IEC 25010:2023, 3.6.1), security.integrity beside it; change-without-owner leads with security.integrity (3.6.2), security.confidentiality beside it; its guard and pending rules with security.confidentiality, the function's folder (owner, 2026-12-18). No request reads or changes another owner's rows",
+    "reason": "The note's §8, first item, and its output rule: each rule names the characteristics it puts at risk, the one most at risk first, from the characteristics named by standards (owner, 2026-12-14; plan.md, 'a failure's characteristics follow named standards'); ISO/IEC 25010:2023 clause 3 is cited by number, never quoted",
+    "evidence": "owner-scoped-queries.ts: OWNER_SCOPED_QUERIES_CHARACTERISTICS_BY_RULE",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkOwnerScopedQueries returns from the source files and the pending list it is given; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "owner-scoped-queries.test.ts: each scenario compares the exact failures",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity intentional (the IDOR note's candidate rule and the em-build-kit's draft)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "The note's §2 table",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Key: a read or a change without its owner lets one user reach another's rows",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "The owner, 2026-12-13, confirming plan.md, \"What is taken, and from where\"",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. It parses each source file once with the TypeScript parser; on its own eight scenarios the slowest test took 7 ms (2026-12-13). Its cost on a real project is not measured yet: no project runs it",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "node node_modules/vitest/vitest.mjs run src/security/confidentiality/owner-scoped-queries --reporter=verbose, 2026-12-13: 7, 1, 1, 1, 0, 1, 0 and 0 ms; the run 315 ms, its tests 6%",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no source file: 'the check read no source file: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "prd.json scenario 'A project with no source file'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per statement it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list, so the list only shrinks. An entry names the failure's rule and path, never its text (owner, 2026-12-13)",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "prd.json scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: security first, the rule it breaks (OWNER_SCOPED_QUERIES_RULES), the file at fault with the statement's line in its problem, what broke and what it exposes, the fix naming the table's own owner column, and where to look (the IDOR note's Personal rule and code-architecture's OWNERSHIP; the pending rule's file for a listed failure that is fixed; the fitness note's §6.2 for an empty read)",
+    "reason": "The note's §8, eighth item, and §3.4; the owner, 2026-12-12 (AGENTS.md, 'A failure says what to do')",
+    "evidence": "owner-scoped-queries.ts: SEE_RULE, SEE_PENDING, SEE_EMPTY; prd.json: every view naming a failure names its rule, path, problem, fix and where to look",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: its rule is the owner's, the IDOR note's Personal rule and code-architecture's OWNERSHIP, whose owner is the owner",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "The IDOR note, Personal rule; rules/code-architecture.md, OWNERSHIP",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: its source note changes, a project is set up from here, a standard it checks changes, or a value drifts from what was expected. Each review asks the note's four questions (§3.6). Its first event: the first owner-only view of a project set up from here",
+    "reason": "The note's §8, tenth item, and §6.11; the owner, 2026-12-13 (AGENTS.md, \"Each function is reviewed at least once a year\")",
+    "evidence": "Lethain's notes on Building Evolutionary Architectures: \"meet periodically (at least annually …)\"; the Software Architecture Wiki: \"held at least annually or triggered by significant events\"; both read 2026-12-13",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Each rule has a breach scenario and a correct scenario, and each input a 'nothing read' scenario. Rules: a read — breach 'A read that does not filter by its owner', correct 'Queries and repositories scoped by their owner'; a change or delete — breach 'A change or delete that does not filter by its owner', correct the same; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the source files — 'A project with no source file'; the pending list, empty in every scenario but its two, the state it shrinks to. A rule that read nothing leaves a notice: 'A rule that read nothing' / 'Queries and repositories scoped by their owner' (no notice); none beside the empty read: 'A project with no source file'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "owner-scoped-queries.test.ts: one describe('Scenario: …') block per scenario named above, under its slice id; src/architecture/minimum-scenarios holds it on every pnpm check",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "Rule → what it reads: read-without-owner → in each query handler and repository, every .from(<owner table>) chain and every db.query.<owner table>.findFirst / findMany; change-without-owner → in each repository, every .update(<owner table>) and .delete(<owner table>) chain; no-source-read → the source files (its job is the empty read); pending-entry-fixed → the pending list. A raw SQL statement (db.execute(sql`…`)) is not read: its text is not Drizzle's query builder",
+    "reason": "Which rules can read nothing while the check passes its guards: derived from what each rule examines in the code",
+    "evidence": "owner-scoped-queries.ts: RULE_TARGETS, listNotices; prd.json scenarios 'A rule that read nothing', 'Queries and repositories scoped by their owner' and 'A project with no source file'",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "Each of the two convention rules leaves a notice when it read nothing, `the rule read nothing: <what it found none of>`; none when the check read no source file. no-source-read, whose job is an empty read, and pending-entry-fixed (an empty pending list is the state it shrinks to) leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'): a young project passes and still sees which rules applied to nothing",
+    "evidence": "owner-scoped-queries.ts: RULE_TARGETS, listNotices; prd.json scenario 'A rule that read nothing'",
+    "refused": [
+      "a failure for a rule that read nothing, which fails a young project for what it has not built yet"
+    ]
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-13",
+    "reason": "The date of the function's last review, which the runner's review reminder reads: it notices a function reviewed more than a year before a run (AGENTS.md, 'Each function is reviewed at least once a year'). A review asks the fitness note's four questions (§3.6) and writes its date here",
+    "evidence": "2026-12-13: the function's §8 checklist decisions answered and its pending list moved to the runner's one reader",
+    "refused": []
+  }
+]

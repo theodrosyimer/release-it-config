@@ -1,0 +1,136 @@
+[
+  {
+    "id": "claim-source",
+    "decision": "The rule rests on a measurement: turbo counts a change in a workspace package the root depends on as a change of the root, which invalidates every package's cache and makes --affected select every package",
+    "reason": "On a clone of edec at d0948ea6 with turbo 2.10.7, whose root depends on @edec/kernel, @edec/provenance, @edec/standard and @edec/config, a one-line kernel change made `turbo query`'s affectedPackages answer RootInternalDepChanged for every package, and `turbo run ts:check --affected` missed the cache for all 12 packages in 11.64 s, where an unchanged tree replayed them in 0.26 s",
+    "evidence": "plan.md, 'The monorepo root's dependencies, accepted 2026-12-21', MR-1 (test-config's plan, 'Step 10's design'); the owner's yes to the spec, 2026-12-21",
+    "refused": [
+      "Allowing every workspace package at the root: each one invalidates every cache on its own change; the two kept are fitness-copy-allowed and configuration-packages-allowed"
+    ]
+  },
+  {
+    "id": "fitness-copy-allowed",
+    "decision": "@repo/fitness, fitness's copy, is the one workspace package the root may depend on: the setup makes the root depend on it so `pnpm fitness` runs its bin, and the copy changes only at a setup",
+    "reason": "The setup's join-workspace step writes '@repo/fitness': 'workspace:*' into the root's devDependencies",
+    "evidence": "src/setup/join-workspace/join-workspace.ts; the scenario 'A root that depends on no workspace package'",
+    "refused": []
+  },
+  {
+    "id": "configuration-packages-allowed",
+    "decision": "A workspace package the root's own configuration files read is allowed: one its tsconfig*.json extends (`extends`, a single string), or its *.config.{ts,mts,js,mjs,cjs} modules import",
+    "reason": "The root needs it for its own tooling, and the only other way to reach it, a relative path into the package, breaks code-architecture's import rule (across packages, conditional exports under the workspace scope). It costs almost nothing: on clones (2026-12-21) every package of ty, skill-test-project and ai-daw-session-assistant already depends on its config package, so a change of it reruns them all anyway, and in edec three packages do not (apps/hosted-ledger, packages/packs, packages/project-kit)",
+    "evidence": "The owner's choice of 2026-12-21 ('yes go'); the scenario 'A package the root's own configuration reads'; edec's tsconfig.json, tsconfig.build.json and tsconfig.tooling.json extend @edec/config and its oxlint.config.ts and oxfmt.config.ts import it. On the same clones, the rule then fails edec on @edec/kernel, @edec/provenance and @edec/standard alone",
+    "refused": [
+      "Allowing a package by its name (*/config): a code package so named would pass, and a config package named otherwise would fail",
+      "Allowing a package only when every other package depends on it: it would fail edec, its fix making three packages depend on a configuration they do not use",
+      "A tsconfig's `extends` given as an array: no root of the owner's uses one (2026-12-21); such a root reads as extending nothing"
+    ]
+  },
+  {
+    "id": "workspace-dependency-by-protocol",
+    "decision": "A dependency is a workspace package when its version uses pnpm's workspace: protocol, in the root's dependencies or devDependencies",
+    "reason": "The row names those two fields; the workspace: protocol is how pnpm links a member, so the check needs no workspace listing",
+    "evidence": "The scenarios 'A root that depends on no workspace package' and 'A root that depends on workspace packages'",
+    "refused": [
+      "peerDependencies and optionalDependencies: a root installs no peers of its own, and the row names the two fields only"
+    ]
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "performance-efficiency.time-behaviour: every change of a depended-on package reruns every package's tasks; delivery.verification is also at risk, since --affected then selects everything and the pipeline slows",
+    "reason": "The note's §8, first item; candidates row MR-1's characteristics",
+    "evidence": "plan.md, MR-1",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkRootDependencies returns from the root's package.json and the pending list it is given; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/performance-efficiency/time-behaviour/root-dependencies",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent (found measuring edec's turbo cache)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "candidates row MR-1",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant: a root depending on a package still builds correctly; it costs time",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "candidates row MR-1, tier relevant, accepted by the owner on 2026-12-21",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. It reads one file, the root's package.json; its six scenarios run in tens of milliseconds each, most of it the git fixture (2026-12-21)",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "vitest run src/performance-efficiency/time-behaviour/root-dependencies, 2026-12-21",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when the root holds no package.json: 'the check read no package.json at the root: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenario 'A project with no root package.json'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "The pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list. Every failure's path is package.json, so one entry names them all, and the list empties only when the root depends on no workspace package (owner, 2026-12-13: an entry is its rule and path)",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: performance-efficiency.time-behaviour, delivery.verification also at risk, the rule it breaks (ROOT_DEPENDENCIES_RULES), package.json, the dependency and its field in its problem, what it costs, the fix (depend on it from the packages that use it, run its commands through one of them with pnpm --filter), and where to look (turbo's RootInternalDepChanged and this file's claim-source)",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'. No note of the owner states the rule yet, so it points at its measurement",
+    "evidence": "The scenario 'A root that depends on workspace packages'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: the root depends on no workspace package but fitness's copy and the packages its own configuration reads",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "candidates row MR-1",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: turbo stops counting the root's dependencies as a change of the root, or the setup's copy changes how it joins the workspace. Each review measures turbo again on a clone and asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "the measurement in claim-source",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Each rule has a breach scenario and a correct scenario, and each input a 'nothing read' scenario. Rules: workspace-package-depended-on — breach 'A root that depends on workspace packages', correct 'A root that depends on no workspace package' and 'A package the root's own configuration reads'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the root package.json — 'A project with no root package.json'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "root-dependencies.integration.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "workspace-package-depended-on reads the root's dependencies and devDependencies, and the packages its tsconfig*.json and *.config.* files extend or import; no-manifest-read reads whether the root holds a package.json; pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure': each rule's target says when it read nothing",
+    "evidence": "root-dependencies.ts, checkRootDependencies",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "workspace-package-depended-on leaves a notice when the root declares neither field, `the rule read nothing: the root declares no dependency`; none when the root holds no package.json. no-manifest-read and pending-entry-fixed leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
+    "evidence": "The scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-21",
+    "reason": "The date of the function's last review, which the runner's review reminder reads (AGENTS.md, 'Each function is reviewed at least once a year')",
+    "evidence": "2026-12-21: built from its spec, the owner's yes the same day, its §8 checklist answered",
+    "refused": []
+  }
+]

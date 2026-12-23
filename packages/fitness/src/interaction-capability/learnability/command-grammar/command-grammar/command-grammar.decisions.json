@@ -1,0 +1,129 @@
+[
+  {
+    "id": "reads-the-recorded-contract",
+    "decision": "The commands are read from each package's recorded contract, src/architecture/public-contract.schema.json, its commandLine.commands keys, never from the command line's code",
+    "reason": "A package's contract and its reference: the contract is recorded as data and says what a consumer can do, so its commands are the ones an agent learns; the five recorded command lines of 2026-12-19 (oxc-config, release-it-config, renovate-setup, contract, deploy-platform's orchestrator) all hold commandLine.commands",
+    "evidence": "read-command-lines.ts: recordSchema; the five records read 2026-12-19",
+    "refused": [
+      "parsing each command line's source for its commands: every tool parses its words its own way, and the contract is the one place they are named"
+    ]
+  },
+  {
+    "id": "applies-to-a-package-with-a-bin",
+    "decision": "The function reads a package only when its package.json declares a bin: a package with no bin ships no command line, and prints nothing. A package is any folder holding a package.json that git lists, outside a dot-folder and the functions' own copy, so a project with no pnpm-workspace.yaml packages list is read too",
+    "reason": "AGENTS.md, 'Every function runs wherever it applies' (owner, 2026-12-19): a function declares, from what the package holds, the packages it applies to; the bin is what makes a package a command line other projects run",
+    "evidence": "read-command-lines.ts: manifestSchema, readCommandLines; prd.json scenario 'A package with no command line'. Measured 2026-12-19: deploy-platform's orchestrator records a commandLine and declares no bin, so it is not read; the runner's overrides turn the function on for such a package",
+    "refused": [
+      "readWorkspacePackages, which refuses a pnpm-workspace.yaml with no packages key, as a single-package project such as test-config holds"
+    ]
+  },
+  {
+    "id": "noun-verb",
+    "decision": "A command is two words, each one lowercase word, kebab-case when it must hold two: /^[a-z]+(?:-[a-z]+)* [a-z]+(?:-[a-z]+)*$/, letters only, as no scenario asks for a digit. The failure names no fix: the right noun and verb are the owner's to name",
+    "reason": "Designing CLIs for Agents, Not Humans, §3 (owner, 2026-12-19): '<program> <noun> <verb>', 'One word each … kebab-case when it must hold two (test-plan compile)', 'Always the noun'; §4: only a known fix, never a guessed one",
+    "evidence": "command-grammar.ts: WORD, NOUN_VERB; prd.json scenario 'A command that is not a noun and a verb'",
+    "refused": [
+      "proposing a noun for a one-word command, such as project for setup: a guessed fix sends the agent the wrong way with authority"
+    ]
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "interaction-capability.learnability (ISO/IEC 25010:2023, 3.4.2) for command-not-noun-verb, pending-entry-fixed and no-file-read; command-line-not-recorded puts interaction-capability.learnability at risk first, maintainability.modularity also: a command line its contract does not describe is a part of the package no contract exposes",
+    "reason": "The note's §8, first item, and its output rule (owner, 2026-12-14); test-config's plan.md, 'Step 9's design' (owner, 2026-12-19)",
+    "evidence": "command-grammar.ts: COMMAND_GRAMMAR_CHARACTERISTICS_BY_RULE",
+    "refused": [
+      "a characteristic of its own for command lines: the set is the standards' (owner, 2026-12-14)"
+    ]
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkCommandGrammar returns from the project's files and the pending list it is given; no failure passes, and the same tree gives the same failures, packages in code-unit order and commands in their record's order",
+    "reason": "The note's §8, second item",
+    "evidence": "command-grammar.integration.test.ts",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static; invocation automated; proactivity intentional: the owner's grammar ruling of 2026-12-19",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "Designing CLIs for Agents, Not Humans, §3",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant, confirmed by the owner (2026-12-19): a one-word command still runs; it costs an agent a guess",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "compose-checks.ts: tier relevant",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. It lists the project's files once with git and reads each package.json, and the record of each package with a bin. Measured 2026-12-19 on Node 26.15.0, from a scratch script: oxc-config 23 ms (bda1f49), release-it-config 19 ms (a7c50e9), renovate-setup 13 ms (e9337de), contract 16 ms (77bd19c), test-config 12 ms (4404505), fitness 13 ms, deploy-platform 31 ms (40d193f). oxc-config and renovate-setup fail command-not-noun-verb once (setup), release-it-config twice (setup, publish), contract three times (check, generate, setup); test-config, fitness and deploy-platform ship no package with a bin",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "The scratch script's output, 2026-12-19",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when git lists no file under the root: 'the check read no file: an empty read is a broken read'. A project with no package that declares a bin passes and prints nothing: the function does not apply to it",
+    "reason": "The note's §8, sixth item, and §6.2; AGENTS.md, 'Every function runs wherever it applies'",
+    "evidence": "prd.json scenarios 'A project with no file' and 'A package with no command line'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per package it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list. An entry names the rule and the package, so one entry covers every one-word command of that package",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "apply-pending-list.ts",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: its characteristics, the rule (COMMAND_GRAMMAR_RULES), the package's folder, the command at fault, the fix when one is known (none for a one-word command, the record for a command line not recorded), and where to look (the CLI design note's §3; the package contract note for a command line not recorded)",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "command-grammar.ts",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: its rule is the owner's grammar of 2026-12-19",
+    "reason": "The note's §8, ninth item",
+    "evidence": "Designing CLIs for Agents, Not Humans, §3",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: the CLI design note's §3 changes, the recorded contract's commandLine changes shape, or a project is set up from here",
+    "reason": "The note's §8, tenth item; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "last-review",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Rules: command-not-noun-verb — breach 'A command that is not a noun and a verb', correct 'Command lines whose commands are a noun and a verb'; command-line-not-recorded — breach 'A command line that records no commands', correct the same happy path; pending-entry-fixed — breach 'A listed fault that is fixed', correct 'A fault the pending list names'; no-file-read — 'A project with no file'. Nothing read, per input: the project's files — 'A project with no file'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'. A package with no bin is not read: 'A package with no command line'. The three are the minimum, never the whole list",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "prd.json; command-grammar.integration.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "Rule → what it reads: command-not-noun-verb → the commands of each recorded command line of a package with a bin; command-line-not-recorded → each package with a bin; no-file-read → the project's files; pending-entry-fixed → the pending list. Not read: a package with no bin; a command line's options and faults (fault-fixes and destructive-action read them); a record that is not JSON or holds no commandLine, taken as a command line not recorded",
+    "reason": "Which rules can read nothing while the check passes its guards",
+    "evidence": "command-grammar.ts",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "command-not-noun-verb leaves a notice for a package whose recorded command line holds no command, 'the rule read nothing: the command line records no command'. A package with no bin leaves none: the function does not apply to it, and prints nothing (owner, 2026-12-19). no-file-read and pending-entry-fixed leave none",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure' and 'Every function runs wherever it applies'",
+    "evidence": "prd.json scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-19",
+    "reason": "The date of the function's last review, which the runner's review reminder reads (AGENTS.md, 'Each function is reviewed at least once a year')",
+    "evidence": "2026-12-19: the function built, its §8 checklist decisions answered, and run on seven of the owner's projects",
+    "refused": []
+  }
+]
