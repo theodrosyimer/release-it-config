@@ -694,7 +694,9 @@ describe(SLICE, () => {
 
       expect(runsForPush(scratch, ['docs/guides/deep/a.md'])).toBe(true)
     })
+  })
 
+  describe('Scenario: A checked document that is no plain path', () => {
     // GitHub and git read a pattern differently, so none is taken: `!src` would even stop the CI
     it.each([
       'docs/*.md',
@@ -1063,6 +1065,69 @@ describe(SLICE, () => {
           },
         ),
       ).toStrictEqual([])
+    })
+
+    /** Whether the release goes ahead after one git change to a tested commit that holds files. */
+    const releasesAfterChange = (...change: Array<string>): boolean => {
+      const scratch = createTestedPackage()
+      setUp(scratch)
+      const { job } = readWorkflow(scratch)
+      const step = job.steps.find(({ name }) => name === 'Release only the commit CI tested')
+      const folder = mkdtempSync(join(tmpdir(), 'release-it-config-moves-'))
+      scratches.push({ ...scratch, remove: () => rmSync(folder, { recursive: true, force: true }) })
+      const output = join(folder, '.git', 'github-output')
+      const env = stripRepositoryVariables(process.env)
+
+      const git = (...words: Array<string>): string =>
+        spawnSync(
+          'git',
+          [
+            '-c',
+            'user.name=release-it-config',
+            '-c',
+            'user.email=release-it-config@example.com',
+            '-c',
+            'commit.gpgsign=false',
+            ...words,
+          ],
+          { cwd: folder, encoding: 'utf8', env },
+        ).stdout.trim()
+
+      git('init', '--quiet')
+
+      for (const path of ['src/a.ts', 'docs/a.md', 'docs/rules/r.md', 'plan.md']) {
+        mkdirSync(dirname(join(folder, path)), { recursive: true })
+        writeFileSync(join(folder, path), `${path}, long enough for git to follow a rename\n`)
+      }
+      git('add', '--all')
+      git('commit', '--quiet', '--message', 'tested')
+      const tested = git('rev-parse', 'HEAD')
+      mkdirSync(join(folder, 'docs/rules'), { recursive: true })
+      git(...change)
+      git('commit', '--quiet', '--all', '--message', 'a change')
+      writeFileSync(output, '')
+      spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', step?.run ?? 'exit 1'], {
+        cwd: folder,
+        env: { ...env, ...step?.env, TESTED_COMMIT: tested, GITHUB_OUTPUT: output },
+      })
+
+      return readFileSync(output, 'utf8') === 'current=true\n'
+    }
+
+    // A file that leaves the source, or enters a checked folder, is no change of documents alone
+    it.each([
+      { change: ['rm', '--quiet', 'src/a.ts'], releases: false },
+      { change: ['rm', '--quiet', 'docs/a.md'], releases: true },
+      { change: ['rm', '--quiet', 'plan.md'], releases: true },
+      { change: ['rm', '--quiet', 'docs/rules/r.md'], releases: false },
+      { change: ['mv', 'src/a.ts', 'docs/b.md'], releases: false },
+      { change: ['mv', 'docs/a.md', 'src/b.md'], releases: false },
+      { change: ['mv', 'docs/a.md', 'docs/rules/b.md'], releases: false },
+      { change: ['mv', 'docs/rules/r.md', 'docs/r.md'], releases: false },
+      { change: ['mv', 'docs/a.md', 'docs/c.md'], releases: true },
+      { change: ['mv', 'plan.md', 'handoff.md'], releases: true },
+    ])('releases the tested commit: $releases, after git $change', ({ change, releases }) => {
+      expect(releasesAfterChange(...change)).toBe(releases)
     })
 
     it('waits for the CI of what a checked folder holds, however deep', () => {
