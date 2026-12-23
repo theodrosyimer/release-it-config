@@ -72,7 +72,7 @@
     "verify:pre-commit:run": "pnpm run --sequential --no-bail \"/^(ts:check|lint:check|test:unit)$/\" && pnpm test:mutation:incremental"
   },
   "dependencies": {
-    "@thyi/command-line": "0.1.0",
+    "@thyi/command-line": "0.2.0",
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
