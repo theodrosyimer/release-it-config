@@ -17,12 +17,15 @@ export type Documents = {
   readonly checked: ReadonlyArray<string>
 }
 
-/** What package.json's files publishes of docs/, each as a pattern: a folder with all it holds. */
+/**
+ * What package.json's files publishes of docs/, each as written and as a folder with all it holds:
+ * nothing in its name tells a file from a folder.
+ */
 const listPublishedDocuments = ({ files = [] }: PackageJson): Array<string> =>
   files
     .map((path) => path.replace(/^\.\//, '').replace(/\/$/, ''))
     .filter((path) => path === 'docs' || path.startsWith('docs/'))
-    .map((path) => (/[*.]/.test(path) ? path : `${path}/**`))
+    .flatMap((path) => (path.includes('*') ? [path] : [path, `${path}/**`]))
 
 /**
  * The project's documents: the checked ones are every project's, those its package.json says a

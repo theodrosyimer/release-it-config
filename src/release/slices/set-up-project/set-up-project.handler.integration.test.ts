@@ -638,6 +638,19 @@ describe(SLICE, () => {
         other: runsForPush(scratch, ['docs/another.md']),
       }).toStrictEqual({ named: true, other: false })
     })
+
+    it('runs the CI for what a published folder holds, its name holding a dot or not', () => {
+      const scratch = createTestedPackage(TESTED_SCRIPTS, {
+        'package.json': createPackageJsonFixture({
+          scripts: TESTED_SCRIPTS,
+          files: ['dist', 'docs/v1.2'],
+        }),
+      })
+
+      setUp(scratch)
+
+      expect(runsForPush(scratch, ['docs/v1.2/page.md'])).toBe(true)
+    })
   })
 
   describe('Scenario: A package that publishes its documents', () => {
@@ -663,8 +676,16 @@ describe(SLICE, () => {
 
   describe('Scenario: Documents pushed while the CI ran', () => {
     /** Whether the written release workflow releases a tested commit the files given followed. */
-    const releasesAfter = (later: Readonly<Record<string, string>>): boolean => {
-      const scratch = createTestedPackage()
+    const releasesAfter = (
+      later: Readonly<Record<string, string>>,
+      checkedDocuments: ReadonlyArray<string> = [],
+    ): boolean => {
+      const scratch = createTestedPackage(TESTED_SCRIPTS, {
+        'package.json': createPackageJsonFixture({
+          scripts: TESTED_SCRIPTS,
+          'release-it-config': { checkedDocuments },
+        }),
+      })
       setUp(scratch)
       const { job } = readWorkflow(scratch)
       const step = job.steps.find(({ name }) => name === 'Release only the commit CI tested')
@@ -718,6 +739,14 @@ describe(SLICE, () => {
       { later: { 'plan.md': 'a plan\n', 'src/parse.ts': 'two\n' }, releases: false },
     ])('releases the tested commit: $releases, after $later', ({ later, releases }) => {
       expect(releasesAfter(later)).toBe(releases)
+    })
+
+    // GitHub's `*` stops at a slash, so the CI skips docs/deep/a.md: the release must not wait for it
+    it('reads a checked pattern as the CI does, its * never crossing a folder', () => {
+      expect({
+        deeper: releasesAfter({ 'docs/deep/a.md': 'a page\n' }, ['docs/*.md']),
+        named: releasesAfter({ 'docs/a.md': 'a page\n' }, ['docs/*.md']),
+      }).toStrictEqual({ deeper: true, named: false })
     })
   })
 

@@ -93,10 +93,14 @@ const createLines = (values: ReadonlyArray<string>): Scalar => {
   return lines
 }
 
+/**
+ * git reads each pattern as a glob, as GitHub reads the CI's paths: `*` stops at a slash. Read any
+ * other way, the release waits for a CI run the CI workflow never starts.
+ */
 const nameDocuments = (job: YAMLMap, { skipped, checked }: Documents): void => {
   const environment = getMap(findStep(job, STEP.tested).get('env'), `${STEP.tested}'s env`)
-  environment.set('DOCUMENTS', createLines(skipped.map((path) => `:(exclude)${path}`)))
-  environment.set('CHECKED_DOCUMENTS', createLines(checked))
+  environment.set('DOCUMENTS', createLines(skipped.map((path) => `:(glob,exclude)${path}`)))
+  environment.set('CHECKED_DOCUMENTS', createLines(checked.map((path) => `:(glob)${path}`)))
 }
 
 const chainAfter = (document: Document, ciWorkflowName: string): void => {

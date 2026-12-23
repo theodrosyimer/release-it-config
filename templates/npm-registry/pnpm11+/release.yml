@@ -45,14 +45,14 @@ jobs:
         env:
           TESTED_COMMIT: ${{ github.event.workflow_run.head_sha }}
           DOCUMENTS: |-
-            :(exclude)docs/**
-            :(exclude)plan.md
-            :(exclude)handoff.md
-            :(exclude)AGENTS.md
+            :(glob,exclude)docs/**
+            :(glob,exclude)plan.md
+            :(glob,exclude)handoff.md
+            :(glob,exclude)AGENTS.md
           CHECKED_DOCUMENTS: |-
-            docs/contract-reference.md
-            docs/rules/**
-            docs/adr/**
+            :(glob)docs/contract-reference.md
+            :(glob)docs/rules/**
+            :(glob)docs/adr/**
         # The two lists hold one git pattern a line: split there, and never expanded by the shell
         run: |
           set -f
