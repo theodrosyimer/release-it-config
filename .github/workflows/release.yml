@@ -61,9 +61,14 @@ jobs:
         run: |
           set -f
           IFS=$'\n'
-          changed="$(git diff --name-only --end-of-options "$TESTED_COMMIT" HEAD -- . $DOCUMENTS)" || changed=unknown
+          # A comparison git cannot make fails the run: a release skipped in silence is never looked at
+          unreadable() {
+            echo "::error::git could not compare ${TESTED_COMMIT} with HEAD, so nothing is released: was main rewritten?"
+            exit 1
+          }
+          changed="$(git diff --name-only --end-of-options "$TESTED_COMMIT" HEAD -- . $DOCUMENTS)" || unreadable
           if [ -z "$changed" ] && [ -n "$CHECKED_DOCUMENTS" ]; then
-            changed="$(git diff --name-only --end-of-options "$TESTED_COMMIT" HEAD -- $CHECKED_DOCUMENTS)" || changed=unknown
+            changed="$(git diff --name-only --end-of-options "$TESTED_COMMIT" HEAD -- $CHECKED_DOCUMENTS)" || unreadable
           fi
           if [ -z "$changed" ]; then
             echo "current=true" >> "$GITHUB_OUTPUT"

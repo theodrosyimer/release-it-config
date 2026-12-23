@@ -43,16 +43,27 @@ const listPublished = (entry: string, documents: ReadonlyArray<string>): Readonl
   return isWithin(folder, documents) ? [folder] : []
 }
 
+/** What the setup knows of the project beyond its package.json. */
+export type DocumentFacts = {
+  /** `docs/` holds a package, its own or the workspace's: code, which needs the CI. */
+  readonly docsHoldPackage: boolean
+  /** The package is published with no `files` field: npm takes every file, the documents too. */
+  readonly publishesEveryFile: boolean
+}
+
 /**
- * The project's documents. `docs/` is none when it holds a package, whose code needs the CI. The
- * checked ones are every project's, those its package.json says a check reads, and those its
- * `files` publishes.
+ * The project's documents. `docs/` is none when it holds a package. The checked ones are every
+ * project's, those its package.json says a check reads, and those the package publishes.
  */
-export const listDocuments = (packageJson: PackageJson, docsHoldPackage: boolean): Documents => {
+export const listDocuments = (
+  packageJson: PackageJson,
+  { docsHoldPackage, publishesEveryFile }: DocumentFacts,
+): Documents => {
   const skipped = DOCUMENTS.filter((path) => !(docsHoldPackage && path === 'docs'))
   const checked = [
     ...CHECKED_DOCUMENTS,
     ...(packageJson['release-it-config']?.checkedDocuments ?? []),
+    ...(publishesEveryFile ? skipped : []),
     ...(packageJson.files ?? []).flatMap((entry) => listPublished(entry, skipped)),
   ]
 

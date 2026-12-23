@@ -257,7 +257,16 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
 
     if (foundCiWorkflow === undefined && ownMainWorkflow !== undefined)
       return refuse(new MainWorkflowTakenError(ownMainWorkflow.name))
-    const documents = listDocuments(packageJson, this.holdsPackageInDocs())
+    const documents = listDocuments(packageJson, {
+      docsHoldPackage: this.holdsPackageInDocs(),
+      // The setup gives a package its files field only when it names an entry point; a monorepo
+      // publishes its packages, never its root
+      publishesEveryFile:
+        releaseTarget !== 'github-release' &&
+        packageJson.files === undefined &&
+        getEntryPoints(packageJson).length === 0 &&
+        this.listMemberPackages().length === 0,
+    })
     const writtenCiWorkflow =
       foundCiWorkflow === undefined
         ? this.writeCiWorkflow(

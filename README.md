@@ -62,8 +62,10 @@ own that is no CI workflow.
    When a check of the project's own reads another one, I name it in its `package.json`, as the plain
    path of a file or a folder, never a pattern:
    `"release-it-config": { "checkedDocuments": ["docs/guide.md", "docs/guides"] }`.
-   A `docs/` that holds a package is code, and always runs it; any other code I keep under `docs/`,
-   I name there too. So does every push in a project that
+   A name there holds letters, digits, `.`, `_`, `@` and `-` alone: for a file whose name has a space
+   or an accent, I name its folder. A `docs/` that holds a package is code, and always runs it; any
+   other code I keep under `docs/`, I name there too. A package I publish with no `files` field
+   publishes its documents, so they all run it. So does every push in a project that
    keeps a CI workflow of its own.
 2. When it passes on `main`, the release workflow looks at the commits since the last release. A
    `feat`, `fix`, `perf`, `revert` or breaking change makes a new release; anything else makes none.

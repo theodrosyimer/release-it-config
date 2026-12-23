@@ -783,6 +783,89 @@ describe(SLICE, () => {
     )
   })
 
+  describe('Scenario: A package published with no files field', () => {
+    it('runs the CI for every document: npm publishes them all', () => {
+      const scratch = createTestedPackage()
+
+      setUp(scratch, { target: 'npm' })
+
+      expect({
+        docs: runsForPush(scratch, ['docs/guide/start.md']),
+        plan: runsForPush(scratch, ['plan.md']),
+        agents: runsForPush(scratch, ['AGENTS.md']),
+      }).toStrictEqual({ docs: true, plan: true, agents: true })
+    })
+
+    it('still skips them for a package that is released on GitHub alone, which publishes none', () => {
+      const scratch = createTestedPackage()
+
+      setUp(scratch, { target: 'github-release' })
+
+      expect(runsForPush(scratch, ['docs/guide/start.md', 'plan.md'])).toBe(false)
+    })
+
+    it("still skips them in a monorepo, which publishes its packages and never its root's documents", () => {
+      const scratch = createTestedMonorepo()
+      scratch.project.writeText(
+        'packages/core/package.json',
+        `${JSON.stringify({ name: '@acme/core', version: '1.2.0', scripts: { 'ts:check': 'tsc', 'test:unit': 'vitest run' } })}\n`,
+      )
+
+      expect(setUp(scratch, { target: 'npm' })).toMatchObject({ _tag: 'SetUp' })
+      expect(runsForPush(scratch, ['docs/guide/start.md', 'plan.md'])).toBe(false)
+    })
+
+    it('writes the same workflows on a second run, once the setup gave the package its files', () => {
+      const scratch = createTestedPackage(TESTED_SCRIPTS, {
+        'package.json': createPackageJsonFixture({
+          scripts: TESTED_SCRIPTS,
+          main: 'dist/index.js',
+        }),
+      })
+
+      setUp(scratch, { target: 'npm' })
+
+      expect(setUp(scratch, { target: 'npm' })).toMatchObject({ _tag: 'SetUp', written: [] })
+      expect(runsForPush(scratch, ['plan.md'])).toBe(false)
+    })
+  })
+
+  describe('Scenario: A tested commit git cannot read', () => {
+    it('fails the release run, and releases nothing', () => {
+      const scratch = createTestedPackage()
+      setUp(scratch)
+      const { job } = readWorkflow(scratch)
+      const step = job.steps.find(({ name }) => name === 'Release only the commit CI tested')
+      const folder = mkdtempSync(join(tmpdir(), 'release-it-config-unknown-'))
+      scratches.push({ ...scratch, remove: () => rmSync(folder, { recursive: true, force: true }) })
+      const output = join(folder, 'github-output')
+      const env = stripRepositoryVariables(process.env)
+      spawnSync('git', ['init', '--quiet'], { cwd: folder, env })
+      writeFileSync(output, '')
+
+      const run = spawnSync(
+        'bash',
+        ['--noprofile', '--norc', '-eo', 'pipefail', '-c', step?.run ?? 'exit 0'],
+        {
+          cwd: folder,
+          encoding: 'utf8',
+          env: {
+            ...env,
+            ...step?.env,
+            TESTED_COMMIT: '0123456789abcdef0123456789abcdef01234567',
+            GITHUB_OUTPUT: output,
+          },
+        },
+      )
+
+      expect({ failed: run.status !== 0, output: readFileSync(output, 'utf8') }).toStrictEqual({
+        failed: true,
+        output: '',
+      })
+      expect(run.stdout).toContain('::error::')
+    })
+  })
+
   describe('Scenario: Documents pushed while the CI ran', () => {
     /** Whether the written release workflow releases a tested commit the files given followed. */
     const releasesAfter = (

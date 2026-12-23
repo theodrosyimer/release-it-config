@@ -32,6 +32,9 @@ import {
 } from '#/release/slices/set-up-project/project-workflows'
 import { createReleaseWorkflow } from '#/release/slices/set-up-project/release-workflow'
 
+/** This repository holds no package under docs/, and names its published files. */
+const NO_FACTS = { docsHoldPackage: false, publishesEveryFile: false }
+
 const ROOT = resolve(import.meta.dirname, '../..')
 
 it('runs the CI workflow the setup writes', async () => {
@@ -49,7 +52,7 @@ it('runs the CI workflow the setup writes', async () => {
     scripts: Object.keys(packageJson.scripts ?? {}),
     monorepo: undefined,
     recordsContract: project.readText(CONTRACT_FILE_PATH) !== undefined,
-    documents: listDocuments(packageJson, false),
+    documents: listDocuments(packageJson, NO_FACTS),
   })
 
   await expect(new OxfmtFormatter(ROOT).format(CI_WORKFLOW_PATH, workflow)).toMatchFileSnapshot(
@@ -81,7 +84,7 @@ it('releases with the workflow the setup writes, after its own CI workflow', asy
     downloadsCompiledOutput: true,
     isArchived: false,
     isMonorepo: false,
-    documents: listDocuments(packageJson, false),
+    documents: listDocuments(packageJson, NO_FACTS),
   })
 
   await expect(

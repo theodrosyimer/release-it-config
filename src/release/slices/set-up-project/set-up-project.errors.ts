@@ -135,7 +135,7 @@ export class CheckedDocumentInvalidError {
   readonly code = 'checked-document-invalid'
   readonly problem: string
   readonly fix =
-    "name the file or the folder itself, from the project's root, with letters, digits, `.`, `_`, `@` and `-` alone: a folder covers all it holds; then run the setup again"
+    "name the file or the folder itself, from the project's root, with letters, digits, `.`, `_`, `@` and `-` alone: a folder covers all it holds, and names a file whose own name has a space or an accent; then run the setup again"
 
   constructor(entry: string) {
     this.problem = `package.json's release-it-config.checkedDocuments names ${JSON.stringify(entry)}, which is no plain path: GitHub and git read a pattern differently, so the CI and the release would disagree on it`
