@@ -199,7 +199,7 @@ describe('the command line', () => {
       'ask the user whether to make it private; on their yes, run release-it-config project setup --target github-release --after "NPM Package CI" --private'
     const readPrivate = (words: Array<string>): unknown =>
       z
-        .looseObject({ private: z.unknown() })
+        .object({ private: z.unknown() })
         .parse(JSON.parse(run(scratch, ['project', 'setup', ...words, ...after]).stdout)).private
 
     expect([
@@ -1581,7 +1581,7 @@ describe('release-it-config/release/set-up-ci-alone', () => {
         ['package.json', 'packages/core/package.json', 'packages/hours/package.json'].map(
           (path) =>
             z
-              .looseObject({ publishConfig: z.unknown() })
+              .object({ publishConfig: z.unknown() })
               .partial()
               .parse(JSON.parse(scratch.project.readText(path) ?? '{}')).publishConfig,
         )

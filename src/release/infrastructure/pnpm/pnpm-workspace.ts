@@ -14,9 +14,9 @@ import { z } from 'zod'
 
 import type { WorkspacePackage, WorkspacePort } from '#/release/domain/workspace.port'
 
-const workspaceSchema = z.looseObject({ packages: z.array(z.string()).optional() })
+const workspaceSchema = z.object({ packages: z.array(z.string()).optional() })
 
-const packageJsonSchema = z.looseObject({
+const packageJsonSchema = z.object({
   name: z.string().optional(),
   private: z.boolean().optional(),
   scripts: z.record(z.string(), z.string()).optional(),

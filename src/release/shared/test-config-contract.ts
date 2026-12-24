@@ -7,17 +7,17 @@
  */
 import { z } from 'zod'
 
-const testScriptSchema = z.looseObject({
+const testScriptSchema = z.object({
   name: z.string().min(1),
   writtenWhen: z.enum(['always', 'depends-on-react', 'mutating-package', 'set-up-by-fitness']),
 })
 
-const calledScriptSchema = z.looseObject({ name: z.string().min(1), setUpBy: z.string().min(1) })
+const calledScriptSchema = z.object({ name: z.string().min(1), setUpBy: z.string().min(1) })
 
 export const testConfigContractSchema = z.object({
   TEST_SCRIPTS: z.array(testScriptSchema),
   CALLED_SCRIPTS: z.array(calledScriptSchema),
-  BUDGETS: z.looseObject({ ci: z.looseObject({ seconds: z.number().int().positive() }) }),
+  BUDGETS: z.object({ ci: z.object({ seconds: z.number().int().positive() }) }),
   SETUP_COMMAND: z.string().min(1),
 })
 

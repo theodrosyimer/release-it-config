@@ -21,13 +21,13 @@ export const isPlainPath = (path: string): boolean =>
 
 const dependenciesSchema = z.record(z.string(), z.string()).optional()
 
-export const packageJsonSchema = z.looseObject({
+export const packageJsonSchema = z.object({
   name: z.string().optional(),
   version: z.string().optional(),
   packageManager: z.string().optional(),
   private: z.boolean().optional(),
-  engines: z.looseObject({ vscode: z.string().optional() }).optional(),
-  publishConfig: z.looseObject({ registry: z.string().optional() }).optional(),
+  engines: z.object({ vscode: z.string().optional() }).optional(),
+  publishConfig: z.object({ registry: z.string().optional() }).optional(),
   main: z.string().optional(),
   module: z.string().optional(),
   types: z.string().optional(),
@@ -41,14 +41,12 @@ export const packageJsonSchema = z.looseObject({
   peerDependencies: dependenciesSchema,
   'release-it': z.unknown().optional(),
   // What the project tells this setup: the documents a check of its own reads
-  'release-it-config': z
-    .looseObject({ checkedDocuments: z.array(z.string()).optional() })
-    .optional(),
+  'release-it-config': z.object({ checkedDocuments: z.array(z.string()).optional() }).optional(),
 })
 
 export type PackageJson = z.infer<typeof packageJsonSchema>
 
-/** package.json as written, every field in its own order: a Zod object puts its known keys first. */
+/** package.json as written, every field in its own order: a Zod object keeps its known keys alone. */
 const rawPackageJsonSchema = z.record(z.string(), z.unknown())
 
 export type ProjectPackageJson = {

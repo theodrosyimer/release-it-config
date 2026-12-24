@@ -67,7 +67,7 @@ const OWN_ROOT = resolve(import.meta.dirname, '../../../..')
 
 const NPM_CI = createCiWorkflowFixture('NPM Package CI')
 
-const stepSchema = z.looseObject({
+const stepSchema = z.object({
   name: z.string().optional(),
   uses: z.string().optional(),
   run: z.string().optional(),
@@ -75,10 +75,10 @@ const stepSchema = z.looseObject({
   with: z.record(z.string(), z.unknown()).optional(),
 })
 
-const releaseWorkflowSchema = z.looseObject({
+const releaseWorkflowSchema = z.object({
   on: z.record(z.string(), z.unknown()),
   jobs: z.object({
-    'release-and-publish': z.looseObject({
+    'release-and-publish': z.object({
       if: z.string().optional(),
       permissions: z.record(z.string(), z.string()),
       steps: z.array(stepSchema),
@@ -160,7 +160,7 @@ const readCiWorkflow = (scratch: ScratchProject) =>
     .looseObject({ name: z.string(), jobs: z.record(z.string(), ciJobSchema) })
     .parse(parse(scratch.project.readText('.github/workflows/main.yml') ?? ''))
 
-const ciTriggersSchema = z.looseObject({
+const ciTriggersSchema = z.object({
   on: z.object({
     push: z.object({ branches: z.array(z.string()), paths: z.array(z.string()).optional() }),
     pull_request: z.looseObject({ branches: z.array(z.string()) }),
@@ -1211,10 +1211,7 @@ describe(SLICE, () => {
       setUp(scratch)
 
       const { on, jobs } = z
-        .looseObject({
-          on: z.record(z.string(), z.unknown()),
-          jobs: z.record(z.string(), ciJobSchema),
-        })
+        .object({ on: z.record(z.string(), z.unknown()), jobs: z.record(z.string(), ciJobSchema) })
         .parse(parse(scratch.project.readText('.github/workflows/main.yml') ?? ''))
       const condition =
         "github.ref == 'refs/heads/main' || github.base_ref == 'main' || github.event_name == 'workflow_dispatch'"
@@ -1235,7 +1232,7 @@ describe(SLICE, () => {
       const answer = setUp(scratch)
 
       const workflow = z
-        .looseObject({ jobs: z.record(z.string(), z.looseObject({ steps: z.array(stepSchema) })) })
+        .object({ jobs: z.record(z.string(), z.object({ steps: z.array(stepSchema) })) })
         .safeParse(parse(scratch.project.readText('.github/workflows/vulnerability-fix.yml') ?? ''))
       expect({
         written:
@@ -2223,7 +2220,7 @@ describe(SLICE, () => {
     it("are test-config's or oxc-config's, but build, check:own and pnpm ci", () => {
       const runs = Object.values(
         z
-          .looseObject({ jobs: z.record(z.string(), ciJobSchema) })
+          .object({ jobs: z.record(z.string(), ciJobSchema) })
           .parse(parse(createCiWorkflowTemplateFixture())).jobs,
       ).flatMap(getRuns)
       const scripts = runs.flatMap((run) => /^pnpm ([\w:.-]+)$/.exec(run)?.[1] ?? [])
@@ -2971,7 +2968,7 @@ describe(SLICE, () => {
       const installNode = job.steps.find((step) => step.name === 'Install Node.js')
       const publish = job.steps.find((step) => step.name === 'Publish')
       const packageJson = z
-        .looseObject({
+        .object({
           publishConfig: z.unknown().optional(),
           scripts: z.record(z.string(), z.string()),
           repository: z.unknown().optional(),
@@ -3063,7 +3060,7 @@ describe(SLICE, () => {
         answer: { _tag: answer._tag, npm: 'npm' in answer ? answer.npm : undefined },
         publish: readWorkflow(scratch).stepNames.includes('Publish'),
         publishConfig: z
-          .looseObject({ publishConfig: z.unknown().optional() })
+          .object({ publishConfig: z.unknown().optional() })
           .parse(readJson(scratch, 'package.json')).publishConfig,
         configuration: scratch.project.readText('.release-it.json') === configuration,
       }).toStrictEqual({
@@ -3083,7 +3080,7 @@ describe(SLICE, () => {
       const answer = setUp(scratch, { target: 'github-packages' })
       const registryOf = (path: string) =>
         z
-          .looseObject({ publishConfig: z.looseObject({ registry: z.string() }).optional() })
+          .object({ publishConfig: z.object({ registry: z.string() }).optional() })
           .parse(readJson(scratch, path)).publishConfig?.registry
 
       expect({
@@ -3092,7 +3089,7 @@ describe(SLICE, () => {
           monorepoPackages: 'monorepoPackages' in answer ? answer.monorepoPackages : undefined,
         },
         afterBump: z
-          .looseObject({ hooks: z.looseObject({ 'after:bump': z.unknown() }) })
+          .object({ hooks: z.object({ 'after:bump': z.unknown() }) })
           .parse(readJson(scratch, '.release-it.json')).hooks['after:bump'],
         publish: readWorkflow(scratch).job.steps.find((step) => step.name === 'Publish')?.run,
         registries: [
@@ -3216,9 +3213,8 @@ describe(SLICE, () => {
 
         expect(setUp(scratch, { target })).toMatchObject({ _tag: 'SetUp', privateField: undefined })
         expect(
-          z
-            .looseObject({ private: z.unknown().optional() })
-            .parse(readJson(scratch, 'package.json')).private,
+          z.object({ private: z.unknown().optional() }).parse(readJson(scratch, 'package.json'))
+            .private,
         ).toBe('private' in fields ? true : undefined)
       },
     )
@@ -3233,13 +3229,11 @@ describe(SLICE, () => {
           'packages/core/package.json',
           'packages/hours/package.json',
           'apps/web/package.json',
-        ].map(
-          (path) => z.looseObject({ private: z.boolean() }).parse(readJson(scratch, path)).private,
-        )
+        ].map((path) => z.object({ private: z.boolean() }).parse(readJson(scratch, path)).private)
 
       const answers = (['npm', 'github-release'] as const).map((target) => ({
         privateField: z
-          .looseObject({ privateField: z.unknown().optional() })
+          .object({ privateField: z.unknown().optional() })
           .parse(setUp(scratch, { target })).privateField,
         privates: readPrivates(),
       }))

@@ -17,7 +17,7 @@ const WRITTEN_HOOKS: ReadonlyArray<string> = [
 
 export const isHookWrittenBySetup = (hook: string): boolean => WRITTEN_HOOKS.includes(hook)
 
-const extendingSchema = z.looseObject({ extends: z.unknown().optional() })
+const extendingSchema = z.object({ extends: z.unknown().optional() })
 
 /** The shared configuration a project extends, one for each kind of target. */
 const SHARED_PATHS: ReadonlyArray<unknown> = Object.values(SHARED_CONFIGURATION.extendsPaths)

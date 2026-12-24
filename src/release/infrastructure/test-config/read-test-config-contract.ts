@@ -17,7 +17,7 @@ import {
 
 const PACKAGE = '@thyi/test-config'
 
-const manifestSchema = z.looseObject({ name: z.string().optional() })
+const manifestSchema = z.object({ name: z.string().optional() })
 
 // Whether the project is test-config, whose name resolves to its own build; a folder with no
 // package.json is none, which the setup refuses

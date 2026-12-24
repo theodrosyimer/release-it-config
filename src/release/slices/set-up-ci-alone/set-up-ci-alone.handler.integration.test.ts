@@ -24,9 +24,9 @@ import { CI_WORKFLOW_MARKER } from '#/release/shared/ci-workflow'
 import { testConfigContractSchema } from '#/release/shared/test-config-contract'
 import { SetUpCiAloneHandler } from '#/release/slices/set-up-ci-alone/set-up-ci-alone.handler'
 
-const ciWorkflowSchema = z.looseObject({
-  jobs: z.looseObject({
-    static: z.looseObject({ steps: z.array(z.looseObject({ run: z.string().optional() })) }),
+const ciWorkflowSchema = z.object({
+  jobs: z.object({
+    static: z.object({ steps: z.array(z.object({ run: z.string().optional() })) }),
   }),
 })
 
@@ -99,7 +99,7 @@ const createReleasingCiFiles = (): Record<string, string> => ({
 
 const readPackageManager = ({ project }: ScratchProject): string | undefined =>
   z
-    .looseObject({ packageManager: z.string().optional() })
+    .object({ packageManager: z.string().optional() })
     .parse(JSON.parse(project.readText('package.json') ?? '{}')).packageManager
 
 describe('release-it-config/release/set-up-ci-alone', () => {

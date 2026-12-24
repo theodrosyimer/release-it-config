@@ -11,10 +11,10 @@ import { makesRelease } from '#/release/slices/set-up-ci-alone/release-command'
 import { splitCommands } from '#/release/slices/set-up-ci-alone/shell-commands'
 
 /** The commands a workflow's steps run; none for a text that is no workflow GitHub would run. */
-const stepsSchema = z.looseObject({
+const stepsSchema = z.object({
   jobs: z.record(
     z.string(),
-    z.looseObject({ steps: z.array(z.looseObject({ run: z.string().optional() })).default([]) }),
+    z.object({ steps: z.array(z.object({ run: z.string().optional() })).default([]) }),
   ),
 })
 

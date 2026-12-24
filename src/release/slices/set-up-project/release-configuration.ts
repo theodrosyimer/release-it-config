@@ -13,8 +13,8 @@ import { toJsonText } from '#/release/slices/set-up-project/json-text'
 
 const hookSchema = z.union([z.string(), z.array(z.string())]).optional()
 
-const releaseConfigurationSchema = z.looseObject({
-  hooks: z.looseObject({ 'before:init': hookSchema }).optional(),
+const releaseConfigurationSchema = z.object({
+  hooks: z.object({ 'before:init': hookSchema }).optional(),
 })
 
 const GUARD_PREFIX = `test -f node_modules/${SHARED_CONFIGURATION.packageName}/`
