@@ -1,5 +1,5 @@
 /**
- * The scenario of a CI set up alone (src/release/prd.json) that needs this slice alone, in a scratch
+ * The scenarios of a CI set up alone (src/release/prd.json) that need this slice alone, in a scratch
  * project on the real disk, its When run through the handler. The others run the command line, or
  * `project setup` beside it, which is another slice's: they are in src/cli.integration.test.ts.
  */

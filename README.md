@@ -44,7 +44,7 @@ The setup writes:
 
 I can run it again at any time: it only writes what changed.
 
-### A project I do not release
+### A project I do not release, or no longer
 
 `project setup --ci-only` gives it its CI and nothing of a release: `main.yml`,
 `vulnerability-fix.yml`, and this package in `devDependencies`, which the daily fix runs. I run
@@ -61,8 +61,14 @@ release-it-config project setup --ci-only --allow-destructive .github/workflows/
 ```
 
 What that workflow checked and mine does not goes in the project's `check:own` script. A later run
-needs `--ci-only` again, or `--target` to start releasing the project. A project that has a
-`release.yml` is refused `--ci-only`, and `--allow-destructive` is refused without `--ci-only`.
+needs `--ci-only` again, or `--target` to start releasing the project. `--allow-destructive` is refused
+without `--ci-only`.
+
+`--ci-only` also stops the releases of a project that had some. The setup first names `release.yml`, and
+every part of the release the project added: a check or a setting in `.release-it.json`, another
+release-it configuration, a release script it changed. On my yes to each, it removes them with what it
+wrote itself: `.release-it.json`, the release scripts, release-it and its changelog plugin. The
+changelog, the tags and what `package.json` says of the package stay. npm keeps what was published.
 
 ## Before the setup
 

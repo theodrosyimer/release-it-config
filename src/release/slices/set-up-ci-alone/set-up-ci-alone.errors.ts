@@ -2,7 +2,6 @@
  * What `release-it-config project setup --ci-only` refuses, beside what every setup refuses: each
  * writes nothing, and is a fault the command line answers.
  */
-import { RELEASE_WORKFLOW_PATH } from '#/release/contracts/project-layout'
 
 /** A call no run can do: `usage`, as for any other call the command line cannot read. */
 export class ReleaseOptionError {
@@ -24,13 +23,6 @@ export class NoPackageJsonError {
   readonly fix = 'run the setup at the root of a Node project'
 }
 
-export class ProjectReleasedError {
-  readonly _tag = 'ProjectReleasedError'
-  readonly code = 'project-released'
-  readonly problem = `${RELEASE_WORKFLOW_PATH} releases the project, and --ci-only is for one that is not released`
-  readonly fix = `run the setup again without --ci-only to keep its release, or remove ${RELEASE_WORKFLOW_PATH} to stop it`
-}
-
 /** What the run would replace or remove, that the setup did not write: its place, and why. */
 export type Loss = { path: string; reason: string }
 
@@ -45,7 +37,7 @@ const describeLosses = (losses: ReadonlyArray<Loss>): string =>
 
 /** A word as a shell reads it back whole, so the fix runs as written: quoted only when it must be. */
 const quoteForShell = (word: string): string =>
-  /^[\w@.:/#-]+$/.test(word) ? word : `'${word.replaceAll("'", String.raw`'\''`)}'`
+  /^[\w@.:/#~-]+$/.test(word) ? word : `'${word.replaceAll("'", String.raw`'\''`)}'`
 
 export class DestructiveActionError {
   readonly _tag = 'DestructiveActionError'
@@ -64,8 +56,4 @@ export class DestructiveActionError {
   }
 }
 
-export type SetUpCiAloneError =
-  | ReleaseOptionError
-  | NoPackageJsonError
-  | ProjectReleasedError
-  | DestructiveActionError
+export type SetUpCiAloneError = ReleaseOptionError | NoPackageJsonError | DestructiveActionError

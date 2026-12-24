@@ -8,7 +8,7 @@ the versions and tags below are of that day. The commands behind each measuremen
 ## The short version
 
 - A release happens only when a commit gives its users something new.
-- Every project gets a GitHub release. Publishing anywhere else is added on top.
+- Every project I release gets a GitHub release. Publishing anywhere else is added on top.
 - CI publishes, never my machine, except [a package's first publish to
   npm](npm-first-publish-and-trusted-publisher.md).
 - I never set `git.tagName`: each project keeps the form of its existing tags.
@@ -98,7 +98,7 @@ bump comes from the commits since the latest tag.
 
 | Target                            | Used by                                  | Runs on                                                                                   |
 | --------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------- |
-| GitHub release                    | every project                            | release-it's `github` plugin, with the workflow's `GITHUB_TOKEN`                          |
+| GitHub release                    | every project I release                  | release-it's `github` plugin, with the workflow's `GITHUB_TOKEN`                          |
 | npm's public registry             | oxc-config, eslint-config, webcapt       | the release workflow's `pnpm publish`, through OIDC trusted publishing                    |
 | VS Code Marketplace               | claude-code-schemas, one-dark-pro-custom | `vsce publish -p "$VSCE_PAT"`, a hook of release-it                                       |
 | GitHub Packages, my private tools | `@theodrosyimer/contract`, the pilot     | the release workflow's `pnpm publish` with its own `GITHUB_TOKEN` (`packages: write`)     |
@@ -142,6 +142,11 @@ one:
 
 They also all release from CI only: each `.github/workflows/release.yml` runs `pnpm release --ci`
 (webcapt's `release` script is `release-it --ci` itself).
+
+One hook is shared too: `after:bump` stamps the skills a package ships with its new version.
+release-it runs a project's own `after:bump` as well, before the shared one (measured with 21.1.3,
+2026-12-22). When the shared configuration is not installed, the project's first `before:init` hook
+stops the run, with no commit and no tag.
 
 ## What differs by kind of project
 

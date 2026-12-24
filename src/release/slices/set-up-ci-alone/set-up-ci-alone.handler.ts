@@ -1,6 +1,7 @@
 /**
- * Gives a project that is not released its CI alone, from its root: my CI workflow and my daily
- * vulnerability fix, as `project setup` writes them, and nothing of a release.
+ * Gives a project that is not released, or no longer, its CI alone, from its root: my CI workflow and
+ * my daily vulnerability fix, as `project setup` writes them, and nothing of a release. The release it
+ * had ends. What the project wrote is refused, and nothing is written, until each part is allowed.
  */
 import type { Executable } from '#/core/executable'
 import {
@@ -32,11 +33,12 @@ import {
 import { type Refusal, isRefusal, refuse } from '#/release/shared/refusal'
 import type { TestConfigContract } from '#/release/shared/test-config-contract'
 import { writeProjectFiles } from '#/release/shared/write-project-files'
+import { type ReleaseLeft, endRelease } from '#/release/slices/set-up-ci-alone/ended-release'
+import { findReleaseLosses } from '#/release/slices/set-up-ci-alone/release-losses'
 import { findReplacedWorkflows } from '#/release/slices/set-up-ci-alone/replaced-workflows'
 import {
   DestructiveActionError,
   NoPackageJsonError,
-  ProjectReleasedError,
   ReleaseOptionError,
   type SetUpCiAloneError,
 } from '#/release/slices/set-up-ci-alone/set-up-ci-alone.errors'
@@ -46,7 +48,7 @@ export type SetUpCiAloneInput = {
   target?: ReleaseTarget | undefined
   after?: string | undefined
   makesPrivate?: boolean | undefined
-  /** The paths `--allow-destructive` names: the project's own CI workflows mine may replace. */
+  /** The paths `--allow-destructive` names: what the project wrote that the run may replace or remove. */
   allowedPaths: ReadonlyArray<string>
   /** My CI workflow, as the package ships it. */
   ciTemplate: string
@@ -66,8 +68,10 @@ export type SetUpCiAloneAnswer =
   | {
       _tag: 'SetUp'
       written: Array<string>
-      /** The project's own CI workflows mine replaced. */
+      /** The project's own CI workflows mine replaced, and the files of the release it ended. */
       removed: Array<string>
+      /** What the release this run ended leaves behind; absent when it ended none. */
+      left?: ReleaseLeft
     }
   | Refusal<ProjectSetupError | SetUpCiAloneError>
 
@@ -128,11 +132,14 @@ export class SetUpCiAloneHandler implements Executable<SetUpCiAloneInput, SetUpC
     const movedTo = packageManagerPlan._tag === 'Move' ? packageManagerPlan.to : undefined
     const everyWorkflow = readProjectWorkflows(this.project)
 
-    if (everyWorkflow.some(({ path }) => path === RELEASE_WORKFLOW_PATH))
-      return refuse(new ProjectReleasedError())
-    const losses = findReplacedWorkflows(everyWorkflow, vulnerabilityFixTemplate)
-    const replaced = everyWorkflow.filter(({ path }) => losses.some((loss) => loss.path === path))
-    const workflows = everyWorkflow.filter((workflow) => !replaced.includes(workflow))
+    const replacements = findReplacedWorkflows(everyWorkflow, vulnerabilityFixTemplate)
+    const replaced = everyWorkflow.filter(({ path }) =>
+      replacements.some((replacement) => replacement.path === path),
+    )
+    const workflows = everyWorkflow.filter(
+      (workflow) => !replaced.includes(workflow) && workflow.path !== RELEASE_WORKFLOW_PATH,
+    )
+    const losses = [...replacements, ...findReleaseLosses(this.project, packageJson.fields)]
     const ciWorkflow = this.ciWorkflowWriter.write({
       packageJson: packageJson.fields,
       workflows,
@@ -149,6 +156,12 @@ export class SetUpCiAloneHandler implements Executable<SetUpCiAloneInput, SetUpC
 
     if (losses.some(({ path }) => !allowedPaths.includes(path)))
       return refuse(new DestructiveActionError(losses))
+    const endedRelease = endRelease({
+      project: this.project,
+      packageJson,
+      workflows: everyWorkflow,
+      members: this.ciWorkflowWriter.listMemberPackages(),
+    })
     const files = new Map<string, string>([
       ...workflows.map(({ path, text }) => [path, useCleanInstall(text)] as const),
       [CI_WORKFLOW_PATH, ciWorkflow],
@@ -156,13 +169,17 @@ export class SetUpCiAloneHandler implements Executable<SetUpCiAloneInput, SetUpC
         VULNERABILITY_FIX_WORKFLOW_PATH,
         usePins(vulnerabilityFixTemplate, getActionPins(workflows)),
       ],
-      [PACKAGE_JSON_PATH, addCiSetup(packageJson, version, movedTo)],
+      [PACKAGE_JSON_PATH, addCiSetup(endedRelease?.packageJson ?? packageJson, version, movedTo)],
+      ...(endedRelease?.manifests ?? []),
       ...(this.project.readText(NODE_VERSION_PATH) === undefined
         ? [[NODE_VERSION_PATH, `${nodeVersion}\n`] as const]
         : []),
     ])
     // One whose place mine takes is written over, not removed
-    const removed = losses.map(({ path }) => path).filter((path) => !files.has(path))
+    const removed = [
+      ...replacements.map(({ path }) => path).filter((path) => !files.has(path)),
+      ...(endedRelease?.removed ?? []),
+    ]
 
     for (const path of removed) this.project.remove(path)
 
@@ -170,6 +187,7 @@ export class SetUpCiAloneHandler implements Executable<SetUpCiAloneInput, SetUpC
       _tag: 'SetUp',
       removed,
       written: writeProjectFiles(this.project, this.formatter, files),
+      ...(endedRelease !== undefined && { left: endedRelease.left }),
     }
   }
 }

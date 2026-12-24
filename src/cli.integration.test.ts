@@ -445,6 +445,8 @@ const FIX_WORKFLOW = '.github/workflows/vulnerability-fix.yml'
 
 const MAIN_WORKFLOW = '.github/workflows/main.yml'
 
+const RELEASE_WORKFLOW = '.github/workflows/release.yml'
+
 const LINT_WORKFLOW = '.github/workflows/lint.yml'
 
 const TEST_WORKFLOW = '.github/workflows/test.yml'
@@ -529,6 +531,48 @@ const createCheckedPackageFiles = (
   }),
 })
 
+/** The refusal that names the paths given, its fix the command that allows each one. */
+const createReleaseRefusal = (
+  paths: ReadonlyArray<string>,
+  files: Record<string, string | undefined>,
+) =>
+  createRefusal(
+    {
+      code: 'destructive-action',
+      paths,
+      problem: expect.any(String),
+      fix: [
+        'release-it-config project setup --ci-only',
+        ...paths.map((path) => `--allow-destructive ${path}`),
+      ].join(' '),
+    },
+    files,
+  )
+
+const OWN_CHECK = '.release-it.json#/hooks/before:init/1'
+
+const OWN_SCRIPT = 'package.json#/scripts/release'
+
+/** Adds a check of the project's own to .release-it.json, after the setup's guard hook. */
+const addOwnCheck = ({ project }: ScratchProject): void => {
+  const text = project.readText('.release-it.json') ?? ''
+  const guard = /"before:init": \[(".+?")/.exec(text)?.[1] ?? ''
+  project.writeText('.release-it.json', text.replace(guard, `${guard}, "pnpm validate"`))
+}
+
+/** Sets a project up to be released, then adds a check and a release script of its own. */
+const addToRelease = (scratch: ScratchProject): void => {
+  run(scratch, ['project', 'setup'])
+  addOwnCheck(scratch)
+  scratch.project.writeText(
+    'package.json',
+    (scratch.project.readText('package.json') ?? '').replace(
+      '"release": "release-it"',
+      '"release": "pnpm check && release-it"',
+    ),
+  )
+}
+
 describe('release-it-config/release/set-up-ci-alone', () => {
   describe("Scenario: A monorepo's CI alone", () => {
     it("writes the monorepo's CI and its daily vulnerability fix, and nothing of a release", () => {
@@ -541,6 +585,18 @@ describe('release-it-config/release/set-up-ci-alone', () => {
 
       expect(readSetUpFiles(released)).toHaveProperty(['.github/workflows/release.yml'])
       expect(readSetUpFiles(scratch)).toStrictEqual(createCiAloneFiles(released, files))
+    })
+  })
+
+  describe("Scenario: A monorepo's CI alone", () => {
+    it('keeps a release script of its own, which is no release the setup knows', () => {
+      const files = createCheckedMonorepoFilesFixture({ release: 'changeset publish' })
+      using scratch = createCheckedProject(files)
+
+      expect(setUpCiAlone(scratch)).toMatchObject({
+        status: 0,
+        files: { 'package.json': installThisPackage(files['package.json']) },
+      })
     })
   })
 
@@ -596,7 +652,7 @@ describe('release-it-config/release/set-up-ci-alone', () => {
   })
 
   describe('Scenario: A project that is released, set up for its CI alone', () => {
-    it('refuses, writing nothing, naming release.yml', () => {
+    it('refuses with destructive-action, saying release.yml releases the project, and writes nothing', () => {
       using scratch = createCheckedMonorepo()
       run(scratch, ['project', 'setup'])
       const before = readSetUpFiles(scratch)
@@ -607,9 +663,10 @@ describe('release-it-config/release/set-up-ci-alone', () => {
         status: 1,
         answer: {
           error: {
-            code: 'project-released',
-            problem: expect.stringContaining('release.yml'),
-            fix: expect.any(String),
+            code: 'destructive-action',
+            paths: [RELEASE_WORKFLOW],
+            problem: `this workflow releases the project, which --ci-only stops: ${RELEASE_WORKFLOW}`,
+            fix: `release-it-config project setup --ci-only --allow-destructive ${RELEASE_WORKFLOW}`,
           },
         },
         files: before,
@@ -665,6 +722,7 @@ describe('release-it-config/release/set-up-ci-alone', () => {
             'package.json',
           ],
           removed: [CHECK_WORKFLOW],
+          byHand: [COMMAND_LINE.byHandForCiAlone.install, COMMAND_LINE.byHandForCiAlone.commit],
         },
         workflows: ['main.yml', 'vulnerability-fix.yml'],
         ci: CI_WORKFLOW_MARKER,
@@ -1074,6 +1132,425 @@ describe('release-it-config/release/set-up-ci-alone', () => {
         ciWorkflow,
         release: expect.stringContaining('NPM Package CI'),
       })
+    })
+  })
+
+  describe("Scenario: The owner lets the setup stop a project's release", () => {
+    it('removes what the setup wrote of the release, naming each file, and keeps its CI', () => {
+      using scratch = createCheckedMonorepo()
+      using neverReleased = createCheckedMonorepo()
+      run(neverReleased, ['project', 'setup', '--ci-only'])
+      run(scratch, ['project', 'setup'])
+
+      expect(setUpCiAlone(scratch, ['--allow-destructive', RELEASE_WORKFLOW])).toStrictEqual({
+        status: 0,
+        answer: {
+          written: ['package.json'],
+          removed: [RELEASE_WORKFLOW, '.release-it.json'],
+          byHand: [COMMAND_LINE.byHandForCiAlone.install, COMMAND_LINE.byHandForCiAlone.commit],
+        },
+        files: readSetUpFiles(neverReleased),
+      })
+    })
+  })
+
+  describe('Scenario: A project whose release.yml was removed, set up for its CI alone', () => {
+    it('removes the rest of what the setup wrote of the release, asking nothing', () => {
+      using scratch = createCheckedMonorepo()
+      using neverReleased = createCheckedMonorepo()
+      run(neverReleased, ['project', 'setup', '--ci-only'])
+      run(scratch, ['project', 'setup'])
+      scratch.project.remove(RELEASE_WORKFLOW)
+
+      const { status, files } = setUpCiAlone(scratch)
+
+      expect({ status, files }).toStrictEqual({ status: 0, files: readSetUpFiles(neverReleased) })
+    })
+  })
+
+  describe('Scenario: A released project that added to its release, set up for its CI alone', () => {
+    it('refuses, naming its own check and its own script beside release.yml, and writes nothing', () => {
+      using scratch = createCheckedMonorepo()
+      addToRelease(scratch)
+      const before = readSetUpFiles(scratch)
+
+      expect(setUpCiAlone(scratch, ['--allow-destructive', RELEASE_WORKFLOW])).toStrictEqual(
+        createRefusal(
+          {
+            code: 'destructive-action',
+            paths: [RELEASE_WORKFLOW, OWN_CHECK, OWN_SCRIPT],
+            problem: expect.any(String),
+            fix: `release-it-config project setup --ci-only --allow-destructive ${RELEASE_WORKFLOW} --allow-destructive ${OWN_CHECK} --allow-destructive ${OWN_SCRIPT}`,
+          },
+          before,
+        ),
+      )
+    })
+  })
+
+  describe('Scenario: A released project that added to its release, set up for its CI alone', () => {
+    it('names each setting and each hook the setup did not write, as its JSON Pointer', () => {
+      using scratch = createCheckedMonorepo()
+      run(scratch, ['project', 'setup'])
+      const guard = 'test -f node_modules/@thyi/release-it-config/.release-it.json'
+      scratch.project.writeText(
+        '.release-it.json',
+        `${JSON.stringify({
+          extends: './node_modules/@thyi/release-it-config',
+          git: { tagName: 'v${version}' },
+          hooks: {
+            'before:init': [guard, `${guard} && pnpm validate`],
+            'after:bump': ['pnpm -r exec npm pkg set version=${version}', 'pnpm build'],
+            'after:@release-it/conventional-changelog:bump': 'pnpm format',
+          },
+        })}\n`,
+      )
+      const before = readSetUpFiles(scratch)
+
+      expect(setUpCiAlone(scratch)).toStrictEqual(
+        createReleaseRefusal(
+          [
+            RELEASE_WORKFLOW,
+            '.release-it.json#/git',
+            '.release-it.json#/hooks/before:init/1',
+            '.release-it.json#/hooks/after:bump/1',
+            '.release-it.json#/hooks/after:@release-it~1conventional-changelog:bump',
+          ],
+          before,
+        ),
+      )
+    })
+  })
+
+  describe('Scenario: The owner lets the setup stop a release the project added to', () => {
+    it('removes each configuration of its own that is allowed', () => {
+      using scratch = createCheckedMonorepo()
+      using neverReleased = createCheckedMonorepo()
+      run(neverReleased, ['project', 'setup', '--ci-only'])
+      run(scratch, ['project', 'setup'])
+      scratch.project.writeText('.release-it.json', '{ "npm": false }\n')
+      scratch.project.writeText('.release-it.yaml', 'npm: false\n')
+      scratch.project.writeText(
+        'package.json',
+        (scratch.project.readText('package.json') ?? '').replace(
+          '"scripts"',
+          '"release-it": { "npm": false },\n  "scripts"',
+        ),
+      )
+      const own = [
+        RELEASE_WORKFLOW,
+        '.release-it.json',
+        '.release-it.yaml',
+        'package.json#/release-it',
+      ]
+
+      const { status, answer, files } = setUpCiAlone(
+        scratch,
+        own.flatMap((path) => ['--allow-destructive', path]),
+      )
+
+      expect({
+        status,
+        answer,
+        files,
+        other: scratch.project.readText('.release-it.yaml'),
+      }).toMatchObject({
+        status: 0,
+        answer: { removed: [RELEASE_WORKFLOW, '.release-it.json', '.release-it.yaml'] },
+        files: readSetUpFiles(neverReleased),
+        other: undefined,
+      })
+    })
+  })
+
+  describe('Scenario: The owner lets the setup stop a release the project added to', () => {
+    it('leaves nothing of the release, its own check and its own release script included', () => {
+      using scratch = createCheckedMonorepo()
+      using neverReleased = createCheckedMonorepo()
+      run(neverReleased, ['project', 'setup', '--ci-only'])
+      addToRelease(scratch)
+
+      const { status, answer, files } = setUpCiAlone(
+        scratch,
+        [RELEASE_WORKFLOW, OWN_CHECK, OWN_SCRIPT].flatMap((path) => ['--allow-destructive', path]),
+      )
+
+      expect({ status, answer, files }).toMatchObject({
+        status: 0,
+        answer: { written: ['package.json'], removed: [RELEASE_WORKFLOW, '.release-it.json'] },
+        files: readSetUpFiles(neverReleased),
+      })
+    })
+  })
+
+  describe('Scenario: A project released by a configuration of its own, set up for its CI alone', () => {
+    it('refuses, naming release.yml and the whole .release-it.json, and writes nothing', () => {
+      using scratch = createCheckedMonorepo({
+        [RELEASE_WORKFLOW]: 'name: Release\non: workflow_dispatch\njobs: {}\n',
+        '.release-it.json': '{ "git": { "tagName": "v${version}" }, "npm": false }\n',
+      })
+      const before = readSetUpFiles(scratch)
+
+      expect(setUpCiAlone(scratch)).toStrictEqual(
+        createReleaseRefusal([RELEASE_WORKFLOW, '.release-it.json'], before),
+      )
+    })
+  })
+
+  describe('Scenario: A released project with another release-it configuration file, set up for its CI alone', () => {
+    it('refuses, naming release.yml and the file, and writes nothing', () => {
+      using scratch = createCheckedMonorepo()
+      run(scratch, ['project', 'setup'])
+      scratch.project.writeText('.release-it.yaml', 'npm: false\n')
+      const before = readSetUpFiles(scratch)
+
+      expect(setUpCiAlone(scratch)).toStrictEqual(
+        createReleaseRefusal([RELEASE_WORKFLOW, '.release-it.yaml'], before),
+      )
+      expect(scratch.project.readText('.release-it.yaml')).toBe('npm: false\n')
+    })
+  })
+
+  describe('Scenario: A released project with a release-it key in package.json, set up for its CI alone', () => {
+    it('refuses, naming release.yml and the key, and writes nothing', () => {
+      using scratch = createCheckedMonorepo()
+      run(scratch, ['project', 'setup'])
+      scratch.project.writeText(
+        'package.json',
+        (scratch.project.readText('package.json') ?? '').replace(
+          '"scripts"',
+          '"release-it": { "npm": false },\n  "scripts"',
+        ),
+      )
+      const before = readSetUpFiles(scratch)
+
+      expect(setUpCiAlone(scratch)).toStrictEqual(
+        createReleaseRefusal([RELEASE_WORKFLOW, 'package.json#/release-it'], before),
+      )
+    })
+  })
+
+  describe('Scenario: A released project with a CI workflow of its own, set up for its CI alone', () => {
+    it('refuses, naming its CI workflow and release.yml, and writes nothing', () => {
+      using scratch = createCheckedMonorepo({ [CHECK_WORKFLOW]: createCiWorkflowFixture('check') })
+      run(scratch, ['project', 'setup'])
+      const before = readSetUpFiles(scratch)
+
+      expect(setUpCiAlone(scratch)).toStrictEqual(
+        createReleaseRefusal([CHECK_WORKFLOW, RELEASE_WORKFLOW], before),
+      )
+    })
+  })
+
+  describe('Scenario: The owner lets the setup stop a release and replace the CI workflow it ran after', () => {
+    it('removes the CI workflow and the release, and writes mine beside the daily fix', () => {
+      using scratch = createCheckedMonorepo({ [CHECK_WORKFLOW]: createCiWorkflowFixture('check') })
+      using neverReleased = createCheckedMonorepo()
+      run(neverReleased, ['project', 'setup', '--ci-only'])
+      run(scratch, ['project', 'setup'])
+
+      const { status, answer, files } = setUpCiAlone(
+        scratch,
+        [CHECK_WORKFLOW, RELEASE_WORKFLOW].flatMap((path) => ['--allow-destructive', path]),
+      )
+
+      expect({ status, answer, files }).toMatchObject({
+        status: 0,
+        answer: {
+          written: [MAIN_WORKFLOW, FIX_WORKFLOW, 'package.json'],
+          removed: [CHECK_WORKFLOW, RELEASE_WORKFLOW, '.release-it.json'],
+        },
+        files: readSetUpFiles(neverReleased),
+      })
+    })
+  })
+
+  describe('Scenario: An npm package that stops being released', () => {
+    it('loses release:first-publish, and says what npm keeps', () => {
+      using scratch = createCheckedProject(
+        createCheckedPackageFiles({ 'test:unit': 'vitest run' }, { private: true }),
+      )
+      run(scratch, ['project', 'setup', '--target', 'npm'])
+      expect(scratch.project.readText('package.json')).toContain('"release:first-publish"')
+
+      const { status, answer, files } = setUpCiAlone(scratch, [
+        '--allow-destructive',
+        RELEASE_WORKFLOW,
+      ])
+
+      expect({ status, answer }).toMatchObject({
+        status: 0,
+        answer: {
+          npm: { outcome: 'ReleaseEnded', message: COMMAND_LINE.npmOutcomes.ReleaseEnded },
+        },
+      })
+      expect(COMMAND_LINE.npmOutcomes.ReleaseEnded).toMatch(
+        /npm keeps the versions already published and their trusted publisher, which the setup never changes/,
+      )
+      expect(files['package.json']).not.toContain('"release')
+    })
+  })
+
+  describe('Scenario: An npm package that stops being released', () => {
+    it('asks nothing for the first-publish script an earlier version of the setup wrote', () => {
+      using scratch = createCheckedProject(createCheckedPackageFiles({ 'test:unit': 'vitest run' }))
+      run(scratch, ['project', 'setup', '--target', 'npm'])
+      scratch.project.writeText(
+        'package.json',
+        (scratch.project.readText('package.json') ?? '').replace(
+          'release-it-config package publish --text',
+          'release-it-config publish',
+        ),
+      )
+
+      expect(setUpCiAlone(scratch, ['--allow-destructive', RELEASE_WORKFLOW])).toMatchObject({
+        status: 0,
+        files: { 'package.json': expect.not.stringContaining('first-publish') },
+      })
+    })
+  })
+
+  describe('Scenario: A public package that stops being released', () => {
+    it('stays public, and says so, its fix to ask the user first', () => {
+      using scratch = createCheckedProject(createCheckedPackageFiles({ 'test:unit': 'vitest run' }))
+      run(scratch, ['project', 'setup', '--target', 'npm'])
+
+      const { status, answer, files } = setUpCiAlone(scratch, [
+        '--allow-destructive',
+        RELEASE_WORKFLOW,
+      ])
+
+      expect({ status, answer }).toMatchObject({
+        status: 0,
+        answer: {
+          private: {
+            outcome: 'StillPublic',
+            message: COMMAND_LINE.privateOutcomes.StillPublic,
+            fix: 'ask the user whether to make it private; on their yes, write "private": true in package.json',
+          },
+        },
+      })
+      expect(files['package.json']).not.toContain('"private"')
+    })
+  })
+
+  describe('Scenario: A GitHub Packages monorepo that stops being released', () => {
+    it('loses the registry the setup wrote in the root and in each public package, and nothing else of publishConfig', () => {
+      const files = createCheckedMonorepoFilesFixture()
+      using scratch = createCheckedProject({
+        ...files,
+        'packages/core/package.json': (files['packages/core/package.json'] ?? '').replace(
+          '"private":true',
+          '"publishConfig":{"access":"restricted"}',
+        ),
+      })
+      scratch.setOrigin('git@github.com:acme/tool.git')
+      run(scratch, ['project', 'setup', '--target', 'github-packages'])
+      const readPublishConfigs = (): Array<unknown> =>
+        ['package.json', 'packages/core/package.json', 'packages/hours/package.json'].map(
+          (path) =>
+            z
+              .looseObject({ publishConfig: z.unknown() })
+              .partial()
+              .parse(JSON.parse(scratch.project.readText(path) ?? '{}')).publishConfig,
+        )
+      const registry = 'https://npm.pkg.github.com'
+      expect(readPublishConfigs()).toStrictEqual([
+        { registry },
+        { access: 'restricted', registry },
+        undefined,
+      ])
+
+      const { status, answer } = setUpCiAlone(scratch, ['--allow-destructive', RELEASE_WORKFLOW])
+
+      expect({ status, answer }).toMatchObject({
+        status: 0,
+        answer: { written: expect.arrayContaining(['package.json', 'packages/core/package.json']) },
+      })
+      expect(readPublishConfigs()).toStrictEqual([undefined, { access: 'restricted' }, undefined])
+    })
+  })
+
+  describe('Scenario: A VS Code extension that stops being released', () => {
+    it('names the repository secret VSCE_PAT, to delete', () => {
+      using scratch = createCheckedProject(
+        createCheckedPackageFiles(
+          { 'test:unit': 'vitest run', package: 'vsce package' },
+          { engines: { vscode: '^1.90.0' } },
+        ),
+      )
+      run(scratch, ['project', 'setup'])
+
+      expect(setUpCiAlone(scratch, ['--allow-destructive', RELEASE_WORKFLOW])).toMatchObject({
+        status: 0,
+        answer: { byHand: expect.arrayContaining([expect.stringMatching(/^Delete.*VSCE_PAT/)]) },
+      })
+    })
+  })
+
+  describe('Scenario: What a project that stops being released keeps', () => {
+    it('keeps its changelog, its formatter entry, its tags and what package.json says of the package', () => {
+      using scratch = createCheckedProject({
+        ...createCheckedPackageFiles({ 'test:unit': 'vitest run' }, { main: 'dist/index.js' }),
+        'CHANGELOG.md': '# Changelog\n\n## 1.2.0\n',
+        '.oxfmtrc.json': '{ "ignorePatterns": ["dist"] }\n',
+      })
+      scratch.setOrigin('git@github.com:acme/tool.git')
+      scratch.tag('v1.2.0')
+      run(scratch, ['project', 'setup', '--target', 'npm'])
+      const readKept = () => ({
+        changelog: scratch.project.readText('CHANGELOG.md'),
+        formatter: scratch.project.readText('.oxfmtrc.json'),
+        tags: spawnSync('git', ['tag'], {
+          cwd: scratch.root,
+          encoding: 'utf8',
+          env: stripRepositoryVariables(process.env),
+        }).stdout,
+        fields: z
+          .object({
+            files: z.array(z.string()),
+            repository: z.unknown(),
+            homepage: z.string(),
+            bugs: z.unknown(),
+          })
+          .parse(JSON.parse(scratch.project.readText('package.json') ?? '{}')),
+      })
+      const before = readKept()
+      expect(before).toMatchObject({
+        formatter: expect.stringContaining('CHANGELOG.md'),
+        tags: 'v1.2.0\n',
+      })
+
+      const { status } = setUpCiAlone(scratch, ['--allow-destructive', RELEASE_WORKFLOW])
+
+      expect({ status, kept: readKept() }).toStrictEqual({ status: 0, kept: before })
+    })
+  })
+
+  describe("Scenario: The end of a project's release, run again", () => {
+    it('writes nothing, removes nothing, and exits with 0', () => {
+      using scratch = createCheckedMonorepo()
+      run(scratch, ['project', 'setup'])
+      setUpCiAlone(scratch, ['--allow-destructive', RELEASE_WORKFLOW])
+      const before = readSetUpFiles(scratch)
+
+      expect(setUpCiAlone(scratch, ['--allow-destructive', RELEASE_WORKFLOW])).toStrictEqual({
+        status: 0,
+        answer: { written: [], removed: [] },
+        files: before,
+      })
+    })
+  })
+
+  describe('Scenario: A project whose release.yml was removed, that added to its release, set up for its CI alone', () => {
+    it('refuses, naming its own check, and writes nothing', () => {
+      using scratch = createCheckedMonorepo()
+      run(scratch, ['project', 'setup'])
+      scratch.project.remove(RELEASE_WORKFLOW)
+      addOwnCheck(scratch)
+      const before = readSetUpFiles(scratch)
+
+      expect(setUpCiAlone(scratch)).toStrictEqual(createReleaseRefusal([OWN_CHECK], before))
     })
   })
 })

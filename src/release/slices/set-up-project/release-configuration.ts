@@ -8,6 +8,7 @@ import { z } from 'zod'
 
 import type { ReleaseTarget } from '#/release/contracts/release-targets'
 import { SHARED_CONFIGURATION, getGuardHook } from '#/release/contracts/shared-configuration'
+import { MONOREPO_VERSION_HOOK } from '#/release/shared/written-release-configuration'
 import { toJsonText } from '#/release/slices/set-up-project/json-text'
 
 const hookSchema = z.union([z.string(), z.array(z.string())]).optional()
@@ -46,9 +47,6 @@ export type ReleaseConfigurationOptions = {
   /** The line width the project's formatter prints JSON at, so its format check accepts the file. */
   printWidth: number
 }
-
-/** The hook that gives every workspace package the root's new version; `pnpm -r` leaves the root out. */
-export const MONOREPO_VERSION_HOOK = 'pnpm -r exec npm pkg set version=${version}'
 
 export const createReleaseConfiguration = ({
   target,

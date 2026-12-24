@@ -17,18 +17,18 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
     - **value**: workflow
     - **description**: The CI workflow the release waits for, by its name, when the project has several.
   - **ci-only**:
-    - **description**: Gives a project that is not released its CI alone: my CI workflow and my daily vulnerability fix, and nothing of a release. Never with `--target`, `--after` or `--private`, which are about a release.
+    - **description**: Gives a project that is not released, or no longer, its CI alone: my CI workflow and my daily vulnerability fix, and nothing of a release. Never with `--target`, `--after` or `--private`, which are about a release.
   - **allow-destructive**:
     - **value**: path
     - **repeated**: true
-    - **description**: A workflow of the project's own that mine may replace, as the fault `destructive-action` named it, on the user's yes. Only with `--ci-only`.
+    - **description**: A path the setup may replace or remove, as the fault `destructive-action` named it, on the user's yes: a workflow of the project's own, or what releases the project. Only with `--ci-only`.
   - **private**:
     - **description**: Makes the package private, so nothing can publish it, not even by hand. For a single package whose target publishes to no registry.
 - **commands**:
   - **project setup**:
     - **options**: `target`, `after`, `private`, `ci-only`, `allow-destructive`, `text`
     - **writes**: project-files
-    - **description**: Sets a project up for its releases, once, from its root. It is safe to run again: it only writes what changed. When the project cannot release with it, it writes nothing and says why (`faults`). Answers `{ target, chainedAfter, written, keptChecks, monorepoPackages, packageManager, nodeVersion, npm, private, byHand }`, each only when it applies. When a step on npm fails, the project is set up all the same: `npm` then holds the step, its problem and its fix, and the exit status is 1. `private` holds what it did with package.json's own `private` (`privateOutcomes`). With `--ci-only`, it gives a project that is not released its CI alone (`inDetail`, `ciAlone`), and answers `{ written, removed, byHand }`, `byHand` when it applies.
+    - **description**: Sets a project up for its releases, once, from its root. It is safe to run again: it only writes what changed. When the project cannot release with it, it writes nothing and says why (`faults`). Answers `{ target, chainedAfter, written, keptChecks, monorepoPackages, packageManager, nodeVersion, npm, private, byHand }`, each only when it applies. When a step on npm fails, the project is set up all the same: `npm` then holds the step, its problem and its fix, and the exit status is 1. `private` holds what it did with package.json's own `private` (`privateOutcomes`). With `--ci-only`, it gives a project that is not released its CI alone (`inDetail`, `ciAlone`), ending its releases when it had some (`endOfRelease`), and answers `{ written, removed, npm, private, byHand }`, the last three when they apply.
     - **usage**: release-it-config project setup [--target &lt;npm|vscode-marketplace|github-packages|github-release|verdaccio&gt;] [--after &lt;workflow&gt;] [--private] [--ci-only] [--allow-destructive &lt;path&gt;]... [--text]
   - **skill stamp**:
     - **word**:
@@ -108,12 +108,9 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
   - **ci-workflow-unknown**:
     - **problem**: `--after` names a workflow that does not exist.
     - **fix**: name one of the workflows the fault lists
-  - **project-released**:
-    - **problem**: `--ci-only`, but `.github/workflows/release.yml` releases the project.
-    - **fix**: drop --ci-only to keep its release, or remove release.yml to stop it
   - **destructive-action**:
-    - **problem**: With `--ci-only`, the project has workflows of its own (`paths`) that mine would replace: its CI, or the one at `.github/workflows/vulnerability-fix.yml`. Nothing is written until each one is named.
-    - **fix**: ask the user whether to replace them; on their yes, run the command the fault gives
+    - **problem**: With `--ci-only`, the run would replace or remove what it did not write, or stop the releases (`paths`): a CI workflow of its own, the one at `.github/workflows/vulnerability-fix.yml`, `release.yml`, or what the project added to its release. A part of a JSON file is named by its JSON Pointer. Nothing is written until each one is named.
+    - **fix**: ask the user whether to replace or remove them; on their yes, run the command the fault gives
   - **front-matter-missing**:
     - **problem**: A `SKILL.md` has no front matter to hold its version. It stops the release.
     - **fix**: write its front matter between two --- lines at the top of the file
@@ -141,8 +138,10 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
       - **monorepo**: Every workspace package that is not private is published, at the root's version, with `pnpm -r publish --access public`. When all are private, the repository makes one GitHub release.
       - **firstPublish**: With `--target npm`, from a terminal, it also does what `package publish` does: on the run that opts in, or while npm does not hold the latest release.
     - **ciAlone**:
-      - **what**: With `--ci-only`, for a project that is not released, a single package or a monorepo: my CI workflow, my daily vulnerability fix, and this package in `devDependencies`, which that fix runs. It treats `packageManager`, `.nvmrc` and the other workflows as `writes` says. It writes nothing of a release: no `release.yml`, no `.release-it.json`, no release script. Run `pnpm install` after it, since the CI installs from the lock file.
+      - **what**: With `--ci-only`, for a project that is not released, or no longer, a single package or a monorepo: my CI workflow, my daily vulnerability fix, and this package in `devDependencies`, which that fix runs. It treats `packageManager`, `.nvmrc` and the other workflows as `writes` says. It writes nothing of a release: no `release.yml`, no `.release-it.json`, no release script. Run `pnpm install` after it, since the CI installs from the lock file.
       - **ownCi**: A CI workflow of the project's own, and a `vulnerability-fix.yml` the setup did not write, are replaced only on the user's yes: the setup first refuses with `destructive-action`, naming each one, and `--allow-destructive <path>`, once per path, replaces it. My CI workflow keeps the action versions they pin. What they ran that mine do not goes in the project's `check:own` script.
+      - **endOfRelease**: A project that is released is refused with `destructive-action`, naming `release.yml` and each part of its release the setup did not write: a check or a setting it added to `.release-it.json`, or the whole file when it does not extend the shared configuration, another release-it configuration, a release script it changed. Once each is named, its releases stop: `release.yml`, `.release-it.json`, the release scripts, release-it, its changelog plugin and the GitHub Packages registry are removed. CHANGELOG.md, its entry in the formatter, the tags, and `files`, `repository`, `homepage` and `bugs` stay. When you removed `release.yml` yourself, the rest goes with no question, but for what the project added.
+      - **afterRelease**: npm and GitHub Packages keep what was published. `npm` says so, `private` says when the package can still be published by hand, and `byHand` names the secret `VSCE_PAT` to delete.
       - **everyRun**: A later run names `--ci-only` again, or `--target` to start releasing the project: with neither, it is refused.
     - **writes**:
       - **.release-it.json**: Extends the shared configuration, and keeps the project's own `before:init` checks. In a monorepo, it gives every package the root's version.
@@ -188,8 +187,9 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
   - **install**: Run `pnpm install`: package.json gained release-it's development dependencies.
   - **commit**: Commit the changes. The next `feat`, `fix`, `perf`, `revert` or breaking change on main cuts a release; the other commit types cut none.
 - **byHandForCiAlone**:
-  - **install**: Run `pnpm install`: the CI installs from the lock file, and package.json gained a development dependency.
+  - **install**: Run `pnpm install`: the CI installs from the lock file, and package.json's development dependencies changed.
   - **commit**: Commit the changes.
+  - **marketplaceSecret**: Delete the repository secret `VSCE_PAT`: nothing uses it any more.
 - **packageScripts**:
   - **release**:
     - **command**: release-it
@@ -212,6 +212,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
   - **Failed**: a step on npm failed, its output above says why
   - **Trusted**: the release workflow `release.yml` is the trusted publisher
   - **Stopped**: stopped publishing to npm: the release workflow has no npm step and package.json no `release:first-publish`; npm keeps the versions already published and their trusted publisher, which the setup never changes
+  - **ReleaseEnded**: stopped publishing to npm: nothing releases the project any more; npm keeps the versions already published and their trusted publisher, which the setup never changes
   - **RemovedPlaceholder**: unpublished `0.0.0-stage`, the placeholder npm makes when a package comes to exist, of
   - **NotListedYet**: Nothing failed: npm takes some minutes to list a first publish. Run `pnpm release:first-publish` again once `pnpm view <package> versions` lists the release, to remove the `0.0.0-stage` placeholder npm made; it publishes nothing twice. Not listed yet
 - **privateOutcomes**:

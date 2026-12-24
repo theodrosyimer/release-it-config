@@ -18,10 +18,7 @@ import {
   RELEASE_WORKFLOW_PATH,
   VULNERABILITY_FIX_WORKFLOW_PATH,
 } from '#/release/contracts/project-layout'
-import {
-  GITHUB_PACKAGES_REGISTRY_URL,
-  type ReleaseTarget,
-} from '#/release/contracts/release-targets'
+import { type ReleaseTarget } from '#/release/contracts/release-targets'
 import type { FormatterPort } from '#/release/domain/formatter.port'
 import { type NpmOutcome, NpmPublisher } from '#/release/domain/npm-publisher'
 import type { NpmRegistryPort } from '#/release/domain/npm-registry.port'
@@ -59,6 +56,7 @@ import {
   useCleanInstall,
   usePins,
 } from '#/release/shared/project-workflows'
+import { findPublishingTarget } from '#/release/shared/publishing-target'
 import { type Refusal, isRefusal, refuse } from '#/release/shared/refusal'
 import type { TestConfigContract } from '#/release/shared/test-config-contract'
 import { writeProjectFiles } from '#/release/shared/write-project-files'
@@ -150,26 +148,7 @@ export type SetUpProjectAnswer =
     }
   | Refusal<SetUpProjectError>
 
-/**
- * Whether the project's release workflow publishes to npm, `pnpm publish` or, in a monorepo,
- * `pnpm -r publish`: the opt-in a first run with `--target npm` made.
- */
-// Where the project's release workflow publishes today: GitHub Packages when it names its
-// registry, npm otherwise; nowhere when it runs no publish
-const findPublishingTarget = (
-  workflows: Array<ProjectWorkflow>,
-): 'npm' | 'github-packages' | undefined => {
-  const release = workflows.find(
-    (workflow) =>
-      workflow.path === RELEASE_WORKFLOW_PATH &&
-      /^\s*(?:run:\s*)?pnpm (?:-r )?publish\b/m.test(workflow.text),
-  )
-
-  if (release === undefined) return undefined
-
-  return release.text.includes(GITHUB_PACKAGES_REGISTRY_URL) ? 'github-packages' : 'npm'
-}
-
+/** Whether a first run with `--target npm` opted the project in. */
 const isPublishingToNpm = (workflows: Array<ProjectWorkflow>): boolean =>
   findPublishingTarget(workflows) === 'npm'
 

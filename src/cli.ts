@@ -177,6 +177,10 @@ const isInTerminal = (): boolean => process.stdin.isTTY === true && process.stdo
 const root = process.cwd()
 const project = new NodeProject(root)
 
+/** What makes a package private once nothing releases it: `--private` goes with a target alone. */
+const MAKE_PRIVATE_FIX =
+  'ask the user whether to make it private; on their yes, write "private": true in package.json'
+
 /** Gives the project its CI alone, for `project setup --ci-only`. */
 const setUpCiAlone = async (
   options: Pick<SetUpCiAloneInput, 'target' | 'after' | 'makesPrivate' | 'allowedPaths'>,
@@ -199,10 +203,16 @@ const setUpCiAlone = async (
 
   if (answer._tag === 'Refused') return refuse(answer.error)
 
-  // None beside a workflow of its own replaced, whose answer names what was written and removed alone
+  const stillPublic = COMMAND_LINE.privateOutcomes.StillPublic
   const byHand =
-    answer.written.length > 0 && answer.removed.length === 0
-      ? [COMMAND_LINE.byHandForCiAlone.install, COMMAND_LINE.byHandForCiAlone.commit]
+    answer.written.length + answer.removed.length > 0
+      ? [
+          COMMAND_LINE.byHandForCiAlone.install,
+          COMMAND_LINE.byHandForCiAlone.commit,
+          ...(answer.left?.leavesMarketplaceSecret === true
+            ? [COMMAND_LINE.byHandForCiAlone.marketplaceSecret]
+            : []),
+        ]
       : []
 
   return {
@@ -210,6 +220,12 @@ const setUpCiAlone = async (
     value: {
       written: answer.written,
       removed: answer.removed,
+      ...(answer.left?.publishedTo === 'npm' && {
+        npm: { outcome: 'ReleaseEnded', message: COMMAND_LINE.npmOutcomes.ReleaseEnded },
+      }),
+      ...(answer.left?.isStillPublic === true && {
+        private: { outcome: 'StillPublic', message: stillPublic, fix: MAKE_PRIVATE_FIX },
+      }),
       ...(byHand.length > 0 && { byHand }),
     },
     text: [
@@ -217,6 +233,12 @@ const setUpCiAlone = async (
       ...answer.removed.map((path) => `removed ${path}`),
       ...(answer.written.length + answer.removed.length === 0
         ? ['wrote nothing: the project is already set up']
+        : []),
+      ...(answer.left?.isStillPublic === true
+        ? [`private: ${stillPublic}. Fix: ${MAKE_PRIVATE_FIX}.`]
+        : []),
+      ...(answer.left?.publishedTo === 'npm'
+        ? [`npm: ${COMMAND_LINE.npmOutcomes.ReleaseEnded}`]
         : []),
       ...(byHand.length > 0 ? ['What to do by hand:', ...byHand.map((step) => `- ${step}`)] : []),
     ],

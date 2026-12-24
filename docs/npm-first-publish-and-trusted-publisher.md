@@ -16,7 +16,7 @@ Only that step fails. The tag and the GitHub release are made before it.
 
 `pnpm release:first-publish` does everything below in one command. The setup adds it to every
 project that publishes to npm, as `release-it-config package publish --text`. In this repository it is `pnpm build
-&& node dist/cli.js package publish`.
+&& node dist/cli.js package publish --text`.
 
 ### A new package
 
@@ -43,8 +43,8 @@ project that publishes to npm, as `release-it-config package publish --text`. In
 From the next release on, the workflow publishes by itself.
 
 When the project already has a release, and I run the setup from a terminal on that release's
-commit, the setup does step 5 itself. Otherwise it says why it did not: `NoReleaseYet` or
-`NotAtRelease`.
+commit, the setup does step 5 itself. Otherwise it says why it did not: `NotInTerminal`,
+`NoGitHubRepository`, `NoReleaseYet` or `NotAtRelease`.
 
 ### A package npm already holds
 
@@ -70,7 +70,8 @@ git switch main
 
 ### A monorepo
 
-A monorepo is a project with a `pnpm-workspace.yaml`. The steps are the same, at the root. What
+A monorepo is a project whose `pnpm-workspace.yaml` names at least one package, the copy of the fitness
+functions left out. The steps are the same, at the root. What
 changes:
 
 - Every workspace package that is not private is published, at the root's version. The setup names
@@ -109,7 +110,8 @@ link.
    answers 401, unless npm is told where to look:
    `npm_config_userconfig=$HOME/Library/Preferences/pnpm/auth.ini`.
 2. **Publish the release**, on its commit, with nothing uncommitted: `pnpm build`, then `pnpm
-   publish --access public`. release-it already set the version in `package.json`.
+   publish --access public`. From the release's tag, on no branch, add `--no-git-checks`: pnpm refuses
+   to publish from there otherwise. release-it already set the version in `package.json`.
 3. **Register the trusted publisher**, one of two ways:
    - On npmjs.com: the package's Settings, Trusted Publisher, GitHub Actions. I fill in the user
      (`theodrosyimer`), the repository, and the workflow's file name alone: `release.yml`, with its

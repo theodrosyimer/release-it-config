@@ -291,6 +291,13 @@ export const addReleaseSetup = (
 }
 
 /**
+ * package.json without the GitHub Packages registry the setup named in its publishConfig, the rest of
+ * publishConfig kept.
+ */
+export const leaveOutGithubPackagesRegistry = ({ raw }: ProjectPackageJson): ProjectPackageJson =>
+  parsePackageJson(JSON.stringify({ ...raw, ...getPublishConfig(raw, undefined) }))
+
+/**
  * A workspace package's package.json naming GitHub Packages' registry, its other fields kept: the
  * monorepo publishes it there with `pnpm -r publish`.
  *
