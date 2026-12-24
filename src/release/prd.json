@@ -1371,6 +1371,138 @@
               "then": { "error": "AuditUnreadableError" }
             }
           ]
+        },
+        {
+          "id": "release-it-config/release/set-up-ci-alone",
+          "name": "Set up the CI of a project that is not released",
+          "sliceType": "state-change",
+          "complexity": "crud",
+          "priority": "P0",
+          "status": "planned",
+          "actor": "owner",
+          "endpoint": "n/a — a command of the CLI",
+          "definitionOfDone": ["baseline"],
+          "applicationComponents": ["application", "infrastructure"],
+          "minimalDataSchema": { "ciOnly": "boolean()" },
+          "edgeCases": {
+            "broken-rule": "A project with a CI workflow of its own, set up for its CI alone; A project set up for its CI alone, set up again with no option; A project that is released, set up for its CI alone",
+            "state-variant": "A monorepo's CI alone, A project already set up for its CI alone, A project that is released, set up for its CI alone",
+            "boundary": "n/a — the option takes no number or range",
+            "zero-one-many": "A monorepo's CI alone (many packages), A single package's CI alone (one)",
+            "before-at-after-deadline": "n/a — the setup depends on no date or time",
+            "actor-and-permission": "n/a — it publishes nothing, so npm asks the owner for nothing",
+            "duplicate-command": "A project already set up for its CI alone",
+            "concurrent-commands": "n/a — the setup runs once, by one person, in one folder",
+            "rule-combination": "The owner lets the setup replace the project's own CI workflow, A check of the project's own in its CI alone",
+            "invalid-input": "--ci-only with --target, --ci-only with --private, --ci-only with --after",
+            "format-at-the-boundary": "n/a in Gherkin — a package.json or a workflow its schema refuses is refused at the boundary"
+          },
+          "acceptanceCriteria": [
+            {
+              "scenario": "A monorepo's CI alone",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config",
+                "No workflow in .github/workflows"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "entity": "main.yml written as for a monorepo with no CI workflow, and vulnerability-fix.yml beside it, with the @thyi/release-it-config development dependency it runs; no release.yml, no .release-it.json, and no release script nor release-it dependency in package.json"
+              }
+            },
+            {
+              "scenario": "A single package's CI alone",
+              "given": [
+                "A package that is released nowhere, set up by oxc-config, fitness and test-config",
+                "No workflow in .github/workflows"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "entity": "main.yml written as for a single package with no CI workflow, and vulnerability-fix.yml beside it, with the @thyi/release-it-config development dependency it runs; no release.yml, no .release-it.json, and no release script nor release-it dependency in package.json"
+              }
+            },
+            {
+              "scenario": "A check of the project's own in its CI alone",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config",
+                "A check:own script in the root's package.json"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": { "entity": "main.yml's static checks also run pnpm check:own" }
+            },
+            {
+              "scenario": "A project with a CI workflow of its own, set up for its CI alone",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config",
+                "Its own CI workflow, .github/workflows/check.yml"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "error": "It prints { error: { code: destructive-action, paths: [.github/workflows/check.yml], problem, fix: release-it-config project setup --ci-only --allow-destructive .github/workflows/check.yml } }, writes nothing and exits 1"
+              }
+            },
+            {
+              "scenario": "The owner lets the setup replace the project's own CI workflow",
+              "given": [
+                "The monorepo of \"A project with a CI workflow of its own, set up for its CI alone\""
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only --allow-destructive .github/workflows/check.yml at the project's root",
+              "then": {
+                "entity": "check.yml is removed and main.yml written from my template, the answer naming both, and it exits 0"
+              }
+            },
+            {
+              "scenario": "A project already set up for its CI alone",
+              "given": ["A monorepo the setup already set up with --ci-only"],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": { "entity": "Nothing is written, and it exits 0" }
+            },
+            {
+              "scenario": "A project set up for its CI alone, set up again with no option",
+              "given": ["A monorepo the setup already set up with --ci-only"],
+              "when": "The owner runs release-it-config project setup at the project's root",
+              "then": {
+                "error": "It is refused, writing nothing: the fix names --ci-only, to keep its CI alone, and --target <target>, to release it, so it never starts to release by accident"
+              }
+            },
+            {
+              "scenario": "A project that is released, set up for its CI alone",
+              "given": ["A project the setup already set up with its release.yml"],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "error": "It is refused, writing nothing: the problem names release.yml, which releases the project"
+              }
+            },
+            {
+              "scenario": "--ci-only with --target",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only --target npm at the project's root",
+              "then": {
+                "error": "It prints { error: { code: usage, problem, fix } }, the problem naming the two options, writes nothing and exits 2"
+              }
+            },
+            {
+              "scenario": "--ci-only with --private",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only --private at the project's root",
+              "then": {
+                "error": "It prints { error: { code: usage, problem, fix } }, the problem naming the two options, writes nothing and exits 2"
+              }
+            },
+            {
+              "scenario": "--ci-only with --after",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only --after CI at the project's root",
+              "then": {
+                "error": "It prints { error: { code: usage, problem, fix } }, the problem naming the two options, writes nothing and exits 2"
+              }
+            }
+          ]
         }
       ]
     }
