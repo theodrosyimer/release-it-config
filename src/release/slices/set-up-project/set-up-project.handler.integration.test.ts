@@ -35,19 +35,19 @@ import {
   createScratchProjectFixture,
   createVulnerabilityFixTemplateFixture,
 } from '#/release/infrastructure/project/scratch-project.fixture'
-import { CI_WORKFLOW_MARKER } from '#/release/slices/set-up-project/ci-workflow'
+import { CI_WORKFLOW_MARKER } from '#/release/shared/ci-workflow'
 import {
-  CheckedDocumentInvalidError,
   MainWorkflowTakenError,
   MissingTestScriptsError,
   OutputOutsideDistError,
   TestConfigMissingError,
-} from '#/release/slices/set-up-project/set-up-project.errors'
+} from '#/release/shared/project-setup.errors'
+import { testConfigContractSchema } from '#/release/shared/test-config-contract'
+import { CheckedDocumentInvalidError } from '#/release/slices/set-up-project/set-up-project.errors'
 import {
   SetUpProjectHandler,
   type SetUpProjectInput,
 } from '#/release/slices/set-up-project/set-up-project.handler'
-import { testConfigContractSchema } from '#/release/slices/set-up-project/test-config-contract'
 
 const SLICE = 'release-it-config/release/set-up-project'
 

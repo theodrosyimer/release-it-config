@@ -37,7 +37,7 @@ export const PROJECT_LAYOUT = {
   ciWorkflow: {
     path: '.github/workflows/main.yml',
     description:
-      "My CI workflow, for a project that has none. A push to `main` that changes documents alone does not run it: `docs/`, `plan.md`, `handoff.md` and `AGENTS.md`, but for `docs/contract-reference.md`, `docs/rules/`, `docs/adr/`, what the package publishes of them (its `files`, or every one when it publishes with none), and `checkedDocuments`; a `docs/` that holds a package always runs it. Its first line says the setup wrote it: a later run updates it, and keeps the versions its actions are pinned at. A CI workflow without that line is the project's own, and is kept.",
+      "My CI workflow, for a project that has none. A push to `main` that changes documents alone does not run it: `docs/`, `plan.md`, `handoff.md` and `AGENTS.md`, but for `docs/contract-reference.md`, `docs/rules/`, `docs/adr/`, what the package publishes of them (its `files`, or every one when it publishes with none), and `checkedDocuments`; a `docs/` that holds a package always runs it. Its first line says the setup wrote it: a later run updates it, and keeps the versions its actions are pinned at. A CI workflow without that line is the project's own, and is kept; with `--ci-only`, it is replaced once `--allow-destructive` names it.",
   },
   contractFile: {
     path: 'contract.json',

@@ -36,8 +36,10 @@ a first publish to npm by hand). What a project can do with it is its contract r
 - **The code is laid out as claude-code's `rules/code-architecture.md` says**, the module being
   `src/release/`: `contracts/` (the public contract), `domain/` (what both slices share: the
   ports, package.json's and the workspace's reading, the npm steps in `npm-publisher.ts`),
-  `infrastructure/` (the disk, git, npm, the pnpm workspace), `slices/set-up-project/`,
-  `slices/publish-to-npm/`, `slices/stamp-skills/` and `slices/fix-vulnerabilities/`; `src/cli.ts` is the
+  `infrastructure/` (the disk, git, npm, the pnpm workspace), `shared/` (what both setups do: the CI
+  workflow they write, the project's workflows and documents they read, what they both refuse; no
+  slice imports another's files), `slices/set-up-project/`,
+  `slices/set-up-ci-alone/`, `slices/publish-to-npm/`, `slices/stamp-skills/` and `slices/fix-vulnerabilities/`; `src/cli.ts` is the
   command line, `src/index.ts` the contract only.
 - **The command line runs as npm publishes it**: `pnpm pack` and `pnpm publish` leave
   `packageManager` and `prepare` out of the package.json they write (pnpm 12.11.2), so the setup's
@@ -127,7 +129,8 @@ its files are the owner's baseline, changed only by the owner's word.
 - **This setup gives a library, tools its whole pipeline, CI and release** (owner, 2026-12-11:
   "grow release-it-config"; 2026-12-12: "as release-it only manage libraries/cli tools … this is
   its setup script that must initialize a project needing a workflow"): a package released to
-  npm, as a GitHub release, to the VS Code Marketplace or to Verdaccio. A deployed application's
+  npm, as a GitHub release, to the VS Code Marketplace or to Verdaccio. A project that is not released
+  gets its CI alone from it, with `--ci-only` (below). A deployed application's
   CI and CD are deploy-platform's pipeline setup's, never this one's, and an application uses no
   release-it.
 - **A CI workflow is required to add release-it to a project** (owner, 2026-12-10: "a CI is
@@ -193,7 +196,16 @@ its files are the owner's baseline, changed only by the owner's word.
   line, recorded in its contract** (owner, 2026-12-10: "there are multiple type of release and i
   want to set them up all from here so in the cli the contract can add these new feature").
 - **Every project's configuration makes at least a GitHub release** (owner, 2026-12-10: "all
-  config have at least the github release").
+  config have at least the github release"). A project set up with `--ci-only` has no release
+  configuration at all.
+- **A project that is not released gets its CI alone, with `--ci-only`** (owner, 2026-12-24):
+  `main.yml` and `vulnerability-fix.yml`, as a released project gets them, and nothing of a release.
+  It is named on every run: with neither `--ci-only` nor `--target` the run is refused, so such a
+  project never starts to release by accident; a project with a `release.yml` is refused `--ci-only`.
+- **A CI workflow the project wrote is replaced only on the owner's yes** (owner, 2026-12-24), with
+  `--ci-only`: the run is refused as `destructive-action`, writing nothing, until
+  `--allow-destructive <path>` names it. Without `--ci-only`, it is kept, and the release runs after
+  it.
 - **No `git.tagName`** (owner, 2026-12-10): each project keeps the form its tags have; a form its
   tags lack makes the changelog repeat every past release (measured:
   `docs/settings-by-kind-of-project.md`, "Which version a release starts from").

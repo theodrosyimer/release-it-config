@@ -4,14 +4,14 @@
  */
 import { type Document, isMap, isSeq, parseDocument } from 'yaml'
 
-import type { Documents } from '#/release/slices/set-up-project/checked-documents'
+import type { Documents } from '#/release/shared/checked-documents'
 import {
   type Monorepo,
   listMonorepoScripts,
   runInMonorepo,
-} from '#/release/slices/set-up-project/monorepo-ci-workflow'
-import type { MissingScript } from '#/release/slices/set-up-project/set-up-project.errors'
-import type { TestConfigContract } from '#/release/slices/set-up-project/test-config-contract'
+} from '#/release/shared/monorepo-ci-workflow'
+import type { MissingScript } from '#/release/shared/project-setup.errors'
+import type { TestConfigContract } from '#/release/shared/test-config-contract'
 
 /** The name my CI template gives the workflow, the one the release's `workflow_run` names. */
 export const CI_WORKFLOW_NAME = 'NPM Package CI'

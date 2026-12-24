@@ -13,7 +13,7 @@ import { z } from 'zod'
 import {
   type TestConfigContract,
   testConfigContractSchema,
-} from '#/release/slices/set-up-project/test-config-contract'
+} from '#/release/shared/test-config-contract'
 
 const PACKAGE = '@thyi/test-config'
 

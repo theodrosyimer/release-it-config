@@ -21,9 +21,9 @@ import {
   GITHUB_PACKAGES_REGISTRY_URL,
   type ReleaseTarget,
 } from '#/release/contracts/release-targets'
-import type { Documents } from '#/release/slices/set-up-project/checked-documents'
-import { archiveCompiledOutput } from '#/release/slices/set-up-project/compiled-output-archive'
-import { usePins } from '#/release/slices/set-up-project/project-workflows'
+import type { Documents } from '#/release/shared/checked-documents'
+import { archiveCompiledOutput } from '#/release/shared/compiled-output-archive'
+import { usePins } from '#/release/shared/project-workflows'
 
 export type ReleaseWorkflowOptions = {
   /** The owner's release workflow, templates/npm-registry/pnpm11+/release.yml. */

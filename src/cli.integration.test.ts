@@ -26,10 +26,12 @@ import { RELEASE_TARGET_NAMES } from '#/release/contracts/release-targets'
 import { stripRepositoryVariables } from '#/release/infrastructure/git/strip-repository-variables'
 import {
   type ScratchProject,
+  createCheckedMonorepoFilesFixture,
   createCiWorkflowFixture,
   createPackageJsonFixture,
   createScratchProjectFixture,
 } from '#/release/infrastructure/project/scratch-project.fixture'
+import { CI_WORKFLOW_MARKER } from '#/release/shared/ci-workflow'
 
 const ON_COMPILED_OUTPUT = process.env[COMPILED_OUTPUT.variable] !== undefined
 
@@ -88,7 +90,7 @@ const byHand = (target: keyof typeof COMMAND_LINE.byHandForTarget): Array<string
   `- ${COMMAND_LINE.byHand.commit}`,
 ]
 
-const SETUP_USAGE = `release-it-config project setup [--target <${RELEASE_TARGET_NAMES.join('|')}>] [--after <workflow>] [--private] [--text]`
+const SETUP_USAGE = `release-it-config project setup [--target <${RELEASE_TARGET_NAMES.join('|')}>] [--after <workflow>] [--private] [--ci-only] [--allow-destructive <path>]... [--text]`
 
 const PUBLISH_USAGE = 'release-it-config package publish [--text]'
 
@@ -404,6 +406,271 @@ exit 0
       stdout: expect.stringMatching(
         /^release target: npm\nthe release runs after the CI workflow "test" passes on main\n/,
       ),
+    })
+  })
+})
+
+/** A monorepo released nowhere, with the test-config this repository installs, removed with its block. */
+const createCheckedMonorepo = (files: Record<string, string> = {}): ScratchProject & Disposable =>
+  createCheckedProject({ ...createCheckedMonorepoFilesFixture(), ...files })
+
+/** A project of the files given, with the test-config this repository installs. */
+function createCheckedProject(files: Record<string, string>): ScratchProject & Disposable {
+  const scratch = createScratchProjectFixture(files)
+  const installed = join(scratch.root, 'node_modules/@thyi')
+  mkdirSync(installed, { recursive: true })
+  symlinkSync(
+    realpathSync(join(OWN_ROOT, 'node_modules/@thyi/test-config')),
+    join(installed, 'test-config'),
+  )
+
+  return { ...scratch, [Symbol.dispose]: scratch.remove }
+}
+
+/** The files of a project a setup may write, change or remove, each with its text. */
+const readSetUpFiles = ({ project }: ScratchProject): Record<string, string | undefined> =>
+  Object.fromEntries(
+    [
+      'package.json',
+      '.nvmrc',
+      '.release-it.json',
+      ...project.listFiles('.github/workflows').map((name) => `.github/workflows/${name}`),
+    ].map((path) => [path, project.readText(path)]),
+  )
+
+const CHECK_WORKFLOW = '.github/workflows/check.yml'
+
+/** What `--ci-only` answers beside an option about a release. */
+const createConflictAnswer = (option: string) => ({
+  error: {
+    code: 'usage',
+    problem: `--ci-only sets up a CI with no release, and ${option} is about a release: one run takes one of them`,
+    fix: `run release-it-config project setup --ci-only, or leave --ci-only out to release the project`,
+  },
+})
+
+/** package.json's text with this package among its development dependencies, and nothing else changed. */
+const installThisPackage = (packageJson: string | undefined): string =>
+  (packageJson ?? '').replace(
+    '"devDependencies": {\n',
+    `"devDependencies": {\n    "@thyi/release-it-config": "${OWN_PACKAGE.version}",\n`,
+  )
+
+/** What a project's CI alone is: the workflows of the same project set up to be released, but its release's. */
+const createCiAloneFiles = (
+  released: ScratchProject,
+  files: Record<string, string>,
+): Record<string, string | undefined> => ({
+  'package.json': installThisPackage(files['package.json']),
+  '.nvmrc': files['.nvmrc'],
+  '.release-it.json': undefined,
+  '.github/workflows/main.yml': released.project.readText('.github/workflows/main.yml'),
+  '.github/workflows/vulnerability-fix.yml': released.project.readText(
+    '.github/workflows/vulnerability-fix.yml',
+  ),
+})
+
+describe('release-it-config/release/set-up-ci-alone', () => {
+  describe("Scenario: A monorepo's CI alone", () => {
+    it("writes the monorepo's CI and its daily vulnerability fix, and nothing of a release", () => {
+      const files = createCheckedMonorepoFilesFixture()
+      using released = createCheckedProject(files)
+      using scratch = createCheckedProject(files)
+      run(released, ['project', 'setup'])
+
+      run(scratch, ['project', 'setup', '--ci-only'])
+
+      expect(readSetUpFiles(released)).toHaveProperty(['.github/workflows/release.yml'])
+      expect(readSetUpFiles(scratch)).toStrictEqual(createCiAloneFiles(released, files))
+    })
+  })
+
+  describe("Scenario: A single package's CI alone", () => {
+    it("writes the package's CI and its daily vulnerability fix, and nothing of a release", () => {
+      const files = {
+        '.nvmrc': 'v26.14.0\n',
+        'package.json': createPackageJsonFixture({
+          scripts: {
+            'format:check': 'oxfmt --check',
+            'lint:check': 'oxlint',
+            build: 'tsc',
+            'ts:check': 'tsc --noEmit',
+            'test:unit': 'vitest run --config vitest.config.unit.ts',
+            'test:architecture': 'fitness project check',
+            'test:integration': 'vitest run --config vitest.config.integration.ts',
+            'test:e2e': 'vitest run --config vitest.config.e2e.ts',
+          },
+          devDependencies: { vitest: '5.1.2' },
+        }),
+      }
+      using released = createCheckedProject(files)
+      using scratch = createCheckedProject(files)
+      run(released, ['project', 'setup'])
+
+      run(scratch, ['project', 'setup', '--ci-only'])
+
+      expect(readSetUpFiles(released)).toHaveProperty(['.github/workflows/release.yml'])
+      expect(readSetUpFiles(scratch)).toStrictEqual(createCiAloneFiles(released, files))
+    })
+  })
+
+  describe('Scenario: A project set up for its CI alone, set up again with no option', () => {
+    it('refuses, writing nothing, naming --ci-only and --target <target>', () => {
+      using scratch = createCheckedMonorepo()
+      run(scratch, ['project', 'setup', '--ci-only'])
+      const before = readSetUpFiles(scratch)
+
+      const { status, stdout } = run(scratch, ['project', 'setup'])
+
+      expect({ status, answer: JSON.parse(stdout), files: readSetUpFiles(scratch) }).toStrictEqual({
+        status: 1,
+        answer: {
+          error: {
+            code: 'ci-alone',
+            problem: expect.any(String),
+            fix: expect.stringMatching(/--ci-only.*--target <target>/u),
+          },
+        },
+        files: before,
+      })
+    })
+  })
+
+  describe('Scenario: A project that is released, set up for its CI alone', () => {
+    it('refuses, writing nothing, naming release.yml', () => {
+      using scratch = createCheckedMonorepo()
+      run(scratch, ['project', 'setup'])
+      const before = readSetUpFiles(scratch)
+
+      const { status, stdout } = run(scratch, ['project', 'setup', '--ci-only'])
+
+      expect({ status, answer: JSON.parse(stdout), files: readSetUpFiles(scratch) }).toStrictEqual({
+        status: 1,
+        answer: {
+          error: {
+            code: 'project-released',
+            problem: expect.stringContaining('release.yml'),
+            fix: expect.any(String),
+          },
+        },
+        files: before,
+      })
+    })
+  })
+
+  describe('Scenario: A project with a CI workflow of its own, set up for its CI alone', () => {
+    it('refuses with destructive-action, naming the workflow and the command that replaces it, and writes nothing', () => {
+      using scratch = createCheckedMonorepo({ [CHECK_WORKFLOW]: createCiWorkflowFixture('check') })
+      const before = readSetUpFiles(scratch)
+
+      const { status, stdout } = run(scratch, ['project', 'setup', '--ci-only'])
+
+      expect({ status, answer: JSON.parse(stdout), files: readSetUpFiles(scratch) }).toStrictEqual({
+        status: 1,
+        answer: {
+          error: {
+            code: 'destructive-action',
+            paths: [CHECK_WORKFLOW],
+            problem: `the project wrote its own CI workflow, which mine would replace: ${CHECK_WORKFLOW}`,
+            fix: `release-it-config project setup --ci-only --allow-destructive ${CHECK_WORKFLOW}`,
+          },
+        },
+        files: before,
+      })
+    })
+  })
+
+  describe("Scenario: The owner lets the setup replace the project's own CI workflow", () => {
+    it('removes the workflow named and writes mine, the answer naming both', () => {
+      using scratch = createCheckedMonorepo({ [CHECK_WORKFLOW]: createCiWorkflowFixture('check') })
+
+      const { status, stdout } = run(scratch, [
+        'project',
+        'setup',
+        '--ci-only',
+        '--allow-destructive',
+        CHECK_WORKFLOW,
+      ])
+
+      expect({
+        status,
+        answer: JSON.parse(stdout),
+        workflows: scratch.project.listFiles('.github/workflows'),
+        ci: scratch.project.readText('.github/workflows/main.yml')?.split('\n')[0],
+      }).toStrictEqual({
+        status: 0,
+        answer: {
+          written: [
+            '.github/workflows/main.yml',
+            '.github/workflows/vulnerability-fix.yml',
+            'package.json',
+          ],
+          removed: [CHECK_WORKFLOW],
+        },
+        workflows: ['main.yml', 'vulnerability-fix.yml'],
+        ci: CI_WORKFLOW_MARKER,
+      })
+    })
+  })
+
+  describe('Scenario: --ci-only with --target', () => {
+    it('is a usage error naming the two options, and writes nothing', () => {
+      using scratch = createCheckedMonorepo()
+      const before = readSetUpFiles(scratch)
+
+      const { status, stdout } = run(scratch, ['project', 'setup', '--ci-only', '--target', 'npm'])
+
+      expect({ status, answer: JSON.parse(stdout), files: readSetUpFiles(scratch) }).toStrictEqual({
+        status: 2,
+        answer: createConflictAnswer('--target'),
+        files: before,
+      })
+    })
+  })
+
+  describe('Scenario: --ci-only with --private', () => {
+    it('is a usage error naming the two options, and writes nothing', () => {
+      using scratch = createCheckedMonorepo()
+      const before = readSetUpFiles(scratch)
+
+      const { status, stdout } = run(scratch, ['project', 'setup', '--ci-only', '--private'])
+
+      expect({ status, answer: JSON.parse(stdout), files: readSetUpFiles(scratch) }).toStrictEqual({
+        status: 2,
+        answer: createConflictAnswer('--private'),
+        files: before,
+      })
+    })
+  })
+
+  describe('Scenario: --ci-only with --after', () => {
+    it('is a usage error naming the two options, and writes nothing', () => {
+      using scratch = createCheckedMonorepo()
+      const before = readSetUpFiles(scratch)
+
+      const { status, stdout } = run(scratch, ['project', 'setup', '--ci-only', '--after', 'CI'])
+
+      expect({ status, answer: JSON.parse(stdout), files: readSetUpFiles(scratch) }).toStrictEqual({
+        status: 2,
+        answer: createConflictAnswer('--after'),
+        files: before,
+      })
+    })
+  })
+
+  describe('Scenario: A project already set up for its CI alone', () => {
+    it('writes nothing, and exits with 0', () => {
+      using scratch = createCheckedMonorepo()
+      run(scratch, ['project', 'setup', '--ci-only'])
+      const before = readSetUpFiles(scratch)
+
+      const { status, stdout } = run(scratch, ['project', 'setup', '--ci-only'])
+
+      expect({ status, answer: JSON.parse(stdout), files: readSetUpFiles(scratch) }).toStrictEqual({
+        status: 0,
+        answer: { written: [], removed: [] },
+        files: before,
+      })
     })
   })
 })

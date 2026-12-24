@@ -21,6 +21,7 @@ on every run, so nothing gets published by surprise:
 | `project setup --target npm`             | GitHub release, and npm                                       |
 | `project setup --target github-packages` | GitHub release, and GitHub Packages, for my private tools     |
 | `project setup --target github-release`  | GitHub release alone, to stop publishing                      |
+| `project setup --ci-only`                | No release: the project gets its CI alone                     |
 
 The setup keeps `private` in `package.json` in line with that, for a single package:
 
@@ -42,6 +43,23 @@ The setup writes:
 - the release scripts and release-it's development dependencies in `package.json`.
 
 I can run it again at any time: it only writes what changed.
+
+### A project I do not release
+
+`project setup --ci-only` gives it its CI and nothing of a release: `main.yml`,
+`vulnerability-fix.yml`, and this package in `devDependencies`, which the daily fix runs. I run
+`pnpm install` after it, since the CI installs from the lock file.
+
+When the project has a CI workflow of its own, the setup writes nothing and names it. On my yes, it
+replaces it:
+
+```sh
+release-it-config project setup --ci-only --allow-destructive .github/workflows/check.yml
+```
+
+What that workflow checked and mine does not goes in the project's `check:own` script. A later run
+needs `--ci-only` again, or `--target` to start releasing the project. A project that has a
+`release.yml` is refused.
 
 ## Before the setup
 

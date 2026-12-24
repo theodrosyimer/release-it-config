@@ -1,0 +1,22 @@
+[
+  {
+    "id": "parser-command-line-package",
+    "decision": "The command line is read by answerCommandLine of @thyi/command-line, over the definition its defineCommandLine made (src/release/contracts/command-line.ts)",
+    "reason": "The parser matrix (rules/designing-clis-for-agents-not-humans.md, §1, 'Which parser: a decision of design time'), its row 'Few commands and options, used only by agents: a published package, a skill's entry point': four commands and five options of its own, and the package is published. The usage, the recorded contract and what the program accepts come from one definition, so they cannot differ",
+    "evidence": "src/cli.ts, answerCommandLine; src/release/contracts/command-line.ts, defineCommandLine; package.json, dependencies",
+    "refused": [
+      "@effect/cli: the row of an application layer written in Effect, which this one is not",
+      "Node's util.parseArgs: the row of a package that cannot depend on @thyi/command-line, and this one does",
+      "Commander: the row of many commands with options of their own, or of a help screen a person reads"
+    ]
+  },
+  {
+    "id": "parser-read-again-for-ci-only",
+    "decision": "The matrix was read again when --ci-only and --allow-destructive were added (2026-12-24), and the parser stays: --allow-destructive is its repeated option, and the one rule it has no setting for, --ci-only excluding --target, --after and --private, is a refusal of the slice set-up-ci-alone, answered as the usage fault",
+    "reason": "The same section, 'When to choose again': an option that needs a rule util.parseArgs has no setting for, two options that exclude each other among them, moves a command line to Commander. That sentence is about util.parseArgs; here one exclusion, stated in one function, costs less than a second parser and a second definition of the command line. More exclusions, or a person reading --help, is when to read it again",
+    "evidence": "src/release/slices/set-up-ci-alone/set-up-ci-alone.handler.ts, findReleaseOption; src/cli.integration.test.ts, the scenarios '--ci-only with --target', '--ci-only with --private' and '--ci-only with --after'",
+    "refused": [
+      "Commander's conflicts for one exclusion: the recorded contract is read from defineCommandLine, so its definition would be written twice"
+    ]
+  }
+]

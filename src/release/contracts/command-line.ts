@@ -23,6 +23,16 @@ export const COMMAND_LINE = {
         description:
           'The CI workflow the release waits for, by its name, when the project has several.',
       },
+      'ci-only': {
+        description:
+          'Gives a project that is not released its CI alone: my CI workflow and my daily vulnerability fix, and nothing of a release. Never with `--target`, `--after` or `--private`, which are about a release.',
+      },
+      'allow-destructive': {
+        value: 'path',
+        repeated: true,
+        description:
+          "With `--ci-only`, a CI workflow of the project's own that mine may replace, as the fault `destructive-action` named it, on the user's yes.",
+      },
       private: {
         description:
           'Makes the package private, so nothing can publish it, not even by hand. For a single package whose target publishes to no registry.',
@@ -30,9 +40,10 @@ export const COMMAND_LINE = {
     },
     commands: {
       'project setup': {
-        options: ['target', 'after', 'private'],
+        options: ['target', 'after', 'private', 'ci-only', 'allow-destructive'],
+        writes: 'project-files',
         description:
-          "Sets a project up for its releases, once, from its root. It is safe to run again: it only writes what changed. When the project cannot release with it, it writes nothing and says why (`faults`). Answers `{ target, chainedAfter, written, keptChecks, monorepoPackages, packageManager, nodeVersion, npm, private, byHand }`, each only when it applies. When a step on npm fails, the project is set up all the same: `npm` then holds the step, its problem and its fix, and the exit status is 1. `private` holds what it did with package.json's own `private` (`privateOutcomes`).",
+          "Sets a project up for its releases, once, from its root. It is safe to run again: it only writes what changed. When the project cannot release with it, it writes nothing and says why (`faults`). Answers `{ target, chainedAfter, written, keptChecks, monorepoPackages, packageManager, nodeVersion, npm, private, byHand }`, each only when it applies. When a step on npm fails, the project is set up all the same: `npm` then holds the step, its problem and its fix, and the exit status is 1. `private` holds what it did with package.json's own `private` (`privateOutcomes`). With `--ci-only`, it gives a project that is not released its CI alone (`inDetail`, `ciAlone`), and answers `{ written, removed }`.",
       },
       'skill stamp': {
         word: { name: 'version' },
@@ -73,6 +84,11 @@ export const COMMAND_LINE = {
       'target-missing': {
         problem: 'The project publishes today, and the run names no `--target`.',
         fix: 'name its target with --target, to keep publishing or to stop',
+      },
+      'ci-alone': {
+        problem:
+          'The project was set up with `--ci-only`, and the run names neither `--ci-only` nor `--target`.',
+        fix: 'name --ci-only to keep its CI alone, or --target to release it',
       },
       'other-registry': {
         problem: "`--target npm`, but `publishConfig.registry` is not npm's.",
@@ -136,6 +152,15 @@ export const COMMAND_LINE = {
         problem: '`--after` names a workflow that does not exist.',
         fix: 'name one of the workflows the fault lists',
       },
+      'project-released': {
+        problem: '`--ci-only`, but `.github/workflows/release.yml` releases the project.',
+        fix: 'drop --ci-only to keep its release, or remove release.yml to stop it',
+      },
+      'destructive-action': {
+        problem:
+          'With `--ci-only`, the project has a CI workflow of its own (`paths`), which mine would replace. Nothing is written until each one is named.',
+        fix: 'ask the user whether to replace them; on their yes, run the command the fault gives',
+      },
       'front-matter-missing': {
         problem: 'A `SKILL.md` has no front matter to hold its version. It stops the release.',
         fix: 'write its front matter between two --- lines at the top of the file',
@@ -159,6 +184,13 @@ export const COMMAND_LINE = {
           "Every workspace package that is not private is published, at the root's version, with `pnpm -r publish --access public`. When all are private, the repository makes one GitHub release.",
         firstPublish:
           'With `--target npm`, from a terminal, it also does what `package publish` does: on the run that opts in, or while npm does not hold the latest release.',
+      },
+      ciAlone: {
+        what: 'With `--ci-only`, for a project that is not released, a single package or a monorepo: my CI workflow, my daily vulnerability fix, and this package in `devDependencies`, which that fix runs. It writes nothing of a release: no `release.yml`, no `.release-it.json`, no release script. Run `pnpm install` after it, since the CI installs from the lock file.',
+        ownCi:
+          "A CI workflow of the project's own is replaced only on the user's yes: the setup first refuses with `destructive-action`, naming each one, and `--allow-destructive <path>`, once per path, removes it. What it ran that mine does not goes in the project's `check:own` script.",
+        everyRun:
+          'A later run names `--ci-only` again, or `--target` to start releasing the project: with neither, it is refused.',
       },
       writes: {
         '.release-it.json':

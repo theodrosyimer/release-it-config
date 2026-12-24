@@ -25,6 +25,10 @@ import { NodeProject } from '#/release/infrastructure/project/node-project'
 import { readTestConfigContract } from '#/release/infrastructure/test-config/read-test-config-contract'
 import { FixVulnerabilitiesHandler } from '#/release/slices/fix-vulnerabilities/fix-vulnerabilities.handler'
 import { PublishToNpmHandler } from '#/release/slices/publish-to-npm/publish-to-npm.handler'
+import {
+  SetUpCiAloneHandler,
+  type SetUpCiAloneInput,
+} from '#/release/slices/set-up-ci-alone/set-up-ci-alone.handler'
 import type { PrivateOutcome } from '#/release/slices/set-up-project/private-field'
 import {
   type SetUpNpmOutcome,
@@ -79,6 +83,8 @@ const setupOptionsSchema = z.object({
   target: z.enum(RELEASE_TARGET_NAMES).optional(),
   after: z.string().optional(),
   private: z.literal(true).optional(),
+  'ci-only': z.literal(true).optional(),
+  'allow-destructive': z.array(z.string()).default([]),
 })
 
 /** What was done on npm, one line, from the command line's words. */
@@ -152,17 +158,53 @@ type Refusal<Code extends string> = {
   readonly code: Code
   readonly problem: string
   readonly fix: string
+  /** What a destructive action would replace or remove. */
+  readonly paths?: ReadonlyArray<string>
 }
 
-const refuse = <Code extends string>({ code, problem, fix }: Refusal<Code>): Answer<Code> => ({
+const refuse = <Code extends string>({
+  code,
+  paths,
+  problem,
+  fix,
+}: Refusal<Code>): Answer<Code> => ({
   _tag: 'Refused',
-  fault: { code, problem, fix },
+  fault: { code, ...(paths !== undefined && { paths }), problem, fix },
 })
 
 const isInTerminal = (): boolean => process.stdin.isTTY === true && process.stdout.isTTY === true
 
 const root = process.cwd()
 const project = new NodeProject(root)
+
+/** Gives the project its CI alone, for `project setup --ci-only`. */
+const setUpCiAlone = async (
+  options: Pick<SetUpCiAloneInput, 'target' | 'after' | 'makesPrivate' | 'allowedPaths'>,
+) => {
+  const answer = new SetUpCiAloneHandler(
+    project,
+    new GitCliRepository(root),
+    new PnpmWorkspace(root),
+    new OxfmtFormatter(root),
+  ).execute({
+    ...options,
+    ciTemplate: readOwnCiTemplate(),
+    vulnerabilityFixTemplate: readOwnVulnerabilityFixTemplate(),
+    testConfig: await readTestConfigContract(root),
+    version: readOwnVersions().sharedConfiguration,
+  })
+
+  if (answer._tag === 'Refused') return refuse(answer.error)
+
+  return {
+    _tag: 'Done',
+    value: { written: answer.written, removed: answer.removed },
+    text: [
+      ...answer.written.map((path) => `wrote ${path}`),
+      ...answer.removed.map((path) => `removed ${path}`),
+    ],
+  } as const
+}
 
 await answerCommandLine(COMMAND_LINE, process.argv.slice(2), {
   'package publish': () => {
@@ -220,7 +262,15 @@ await answerCommandLine(COMMAND_LINE, process.argv.slice(2), {
     }
   },
   'project setup': async ({ options }) => {
-    const { target, after, private: makesPrivate } = setupOptionsSchema.parse(options)
+    const {
+      target,
+      after,
+      private: makesPrivate,
+      'ci-only': isCiOnly,
+      'allow-destructive': allowedPaths,
+    } = setupOptionsSchema.parse(options)
+
+    if (isCiOnly === true) return setUpCiAlone({ target, after, makesPrivate, allowedPaths })
     const answer = new SetUpProjectHandler(
       project,
       new GitCliRepository(root),

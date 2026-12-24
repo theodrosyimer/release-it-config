@@ -1,5 +1,5 @@
 /** The project on the disk: every path from its root, the folder the setup runs in. */
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 import type { ProjectPort } from '#/release/domain/project.port'
@@ -21,6 +21,10 @@ export class NodeProject implements ProjectPort {
     const file = join(this.root, path)
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file, text)
+  }
+
+  remove(path: string): void {
+    rmSync(join(this.root, path))
   }
 
   listFiles(folder: string): Array<string> {

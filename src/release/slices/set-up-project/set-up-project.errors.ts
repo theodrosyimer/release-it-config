@@ -1,14 +1,9 @@
 /**
  * What `release-it-config project setup` refuses: each refusal writes nothing, and is a fault the command
- * line answers, its code, its problem and its fix.
+ * line answers, its code, its problem and its fix. What every setup refuses is in
+ * `src/release/shared/project-setup.errors.ts`.
  */
-
-export class NoPackageJsonError {
-  readonly _tag = 'NoPackageJsonError'
-  readonly code = 'no-package-json'
-  readonly problem = 'the folder has no package.json, which release-it releases from'
-  readonly fix = 'run the setup at the root of a Node project'
-}
+import type { ProjectSetupError } from '#/release/shared/project-setup.errors'
 
 export class OtherReleaseConfigurationError {
   readonly _tag = 'OtherReleaseConfigurationError'
@@ -43,6 +38,15 @@ export class TargetMissingError {
     this.problem = `the project publishes to ${publishing} today, and a run with no --target makes the GitHub release alone, which would stop it`
     this.fix = `run the setup again with --target ${publishing} to keep publishing, or --target github-release to stop`
   }
+}
+
+export class CiAloneError {
+  readonly _tag = 'CiAloneError'
+  readonly code = 'ci-alone'
+  readonly problem =
+    'the project has its CI alone today, and a run with neither --ci-only nor --target would start to release it'
+  readonly fix =
+    'run the setup again with --ci-only to keep its CI alone, or with --target <target> to release it'
 }
 
 export class PackageScopeError {
@@ -157,18 +161,6 @@ export class CheckedDocumentInvalidError {
   }
 }
 
-export class MainWorkflowTakenError {
-  readonly _tag = 'MainWorkflowTakenError'
-  readonly code = 'main-workflow-taken'
-  readonly problem: string
-  readonly fix =
-    'rename the file, or make it run on push and on pull requests, then run the setup again'
-
-  constructor(name: string) {
-    this.problem = `the setup writes the CI workflow to .github/workflows/main.yml, where the project has a workflow of its own that is no CI: ${name}`
-  }
-}
-
 export class UnknownCiWorkflowError {
   readonly _tag = 'UnknownCiWorkflowError'
   readonly code = 'ci-workflow-unknown'
@@ -180,47 +172,12 @@ export class UnknownCiWorkflowError {
   }
 }
 
-/** A script the CI workflow runs that the project lacks, and the command that writes it. */
-export type MissingScript = { name: string; setUpBy: string }
-
-export class MissingTestScriptsError {
-  readonly _tag = 'MissingTestScriptsError'
-  readonly code = 'script-missing'
-  readonly problem: string
-  readonly fix: string
-
-  constructor(missing: Array<MissingScript>) {
-    const commands = [...new Set(missing.map(({ setUpBy }) => `\`${setUpBy}\``))]
-    this.problem = `the CI workflow the setup writes runs scripts package.json does not have: ${missing.map(({ name }) => name).join(', ')}`
-    this.fix = `run ${commands.join(', then ')}, which write them, then run the setup again`
-  }
-}
-
-export class OutputOutsideDistError {
-  readonly _tag = 'OutputOutsideDistError'
-  readonly code = 'output-outside-dist'
-  readonly problem: string
-  readonly fix =
-    'make the build write to dist, and name its files there in package.json, then run the setup again'
-
-  constructor(entryPoint: string) {
-    this.problem = `package.json names ${entryPoint}, which the build writes outside dist: dist is the one folder the CI workflow the setup writes tests, and the release publishes`
-  }
-}
-
-export class TestConfigMissingError {
-  readonly _tag = 'TestConfigMissingError'
-  readonly code = 'test-config-missing'
-  readonly problem =
-    "the CI workflow the setup writes runs @thyi/test-config's scripts, and the project does not install @thyi/test-config"
-  readonly fix = 'run `pnpm dlx @thyi/test-config project setup`, then run the setup again'
-}
-
 export type SetUpProjectError =
-  | NoPackageJsonError
+  | ProjectSetupError
   | OtherReleaseConfigurationError
   | OtherRegistryError
   | TargetMissingError
+  | CiAloneError
   | PackageScopeError
   | NoGithubRepositoryError
   | NoPackageNameError
@@ -232,8 +189,4 @@ export type SetUpProjectError =
   | PrivateRefusedError
   | SeveralCiWorkflowsError
   | CheckedDocumentInvalidError
-  | MainWorkflowTakenError
   | UnknownCiWorkflowError
-  | MissingTestScriptsError
-  | TestConfigMissingError
-  | OutputOutsideDistError

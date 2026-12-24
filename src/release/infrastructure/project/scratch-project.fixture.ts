@@ -81,6 +81,37 @@ export const createMonorepoFilesFixture = (publicPackages = true): Record<string
   'apps/web/package.json': `${JSON.stringify({ name: '@acme/web', version: '1.2.0', private: true })}\n`,
 })
 
+/**
+ * A private monorepo as oxc-config's, fitness's and test-config's setups leave one: their scripts, no
+ * build, no workflow and no release, its root's scripts completed by the ones given.
+ */
+export const createCheckedMonorepoFilesFixture = (
+  rootScripts: Record<string, string> = {},
+): Record<string, string> => {
+  const createManifest = (name: string): string =>
+    `${JSON.stringify({ name, private: true, scripts: { 'ts:check': 'tsc', 'test:unit': 'vitest run' } })}\n`
+
+  return {
+    '.nvmrc': 'v26.14.0\n',
+    'fitness.config.json': '{}\n',
+    'pnpm-workspace.yaml': 'packages:\n  - "packages/*"\n',
+    'package.json': createPackageJsonFixture({
+      name: 'acme',
+      private: true,
+      scripts: {
+        'format:check': 'oxfmt --check',
+        'lint:check': 'oxlint && turbo run lint:check',
+        'test:integration': 'turbo run test:integration',
+        'test:e2e': 'turbo run test:e2e',
+        ...rootScripts,
+      },
+      devDependencies: { turbo: '2.11.14' },
+    }),
+    'packages/core/package.json': createManifest('@acme/core'),
+    'packages/hours/package.json': createManifest('@acme/hours'),
+  }
+}
+
 /** A CI workflow that runs on push and on pull requests, with the name and the steps given. */
 export const createCiWorkflowFixture = (
   name: string,

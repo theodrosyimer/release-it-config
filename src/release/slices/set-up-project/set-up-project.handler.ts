@@ -8,8 +8,6 @@
 import type { Executable } from '#/core/executable'
 import {
   CI_WORKFLOW_PATH,
-  CONTRACT_FILE_PATH,
-  FITNESS_CONFIGURATION_PATH,
   NODE_VERSION_PATH,
   OTHER_RELEASE_CONFIGURATION_PATHS,
   OXFMT_CONFIGURATION_MODULE_PATH,
@@ -43,22 +41,21 @@ import {
 } from '#/release/domain/package-json'
 import type { ProjectPort } from '#/release/domain/project.port'
 import type { RepositoryPort } from '#/release/domain/repository.port'
+import { type WorkspacePort, getPublishedPackageNames } from '#/release/domain/workspace.port'
+import { NO_DOCUMENTS, listDocuments } from '#/release/shared/checked-documents'
+import { CI_WORKFLOW_NAME, isWrittenBySetup } from '#/release/shared/ci-workflow'
+import { CiWorkflowWriter } from '#/release/shared/ci-workflow-writer'
+import { NoPackageJsonError } from '#/release/shared/project-setup.errors'
 import {
-  type WorkspacePackage,
-  type WorkspacePort,
-  getPublishedPackageNames,
-} from '#/release/domain/workspace.port'
-import {
-  type Documents,
-  NO_DOCUMENTS,
-  listDocuments,
-} from '#/release/slices/set-up-project/checked-documents'
-import {
-  CI_WORKFLOW_NAME,
-  createCiWorkflow,
-  findMissingScripts,
-  isWrittenBySetup,
-} from '#/release/slices/set-up-project/ci-workflow'
+  type ProjectWorkflow,
+  getActionPins,
+  readProjectWorkflows,
+  useCleanInstall,
+  usePins,
+} from '#/release/shared/project-workflows'
+import { type Refusal, isRefusal, refuse } from '#/release/shared/refusal'
+import type { TestConfigContract } from '#/release/shared/test-config-contract'
+import { writeProjectFiles } from '#/release/shared/write-project-files'
 import {
   addToOxfmtConfigurationModule,
   addToOxfmtIgnore,
@@ -71,41 +68,29 @@ import {
   planPrivate,
 } from '#/release/slices/set-up-project/private-field'
 import {
-  type ProjectWorkflow,
-  getActionPins,
-  readProjectWorkflows,
-  useCleanInstall,
-  usePins,
-} from '#/release/slices/set-up-project/project-workflows'
-import {
   createReleaseConfiguration,
   getProjectChecks,
 } from '#/release/slices/set-up-project/release-configuration'
 import { createReleaseWorkflow } from '#/release/slices/set-up-project/release-workflow'
 import {
   CheckedDocumentInvalidError,
-  MainWorkflowTakenError,
+  CiAloneError,
   MissingPackageScriptError,
-  MissingTestScriptsError,
   NoGithubRepositoryError,
-  NoPackageJsonError,
   NoPackageNameError,
   NothingToPublishError,
   OtherPackageManagerError,
   OtherRegistryError,
   OtherReleaseConfigurationError,
-  OutputOutsideDistError,
   PackageScopeError,
   PrivateRefusedError,
   type SetUpProjectError,
   SeveralCiWorkflowsError,
   TargetMissingError,
-  TestConfigMissingError,
   UnknownCiWorkflowError,
   VerdaccioTargetError,
   VersionBehindTagError,
 } from '#/release/slices/set-up-project/set-up-project.errors'
-import type { TestConfigContract } from '#/release/slices/set-up-project/test-config-contract'
 
 export type SetUpProjectInput = {
   /** The target `--target` names; none reads it from package.json. */
@@ -155,15 +140,7 @@ export type SetUpProjectAnswer =
       /** What it did with package.json's `private`; none when it left it with nothing to say. */
       privateField: PrivateOutcome | undefined
     }
-  | { _tag: 'Refused'; error: SetUpProjectError }
-
-type Refusal = { _tag: 'Refused'; error: SetUpProjectError }
-
-const refuse = (error: SetUpProjectError): Refusal => ({ _tag: 'Refused', error })
-
-/** A step answers a string, or nothing, when it goes on: an object is its refusal. */
-const isRefusal = <Value extends string | undefined>(value: Value | Refusal): value is Refusal =>
-  typeof value === 'object'
+  | Refusal<SetUpProjectError>
 
 /**
  * Whether the project's release workflow publishes to npm, `pnpm publish` or, in a monorepo,
@@ -188,6 +165,11 @@ const findPublishingTarget = (
 const isPublishingToNpm = (workflows: Array<ProjectWorkflow>): boolean =>
   findPublishingTarget(workflows) === 'npm'
 
+/** Whether the setup gave the project its CI alone, with `--ci-only`: my CI workflow, and no release. */
+const hasCiAlone = (workflows: Array<ProjectWorkflow>): boolean =>
+  workflows.some(({ text }) => isWrittenBySetup(text)) &&
+  !workflows.some(({ path }) => path === RELEASE_WORKFLOW_PATH)
+
 const RELEASE_VERSION_PATTERN = /^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/
 
 export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpProjectAnswer> {
@@ -195,6 +177,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
   readonly repository: RepositoryPort
   readonly workspace: WorkspacePort
   readonly formatter: FormatterPort
+  readonly ciWorkflowWriter: CiWorkflowWriter
   readonly npmPublisher: NpmPublisher
 
   constructor(
@@ -208,6 +191,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     this.repository = repository
     this.workspace = workspace
     this.formatter = formatter
+    this.ciWorkflowWriter = new CiWorkflowWriter(project, repository, workspace)
     this.npmPublisher = new NpmPublisher(repository, npmRegistry)
   }
 
@@ -266,33 +250,25 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     const foundCiWorkflow = this.findCiWorkflow(workflows, after)
 
     if (isRefusal(foundCiWorkflow)) return foundCiWorkflow
-    const ownMainWorkflow = workflows.find(
-      ({ path, text }) => path === CI_WORKFLOW_PATH && !isWrittenBySetup(text),
-    )
-
-    if (foundCiWorkflow === undefined && ownMainWorkflow !== undefined)
-      return refuse(new MainWorkflowTakenError(ownMainWorkflow.name))
     const documents = listDocuments(packageJson, {
-      docsHoldPackage: this.holdsPackageInDocs(),
+      docsHoldPackage: this.ciWorkflowWriter.holdsPackageInDocs(),
       // The setup gives a package its files field only when it names an entry point; a monorepo
       // publishes its packages, never its root
       publishesEveryFile:
         releaseTarget !== 'github-release' &&
         packageJson.files === undefined &&
         getEntryPoints(packageJson).length === 0 &&
-        this.listMemberPackages().length === 0,
+        this.ciWorkflowWriter.listMemberPackages().length === 0,
     })
     const writtenCiWorkflow =
       foundCiWorkflow === undefined
-        ? this.writeCiWorkflow(
+        ? this.ciWorkflowWriter.write({
             packageJson,
+            workflows,
             documents,
-            usePins(
-              ciTemplate,
-              getActionPins(workflows.filter(({ path }) => path === CI_WORKFLOW_PATH)),
-            ),
+            template: ciTemplate,
             testConfig,
-          )
+          })
         : undefined
 
     if (isRefusal(writtenCiWorkflow)) return writtenCiWorkflow
@@ -315,7 +291,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
 
     // In a monorepo, each package's `private` says whether it is published: never the setup's to change
     const privateField =
-      this.listMemberPackages().length > 0
+      this.ciWorkflowWriter.listMemberPackages().length > 0
         ? undefined
         : planPrivate({
             isPrivate: packageJson.private === true,
@@ -347,7 +323,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
           hasBuildScript: hasScript(packageJson, 'build'),
           downloadsCompiledOutput:
             writtenCiWorkflow !== undefined && hasScript(packageJson, 'build'),
-          isArchived: this.listMemberPackages().length > 0,
+          isArchived: this.ciWorkflowWriter.listMemberPackages().length > 0,
           isMonorepo,
           // A CI of the project's own runs for every push: the release then takes its commit alone
           documents: writtenCiWorkflow === undefined ? NO_DOCUMENTS : documents,
@@ -409,14 +385,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
         ? undefined
         : this.npmPublisher.signInAndPublish(npmPlan, hasScript(packageJson, 'build'), isMonorepo)
 
-    const written = [...files].flatMap(([path, printed]) => {
-      const text = this.formatter.format(path, printed)
-
-      if (this.project.readText(path) === text) return []
-      this.project.writeText(path, text)
-
-      return [path]
-    })
+    const written = writeProjectFiles(this.project, this.formatter, files)
 
     return {
       _tag: 'SetUp',
@@ -445,19 +414,21 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     packageJson: PackageJson,
     named: ReleaseTarget | undefined,
     workflows: Array<ProjectWorkflow>,
-  ): ReleaseTarget | Refusal {
+  ): ReleaseTarget | Refusal<SetUpProjectError> {
     // Publishing is named on every run: one with no --target never stops it unseen (owner,
     // 2026-12-21)
     const publishing = findPublishingTarget(workflows)
 
     if (named === undefined && publishing !== undefined)
       return refuse(new TargetMissingError(publishing))
+
+    if (named === undefined && hasCiAlone(workflows)) return refuse(new CiAloneError())
     const target = named ?? readTarget(packageJson)
 
     if (
       (target === 'npm' || target === 'github-packages') &&
       packageJson.private === true &&
-      this.listMemberPackages().length > 0 &&
+      this.ciWorkflowWriter.listMemberPackages().length > 0 &&
       getPublishedPackageNames(this.workspace.listPackages()).length === 0
     )
       return refuse(new NothingToPublishError(target))
@@ -492,7 +463,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
   }
 
   /** What `--private` cannot go with: a target that publishes, or a monorepo. */
-  checkPrivate(target: ReleaseTarget): Refusal | undefined {
+  checkPrivate(target: ReleaseTarget): Refusal<SetUpProjectError> | undefined {
     if (target === 'npm' || target === 'github-packages')
       return refuse(
         new PrivateRefusedError({
@@ -501,7 +472,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
         }),
       )
 
-    if (this.listMemberPackages().length > 0)
+    if (this.ciWorkflowWriter.listMemberPackages().length > 0)
       return refuse(
         new PrivateRefusedError({
           problem:
@@ -514,7 +485,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
   }
 
   /** release-it starts from package.json's version: it must be the latest tag's. */
-  checkVersion(packageJson: PackageJson): Refusal | undefined {
+  checkVersion(packageJson: PackageJson): Refusal<SetUpProjectError> | undefined {
     const tag = this.repository.findLatestTag()
     const tagVersion = tag === undefined ? undefined : RELEASE_VERSION_PATTERN.exec(tag)?.[1]
 
@@ -526,84 +497,11 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     return refuse(new VersionBehindTagError(version, tag))
   }
 
-  /** The packages of the workspace, its root left out: none for a single package. */
-  listMemberPackages(): Array<WorkspacePackage> {
-    return this.workspace.listPackages().filter(({ path }) => path !== '.')
-  }
-
-  /** The project's CI workflow, from my template and the scripts of its test-config. */
-  writeCiWorkflow(
-    packageJson: PackageJson,
-    documents: Documents,
-    template: string,
-    testConfig: TestConfigContract | undefined,
-  ): string | Refusal {
-    if (testConfig === undefined) return refuse(new TestConfigMissingError())
-    const scripts = Object.keys(packageJson.scripts ?? {})
-    const packages = this.listMemberPackages()
-    const monorepo =
-      packages.length === 0
-        ? undefined
-        : { packages, hasFitness: this.project.readText(FITNESS_CONFIGURATION_PATH) !== undefined }
-
-    const outsideDist = hasScript(packageJson, 'build')
-      ? this.findOutputOutsideDist(packageJson)
-      : undefined
-
-    if (outsideDist !== undefined) return refuse(new OutputOutsideDistError(outsideDist))
-    const missing = findMissingScripts({ template, testConfig, scripts, monorepo })
-
-    return missing.length > 0
-      ? refuse(new MissingTestScriptsError(missing))
-      : createCiWorkflow({
-          template,
-          testConfig,
-          scripts,
-          monorepo,
-          recordsContract:
-            this.project.readText(CONTRACT_FILE_PATH) !== undefined &&
-            hasDependency(packageJson, '@thyi/contract'),
-          documents,
-        })
-  }
-
-  /** Whether `docs/` holds a package, its own or the workspace's: code, which the CI must run for. */
-  holdsPackageInDocs(): boolean {
-    return (
-      this.project.readText(`docs/${PACKAGE_JSON_PATH}`) !== undefined ||
-      this.listMemberPackages().some(({ path }) => path === 'docs' || path.startsWith('docs/'))
-    )
-  }
-
-  /**
-   * An entry point the build writes outside `dist`, the one folder the CI's jobs and the release hand
-   * each other, and the only one test-config's compiled tests read; none when there is none.
-   */
-  findOutputOutsideDist(packageJson: PackageJson): string | undefined {
-    const members = this.listMemberPackages()
-      .filter(({ isPrivate }) => !isPrivate)
-      .flatMap(({ path }) => {
-        const text = this.project.readText(`${path}/${PACKAGE_JSON_PATH}`)
-
-        return text === undefined
-          ? []
-          : [{ folder: `${path}/`, packageJson: parsePackageJson(text).fields }]
-      })
-
-    return [{ folder: '', packageJson }, ...members]
-      .flatMap((published) =>
-        getEntryPoints(published.packageJson)
-          .filter((path) => !path.startsWith('dist/'))
-          .map((path) => `${published.folder}${path}`),
-      )
-      .find((path) => this.repository.isIgnored(path))
-  }
-
   /** The CI workflow the release runs after; none for a project that has none. */
   findCiWorkflow(
     workflows: Array<ProjectWorkflow>,
     after: string | undefined,
-  ): string | undefined | Refusal {
+  ): string | undefined | Refusal<SetUpProjectError> {
     if (after !== undefined) {
       const named = workflows.find((workflow) => workflow.name === after)
 

@@ -221,6 +221,19 @@ const getPublishConfig = (
   return Object.keys(rest).length > 0 ? { publishConfig: rest } : { publishConfig: undefined }
 }
 
+/**
+ * package.json with this package alone among its development dependencies, at an exact version: what
+ * the daily vulnerability fix of a project that is not released runs.
+ */
+export const addOwnDependency = ({ fields, raw }: ProjectPackageJson, version: string): string => {
+  const devDependencies = sortByKey({
+    ...fields.devDependencies,
+    [SHARED_CONFIGURATION.packageName]: version,
+  })
+
+  return `${JSON.stringify({ ...raw, devDependencies }, null, 2)}\n`
+}
+
 /** The first-publish script the setup writes: `release-it-config publish` before version 6. */
 const FIRST_PUBLISH_BY_SETUP = /^release-it-config (?:package )?publish\b/
 

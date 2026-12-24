@@ -4,6 +4,8 @@ export interface ProjectPort {
   readText: (path: string) => string | undefined
   /** Writes a file's text, making its folders. */
   writeText: (path: string, text: string) => void
+  /** Removes a file. */
+  remove: (path: string) => void
   /** The names of the files in a folder, none when the folder does not exist. */
   listFiles: (folder: string) => Array<string>
   /** The names of everything in a folder, none when the folder does not exist. */

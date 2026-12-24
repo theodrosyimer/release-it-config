@@ -6,7 +6,7 @@
 import { type Document, isMap, isSeq } from 'yaml'
 
 import type { WorkspacePackage } from '#/release/domain/workspace.port'
-import { archiveCompiledOutput } from '#/release/slices/set-up-project/compiled-output-archive'
+import { archiveCompiledOutput } from '#/release/shared/compiled-output-archive'
 
 export type Monorepo = {
   /** The workspace's packages, the root left out. */

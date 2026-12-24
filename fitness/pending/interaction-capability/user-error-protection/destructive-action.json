@@ -10,9 +10,5 @@
   {
     "rule": "interaction-capability/user-error-protection/destructive-action/writes-not-declared",
     "path": "."
-  },
-  {
-    "rule": "interaction-capability/user-error-protection/destructive-action/writes-not-declared",
-    "path": "."
   }
 ]

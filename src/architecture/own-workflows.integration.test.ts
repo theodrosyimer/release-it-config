@@ -23,13 +23,9 @@ import {
   createVulnerabilityFixTemplateFixture,
 } from '#/release/infrastructure/project/scratch-project.fixture'
 import { readTestConfigContract } from '#/release/infrastructure/test-config/read-test-config-contract'
-import { listDocuments } from '#/release/slices/set-up-project/checked-documents'
-import { CI_WORKFLOW_NAME, createCiWorkflow } from '#/release/slices/set-up-project/ci-workflow'
-import {
-  getActionPins,
-  readProjectWorkflows,
-  usePins,
-} from '#/release/slices/set-up-project/project-workflows'
+import { listDocuments } from '#/release/shared/checked-documents'
+import { CI_WORKFLOW_NAME, createCiWorkflow } from '#/release/shared/ci-workflow'
+import { getActionPins, readProjectWorkflows, usePins } from '#/release/shared/project-workflows'
 import { createReleaseWorkflow } from '#/release/slices/set-up-project/release-workflow'
 
 /** This repository holds no package under docs/, and names its published files. */
