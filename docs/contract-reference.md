@@ -99,6 +99,9 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
   - **main-workflow-taken**:
     - **problem**: The project has no CI workflow, and its `.github/workflows/main.yml`, where my CI workflow goes, is another workflow of its own.
     - **fix**: rename the file, or make it run on push and on pull requests
+  - **vulnerability-fix-taken**:
+    - **problem**: The project has no CI workflow of its own, and its `.github/workflows/vulnerability-fix.yml`, where my daily vulnerability fix goes, is a workflow of its own. With `--ci-only`, the fault is `destructive-action`.
+    - **fix**: rename the file
   - **output-outside-dist**:
     - **problem**: A package's entry point is a file the build writes outside `dist`, the one folder my CI workflow tests and the release publishes.
     - **fix**: make the build write to `dist`, and name its files there in package.json
@@ -109,7 +112,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
     - **problem**: `--after` names a workflow that does not exist.
     - **fix**: name one of the workflows the fault lists
   - **destructive-action**:
-    - **problem**: With `--ci-only`, the run would replace or remove what it did not write, or stop the releases (`paths`): a CI workflow of its own, the one at `.github/workflows/vulnerability-fix.yml`, `release.yml`, or what the project added to its release. A part of a JSON file is named by its JSON Pointer. Nothing is written until each one is named.
+    - **problem**: With `--ci-only`, the run would replace or remove what it did not write, or stop the releases (`paths`): a CI workflow of its own, the one at `.github/workflows/vulnerability-fix.yml`, a workflow that makes a release, or what the project added to its release. A part of a JSON file is named by its JSON Pointer. Nothing is written until each one is named.
     - **fix**: ask the user whether to replace or remove them; on their yes, run the command the fault gives
   - **front-matter-missing**:
     - **problem**: A `SKILL.md` has no front matter to hold its version. It stops the release.
@@ -139,15 +142,15 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
       - **firstPublish**: With `--target npm`, from a terminal, it also does what `package publish` does: on the run that opts in, or while npm does not hold the latest release.
     - **ciAlone**:
       - **what**: With `--ci-only`, for a project that is not released, or no longer, a single package or a monorepo: my CI workflow, my daily vulnerability fix, and this package in `devDependencies`, which that fix runs. It treats `packageManager`, `.nvmrc` and the other workflows as `writes` says. It writes nothing of a release: no `release.yml`, no `.release-it.json`, no release script. Run `pnpm install` after it, since the CI installs from the lock file.
-      - **ownCi**: A CI workflow of the project's own, and a `vulnerability-fix.yml` the setup did not write, are replaced only on the user's yes: the setup first refuses with `destructive-action`, naming each one, and `--allow-destructive <path>`, once per path, replaces it. My CI workflow keeps the action versions they pin. What they ran that mine do not goes in the project's `check:own` script.
-      - **endOfRelease**: A project that is released is refused with `destructive-action`, naming `release.yml` and each part of its release the setup did not write: a check or a setting it added to `.release-it.json`, or the whole file when it does not extend the shared configuration, another release-it configuration, a release script it changed. Once each is named, its releases stop: `release.yml`, `.release-it.json`, the release scripts, release-it, its changelog plugin and the GitHub Packages registry are removed. CHANGELOG.md, its entry in the formatter, the tags, and `files`, `repository`, `homepage` and `bugs` stay. When you removed `release.yml` yourself, the rest goes with no question, but for what the project added.
+      - **ownCi**: A CI workflow of the project's own, and a `vulnerability-fix.yml` the setup did not write, are replaced only on the user's yes: the setup first refuses with `destructive-action`, naming each one, and `--allow-destructive <path>`, once per path, replaces it. My two workflows keep the action versions they pin. What they ran that mine do not goes in the project's `check:own` script.
+      - **endOfRelease**: A project that is released is refused with `destructive-action`, naming `release.yml`, every other workflow whose steps run a command that makes a release (`pnpm release`, release-it, a package manager's `publish`, `vsce publish`, `gh release create`), whatever its name, and each part of its release the setup did not write: a check or a setting it added to `.release-it.json`, or the whole file when it does not extend the shared configuration, another release-it configuration, a release script it changed. Once each is named, its releases stop: those workflows, `.release-it.json`, the release scripts, release-it, its changelog plugin and the GitHub Packages registry are removed. CHANGELOG.md, its entry in the formatter, the tags, and `files`, `repository`, `homepage` and `bugs` stay. When you removed `release.yml` yourself, the rest goes with no question, but for what the project added.
       - **afterRelease**: npm and GitHub Packages keep what was published. `npm` says so, `private` says when the package can still be published by hand, and `byHand` names the secret `VSCE_PAT` to delete.
       - **everyRun**: A later run names `--ci-only` again, or `--target` to start releasing the project: with neither, it is refused.
     - **writes**:
       - **.release-it.json**: Extends the shared configuration, and keeps the project's own `before:init` checks. In a monorepo, it gives every package the root's version.
       - **.github/workflows/release.yml**: My release workflow. It runs only after CI passes on a push to this repository's own `main`, never for a pull request or a fork, and releases only the commit CI tested, without checking it again. It publishes the files CI built; when the CI workflow is not mine, it builds them itself.
       - **.github/workflows/main.yml**: My CI workflow, for a project that has none, a single package or a monorepo. It runs the scripts the project's own `@thyi/test-config` lists, read from its installed copy, and `@thyi/oxc-config`'s checks. The component tests, the mutation tests and the build are there only when the project has the script, and `contract reference check` only when it has a `contract.json` and installs `@thyi/contract`. A check only one project has goes in its `check:own` script, which the static checks run too. Each job stops at test-config's CI budget.
-      - **.github/workflows/vulnerability-fix.yml**: Runs `vulnerability fix` each day. Written only beside my CI workflow, which it starts on its branch.
+      - **.github/workflows/vulnerability-fix.yml**: Runs `vulnerability fix` each day. Written only beside my CI workflow, which it starts on its branch. Its first line says the setup wrote it: a later run updates it, and a workflow of the project's own there is never overwritten (`vulnerability-fix-taken`), but on the user's yes with `--ci-only`.
       - **package.json, scripts**: `release` and `release:dry`; for npm, `release:first-publish` too (`packageScripts`).
       - **package.json, devDependencies**: release-it, its changelog plugin and this package, at exact versions.
       - **package.json, packageManager**: This package's own pnpm, when the project names an older one or none. A newer one is kept.
@@ -302,7 +305,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
   - **description**: pnpm's lock file, which `vulnerability fix` resolves again with its overrides.
 - **vulnerabilityFixWorkflow**:
   - **path**: .github/workflows/vulnerability-fix.yml
-  - **description**: Runs `vulnerability fix` each day. The setup writes it where it writes the CI workflow, which it starts.
+  - **description**: Runs `vulnerability fix` each day. The setup writes it where it writes the CI workflow, which it starts. Its first line says the setup wrote it: a later run updates it, and keeps the versions its actions are pinned at.
 - **vulnerabilityOverrides**:
   - **path**: .github/vulnerability-overrides.json
   - **description**: The overrides `vulnerability fix` wrote: it removes those once nothing needs them, and never touches yours.

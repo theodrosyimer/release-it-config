@@ -573,6 +573,54 @@ const addToRelease = (scratch: ScratchProject): void => {
   )
 }
 
+/** A workflow of the project's own, started by a tag, with one step that runs the commands given. */
+const createTagWorkflow = (name: string, run: string): string =>
+  `name: ${name}\non:\n  push:\n    tags: ["*"]\njobs:\n  ${name}:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: ${run}\n`
+
+const OTHER_RELEASE_WORKFLOWS = [
+  '.github/workflows/release.yaml',
+  '.github/workflows/ship.yml',
+  '.github/workflows/tag.yml',
+]
+
+/** Sets a project up to be released, renames its release workflow, and gives it two of its own. */
+const releaseAtOtherPaths = (scratch: ScratchProject): void => {
+  run(scratch, ['project', 'setup'])
+  const release = scratch.project.readText(RELEASE_WORKFLOW) ?? ''
+  expect(release).toContain('pnpm release --ci')
+  scratch.project.remove(RELEASE_WORKFLOW)
+  scratch.project.writeText('.github/workflows/release.yaml', release)
+  scratch.project.writeText(
+    '.github/workflows/ship.yml',
+    createTagWorkflow('ship', 'pnpm publish --access public'),
+  )
+  scratch.project.writeText(
+    '.github/workflows/tag.yml',
+    createTagWorkflow('tag', 'gh release create "$GITHUB_REF_NAME" --generate-notes'),
+  )
+}
+
+const PAGE_WORKFLOW = '.github/workflows/page.yml'
+
+/** A workflow that runs after a release, and speaks of one everywhere but in a command it runs. */
+const MENTIONING_WORKFLOW = `name: Page
+# release.yml runs pnpm publish, then this one starts
+on:
+  workflow_run:
+    workflows: ["Release and Publish"]
+    types: [completed]
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the page
+        run: |
+          # The package itself: pnpm publish, in release.yml
+          pnpm page:build
+      - run: pnpm release:dry
+`
+
 describe('release-it-config/release/set-up-ci-alone', () => {
   describe("Scenario: A monorepo's CI alone", () => {
     it("writes the monorepo's CI and its daily vulnerability fix, and nothing of a release", () => {
@@ -863,6 +911,25 @@ describe('release-it-config/release/set-up-ci-alone', () => {
     })
   })
 
+  describe('Scenario: A vulnerability-fix.yml the setup wrote from an earlier template, for its CI alone', () => {
+    it("writes today's template in its place, asking nothing, and exits with 0", () => {
+      using scratch = createCheckedMonorepo()
+      run(scratch, ['project', 'setup', '--ci-only'])
+      const template = createVulnerabilityFixTemplateFixture()
+      const earlier = template.replace('23 7 * * *', '0 3 * * *')
+      expect(earlier).not.toBe(template)
+      scratch.project.writeText(FIX_WORKFLOW, earlier)
+
+      const { status, answer, files } = setUpCiAlone(scratch)
+
+      expect({ status, answer, workflow: files[FIX_WORKFLOW] }).toMatchObject({
+        status: 0,
+        answer: { written: [FIX_WORKFLOW], removed: [] },
+        workflow: template,
+      })
+    })
+  })
+
   describe('Scenario: A checked document that is no plain path, for its CI alone', () => {
     it('refuses with checked-document-invalid, naming the entry, and writes nothing', () => {
       using scratch = createCheckedMonorepo(
@@ -1147,6 +1214,70 @@ describe('release-it-config/release/set-up-ci-alone', () => {
         answer: {
           written: ['package.json'],
           removed: [RELEASE_WORKFLOW, '.release-it.json'],
+          byHand: [COMMAND_LINE.byHandForCiAlone.install, COMMAND_LINE.byHandForCiAlone.commit],
+        },
+        files: readSetUpFiles(neverReleased),
+      })
+    })
+  })
+
+  describe('Scenario: A project released by workflows at other paths, set up for its CI alone', () => {
+    it('refuses, naming each workflow that releases it, whatever its name, and writes nothing', () => {
+      using scratch = createCheckedMonorepo()
+      releaseAtOtherPaths(scratch)
+      const before = readSetUpFiles(scratch)
+
+      expect(setUpCiAlone(scratch)).toStrictEqual(
+        createRefusal(
+          {
+            code: 'destructive-action',
+            paths: OTHER_RELEASE_WORKFLOWS,
+            problem: `this workflow releases the project, which --ci-only stops: ${OTHER_RELEASE_WORKFLOWS.join(', ')}`,
+            fix: 'release-it-config project setup --ci-only --allow-destructive .github/workflows/release.yaml --allow-destructive .github/workflows/ship.yml --allow-destructive .github/workflows/tag.yml',
+          },
+          before,
+        ),
+      )
+    })
+  })
+
+  describe('Scenario: A workflow that only mentions a release, for its CI alone', () => {
+    it('writes the CI alone, asking nothing, and keeps the workflow as it was', () => {
+      using scratch = createCheckedMonorepo({ [PAGE_WORKFLOW]: MENTIONING_WORKFLOW })
+      using without = createCheckedMonorepo()
+      run(without, ['project', 'setup', '--ci-only'])
+
+      const { status, answer, files } = setUpCiAlone(scratch)
+
+      expect({ status, answer, files }).toStrictEqual({
+        status: 0,
+        answer: {
+          written: [MAIN_WORKFLOW, FIX_WORKFLOW, 'package.json'],
+          removed: [],
+          byHand: [COMMAND_LINE.byHandForCiAlone.install, COMMAND_LINE.byHandForCiAlone.commit],
+        },
+        files: { ...readSetUpFiles(without), [PAGE_WORKFLOW]: MENTIONING_WORKFLOW },
+      })
+    })
+  })
+
+  describe('Scenario: The owner lets the setup stop a release made by workflows at other paths', () => {
+    it('leaves none of the workflows, nor anything the setup wrote of the release', () => {
+      using scratch = createCheckedMonorepo()
+      using neverReleased = createCheckedMonorepo()
+      run(neverReleased, ['project', 'setup', '--ci-only'])
+      releaseAtOtherPaths(scratch)
+
+      const { status, answer, files } = setUpCiAlone(
+        scratch,
+        OTHER_RELEASE_WORKFLOWS.flatMap((path) => ['--allow-destructive', path]),
+      )
+
+      expect({ status, answer, files }).toStrictEqual({
+        status: 0,
+        answer: {
+          written: ['package.json'],
+          removed: [...OTHER_RELEASE_WORKFLOWS, '.release-it.json'],
           byHand: [COMMAND_LINE.byHandForCiAlone.install, COMMAND_LINE.byHandForCiAlone.commit],
         },
         files: readSetUpFiles(neverReleased),
@@ -1699,6 +1830,29 @@ describe('the published manifest', () => {
 })
 
 describe(SLICE, () => {
+  describe("Scenario: A vulnerability-fix.yml of the project's own", () => {
+    it('refuses with vulnerability-fix-taken, naming the file to rename, and writes nothing', () => {
+      using scratch = createCheckedProject({
+        ...createCheckedPackageFiles({ 'test:unit': 'vitest run' }),
+        [FIX_WORKFLOW]: OWN_FIX_WORKFLOW,
+      })
+      const before = readSetUpFiles(scratch)
+
+      const { status, stdout } = run(scratch, ['project', 'setup'])
+
+      expect({ status, answer: JSON.parse(stdout), files: readSetUpFiles(scratch) }).toStrictEqual(
+        createRefusal(
+          {
+            code: 'vulnerability-fix-taken',
+            problem: expect.stringContaining(FIX_WORKFLOW),
+            fix: 'rename the file, then run the setup again',
+          },
+          before,
+        ),
+      )
+    })
+  })
+
   describe('Scenario: The setup as npm publishes it', () => {
     it("sets packageManager to the pnpm of the setup's source package.json, run from the packed package", () => {
       const scratch = createScratch({

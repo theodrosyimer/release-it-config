@@ -222,16 +222,22 @@ its files are the owner's baseline, changed only by the owner's word.
   nothing of a release. It is named on every run: with neither `--ci-only` nor `--target` the run is
   refused, so such a project never starts to release by accident.
 - **What it did not write is replaced or removed only on the owner's yes**: a CI workflow of the
-  project's own, a `vulnerability-fix.yml` of its own, `release.yml`, and what the project added to its
-  release. The run is refused as `destructive-action`, writing nothing, until `--allow-destructive
-  <path>` names each one. Without `--ci-only`, the project's CI is kept, the release runs after it, and
-  `--allow-destructive` is refused.
-- **Once `release.yml` is allowed, what the setup wrote of the release goes with no further question**:
+  project's own, a `vulnerability-fix.yml` of its own, each workflow that releases it, and what the project
+  added to its release. The run is refused as `destructive-action`, writing nothing, until
+  `--allow-destructive <path>` names each one. Without `--ci-only`, the project's CI is kept, the release
+  runs after it, and `--allow-destructive` is refused.
+- **Once those workflows are allowed, what the setup wrote of the release goes with no further question**:
   `.release-it.json`, the release scripts, release-it and its changelog plugin, the GitHub Packages
   registry. What tells what was released stays: `CHANGELOG.md`, its entry in the formatter, the tags,
   `files`, `repository`, `homepage` and `bugs`.
-- **A `vulnerability-fix.yml` is the setup's when it does what the template does**, its action digests
-  left out (`src/release/slices/set-up-ci-alone/replaced-workflows.ts`).
+- **A `vulnerability-fix.yml` is the setup's when it starts with a first line the setup writes**
+  (`src/release/shared/vulnerability-fix-workflow.ts`): it is written again from the template. Any other is
+  the project's own: `--ci-only` asks for it, and a run without `--ci-only` refuses it. When the template's
+  first line changes, add the new one there and keep the old one.
+- **A workflow that releases the project is found by the commands its steps run**, whatever its name
+  (`src/release/slices/set-up-ci-alone/release-command.ts`): `pnpm release`, release-it, a package
+  manager's `publish`, `vsce publish`, `gh release create`. A comment, a step's name or a quoted text is no
+  command. `release.yml` is one whatever it runs.
 
 ### What other tools own
 

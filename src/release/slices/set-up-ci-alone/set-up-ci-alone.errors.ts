@@ -47,7 +47,8 @@ export class DestructiveActionError {
   readonly fix: string
 
   constructor(losses: ReadonlyArray<Loss>) {
-    this.paths = losses.map(({ path }) => path)
+    // A CI workflow of the project's own that releases it too is lost for two reasons, and named once
+    this.paths = [...new Set(losses.map(({ path }) => path))]
     this.problem = describeLosses(losses)
     this.fix = [
       'release-it-config project setup --ci-only',

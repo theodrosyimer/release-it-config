@@ -1397,6 +1397,33 @@ describe(SLICE, () => {
     })
   })
 
+  describe('Scenario: A vulnerability-fix.yml the setup wrote from an earlier template', () => {
+    it("writes today's template in its place, at the action digests the project pins", () => {
+      const scratch = createTestedPackage()
+      setUp(scratch)
+      const pinned = (scratch.project.readText(VULNERABILITY_FIX_WORKFLOW_PATH) ?? '').replace(
+        /actions\/checkout@.*/,
+        `actions/checkout@${'a'.repeat(40)} # v7.0.1`,
+      )
+      const earlier = pinned.replace('23 7 * * *', '0 3 * * *')
+      expect(earlier).not.toBe(pinned)
+      scratch.project.writeText(VULNERABILITY_FIX_WORKFLOW_PATH, earlier)
+
+      const answer = setUp(scratch)
+
+      expect({
+        answer,
+        workflow: scratch.project.readText(VULNERABILITY_FIX_WORKFLOW_PATH),
+      }).toMatchObject({
+        answer: {
+          _tag: 'SetUp',
+          written: expect.arrayContaining([VULNERABILITY_FIX_WORKFLOW_PATH]),
+        },
+        workflow: pinned,
+      })
+    })
+  })
+
   describe('Scenario: The CI workflow the setup wrote pins newer action digests', () => {
     it("keeps the project's digest and comment in every job", () => {
       const scratch = createTestedPackage()

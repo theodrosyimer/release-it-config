@@ -85,7 +85,7 @@ export const PROJECT_LAYOUT = {
   vulnerabilityFixWorkflow: {
     path: '.github/workflows/vulnerability-fix.yml',
     description:
-      'Runs `vulnerability fix` each day. The setup writes it where it writes the CI workflow, which it starts.',
+      'Runs `vulnerability fix` each day. The setup writes it where it writes the CI workflow, which it starts. Its first line says the setup wrote it: a later run updates it, and keeps the versions its actions are pinned at.',
   },
   vulnerabilityOverrides: {
     path: '.github/vulnerability-overrides.json',

@@ -5,9 +5,10 @@
  */
 import { BUDGETS, CALLED_SCRIPTS, SETUP_COMMAND, TEST_SCRIPTS } from '@thyi/test-config'
 import { describe, expect, it } from 'vitest'
-import { parse } from 'yaml'
+import { parse, stringify } from 'yaml'
 import { z } from 'zod'
 
+import { CI_WORKFLOW_PATH } from '#/release/contracts/project-layout'
 import { OxfmtFormatter } from '#/release/infrastructure/formatter/oxfmt-formatter'
 import { GitCliRepository } from '#/release/infrastructure/git/git-cli-repository'
 import { PnpmWorkspace } from '#/release/infrastructure/pnpm/pnpm-workspace'
@@ -19,6 +20,7 @@ import {
   createScratchProjectFixture,
   createVulnerabilityFixTemplateFixture,
 } from '#/release/infrastructure/project/scratch-project.fixture'
+import { CI_WORKFLOW_MARKER } from '#/release/shared/ci-workflow'
 import { testConfigContractSchema } from '#/release/shared/test-config-contract'
 import { SetUpCiAloneHandler } from '#/release/slices/set-up-ci-alone/set-up-ci-alone.handler'
 
@@ -71,6 +73,28 @@ const NEWER_CHECKOUT = `actions/checkout@${'a'.repeat(40)} # v7.0.1`
 const createPinnedFiles = (): Record<string, string> => ({
   ...createCheckedMonorepoFilesFixture(),
   [CHECK_WORKFLOW]: createCiWorkflowFixture('check', `      - uses: ${NEWER_CHECKOUT}\n`),
+})
+
+const SHIP_WORKFLOW = '.github/workflows/ship.yml'
+
+/** A workflow of the project's own, started by hand, whose one step runs the text given. */
+const createStepWorkflow = (run: string): string =>
+  stringify({
+    name: 'Ship',
+    on: 'workflow_dispatch',
+    jobs: { ship: { 'runs-on': 'ubuntu-latest', steps: [{ run }] } },
+  })
+
+/** A monorepo released nowhere the setup knows, but for a workflow whose one step runs the text given. */
+const createFilesWithStep = (run: string): Record<string, string> => ({
+  ...createCheckedMonorepoFilesFixture(),
+  [SHIP_WORKFLOW]: createStepWorkflow(run),
+})
+
+/** A monorepo whose own CI workflow also publishes it. */
+const createReleasingCiFiles = (): Record<string, string> => ({
+  ...createCheckedMonorepoFilesFixture(),
+  [CHECK_WORKFLOW]: createCiWorkflowFixture('check', '      - run: pnpm publish\n'),
 })
 
 const readPackageManager = ({ project }: ScratchProject): string | undefined =>
@@ -148,6 +172,24 @@ describe('release-it-config/release/set-up-ci-alone', () => {
     })
   })
 
+  describe('Scenario: A replaced CI workflow that pins newer action digests, for the daily fix', () => {
+    it("uses actions/checkout at the project's digest and comment, as main.yml does", () => {
+      using scratch = createScratch(createPinnedFiles())
+
+      setUpCiAlone(scratch, [CHECK_WORKFLOW])
+
+      const readCheckouts = (name: string): Array<string> => [
+        ...new Set(
+          scratch.project.readText(`.github/workflows/${name}`)?.match(/actions\/checkout@.*/g),
+        ),
+      ]
+      expect({
+        fix: readCheckouts('vulnerability-fix.yml'),
+        main: readCheckouts('main.yml'),
+      }).toStrictEqual({ fix: [NEWER_CHECKOUT], main: [NEWER_CHECKOUT] })
+    })
+  })
+
   describe('Scenario: The replacement of a CI workflow, run again', () => {
     it('writes nothing and removes nothing', () => {
       using scratch = createScratch(createPinnedFiles())
@@ -158,6 +200,83 @@ describe('release-it-config/release/set-up-ci-alone', () => {
         written: [],
         removed: [],
       })
+    })
+  })
+
+  describe('Scenario: A project released by workflows at other paths, set up for its CI alone', () => {
+    it.each([
+      'pnpm run release',
+      'pnpm -r publish --access public',
+      'pnpm --filter @acme/core publish',
+      'npm publish',
+      'yarn npm publish',
+      'bun publish',
+      'release-it --ci',
+      'pnpm exec release-it --ci',
+      'npx release-it@21.1.3 --ci',
+      'vsce publish',
+      'pnpm dlx @vscode/vsce@3 publish',
+      'if [ -n "$TAG" ]; then pnpm publish; fi',
+      'NODE_AUTH_TOKEN="$TOKEN" pnpm "publish"',
+      'pnpm \\\n  publish',
+      'url=$(gh release create v1.0.0)',
+    ])('refuses, naming the workflow whose step runs %j', (run) => {
+      using scratch = createScratch(createFilesWithStep(run))
+
+      expect(setUpCiAlone(scratch)).toMatchObject({
+        _tag: 'Refused',
+        error: { code: 'destructive-action', paths: [SHIP_WORKFLOW] },
+      })
+    })
+
+    it('names once a CI workflow of its own that releases it too', () => {
+      using scratch = createScratch(createReleasingCiFiles())
+
+      expect(setUpCiAlone(scratch)).toMatchObject({
+        _tag: 'Refused',
+        error: { code: 'destructive-action', paths: [CHECK_WORKFLOW] },
+      })
+    })
+  })
+
+  describe('Scenario: The owner lets the setup stop a release made by workflows at other paths', () => {
+    it('removes once a CI workflow of its own that releases it too', () => {
+      using scratch = createScratch(createReleasingCiFiles())
+
+      expect(setUpCiAlone(scratch, [CHECK_WORKFLOW])).toMatchObject({
+        _tag: 'SetUp',
+        removed: [CHECK_WORKFLOW],
+      })
+    })
+
+    it('writes mine over a main.yml of its own that releases it, never as removed', () => {
+      using scratch = createScratch({
+        ...createCheckedMonorepoFilesFixture(),
+        [CI_WORKFLOW_PATH]: createStepWorkflow('pnpm publish'),
+      })
+
+      expect({
+        answer: setUpCiAlone(scratch, [CI_WORKFLOW_PATH]),
+        firstLine: scratch.project.readText(CI_WORKFLOW_PATH)?.split('\n')[0],
+      }).toMatchObject({ answer: { _tag: 'SetUp', removed: [] }, firstLine: CI_WORKFLOW_MARKER })
+    })
+  })
+
+  describe('Scenario: A workflow that only mentions a release, for its CI alone', () => {
+    it.each([
+      'echo "Built; pnpm publish comes next"',
+      "echo 'Built; pnpm publish comes next'",
+      'cat <<EOF >> notes.md\npnpm publish\nEOF',
+      'pnpm exec release-it-config vulnerability fix',
+      'pnpm --filter publish test',
+      'pnpm view release-it version',
+      'gh release view v1.0.0',
+      'vsce package',
+    ])('keeps, asking nothing, the workflow whose step runs %j', (run) => {
+      using scratch = createScratch(createFilesWithStep(run))
+
+      expect(setUpCiAlone(scratch)).toMatchObject({ _tag: 'SetUp', removed: [] })
+      expect(scratch.project.readText(SHIP_WORKFLOW)).toBe(createStepWorkflow(run))
     })
   })
 

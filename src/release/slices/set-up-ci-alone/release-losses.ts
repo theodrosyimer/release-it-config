@@ -1,7 +1,7 @@
 /**
  * What a project's release holds that the setup did not write, and a run that ends it would lose:
  * each part is refused until it is allowed. What the setup wrote is never one of them, but for the
- * release workflow itself, whose removal is what stops the releases.
+ * workflows that release the project, whose removal is what stops the releases.
  */
 import { z } from 'zod'
 
@@ -10,7 +10,6 @@ import {
   OTHER_RELEASE_CONFIGURATION_PATHS,
   PACKAGE_JSON_PATH,
   RELEASE_CONFIGURATION_PATH,
-  RELEASE_WORKFLOW_PATH,
 } from '#/release/contracts/project-layout'
 import type { PackageJson } from '#/release/domain/package-json'
 import type { ProjectPort } from '#/release/domain/project.port'
@@ -72,9 +71,12 @@ const listOwnScripts = (scripts: PackageJson['scripts'] = {}): Array<string> =>
   )
 
 /** Nothing for a project that is not released: its release scripts are then no release of the setup's. */
-export const findReleaseLosses = (project: ProjectPort, packageJson: PackageJson): Array<Loss> => {
+export const findReleaseLosses = (
+  project: ProjectPort,
+  packageJson: PackageJson,
+  releaseWorkflows: ReadonlyArray<string>,
+): Array<Loss> => {
   const holds = (path: string): boolean => project.readText(path) !== undefined
-  const workflows = [RELEASE_WORKFLOW_PATH].filter(holds)
   const configurations = [
     ...listOwnConfiguration(project.readText(RELEASE_CONFIGURATION_PATH)),
     ...OTHER_RELEASE_CONFIGURATION_PATHS.filter(holds),
@@ -82,13 +84,15 @@ export const findReleaseLosses = (project: ProjectPort, packageJson: PackageJson
   ]
 
   return [
-    ...workflows.map((path) => ({
+    ...releaseWorkflows.map((path) => ({
       path,
       reason: 'this workflow releases the project, which --ci-only stops',
     })),
     ...[
       ...configurations,
-      ...(isReleased(project, packageJson) ? listOwnScripts(packageJson.scripts) : []),
+      ...(isReleased(project, packageJson, releaseWorkflows)
+        ? listOwnScripts(packageJson.scripts)
+        : []),
     ].map((path) => ({
       path,
       reason: 'the project wrote this for its release, which --ci-only stops',

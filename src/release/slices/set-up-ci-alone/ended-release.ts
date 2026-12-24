@@ -8,7 +8,6 @@ import {
   OTHER_RELEASE_CONFIGURATION_PATHS,
   PACKAGE_JSON_PATH,
   RELEASE_CONFIGURATION_PATH,
-  RELEASE_WORKFLOW_PATH,
 } from '#/release/contracts/project-layout'
 import { GITHUB_PACKAGES_REGISTRY_URL } from '#/release/contracts/release-targets'
 import { SHARED_CONFIGURATION } from '#/release/contracts/shared-configuration'
@@ -24,14 +23,23 @@ import type { ProjectWorkflow } from '#/release/shared/project-workflows'
 import { findPublishingTarget } from '#/release/shared/publishing-target'
 import { extendsSharedConfiguration } from '#/release/shared/written-release-configuration'
 
-/** The files that release the project: its release workflow, and every release-it configuration. */
-export const listReleaseFiles = (project: ProjectPort): Array<string> =>
-  [RELEASE_WORKFLOW_PATH, RELEASE_CONFIGURATION_PATH, ...OTHER_RELEASE_CONFIGURATION_PATHS].filter(
+/** The files that release the project: its release workflows, and every release-it configuration. */
+const listReleaseFiles = (
+  project: ProjectPort,
+  releaseWorkflows: ReadonlyArray<string>,
+): Array<string> => [
+  ...releaseWorkflows,
+  ...[RELEASE_CONFIGURATION_PATH, ...OTHER_RELEASE_CONFIGURATION_PATHS].filter(
     (path) => project.readText(path) !== undefined,
-  )
+  ),
+]
 
-export const isReleased = (project: ProjectPort, packageJson: PackageJson): boolean =>
-  listReleaseFiles(project).length > 0 || packageJson['release-it'] !== undefined
+export const isReleased = (
+  project: ProjectPort,
+  packageJson: PackageJson,
+  releaseWorkflows: ReadonlyArray<string>,
+): boolean =>
+  listReleaseFiles(project, releaseWorkflows).length > 0 || packageJson['release-it'] !== undefined
 
 const RELEASE_DEPENDENCIES = ['release-it', '@release-it/conventional-changelog']
 
@@ -75,6 +83,8 @@ export type EndReleaseInput = {
   project: ProjectPort
   packageJson: ProjectPackageJson
   workflows: ReadonlyArray<ProjectWorkflow>
+  /** The paths of the ones that release the project (release-workflows.ts). */
+  releaseWorkflows: ReadonlyArray<string>
   /** The workspace's packages, its root left out: none for a single package. */
   members: ReadonlyArray<WorkspacePackage>
 }
@@ -104,9 +114,10 @@ export const endRelease = ({
   project,
   packageJson,
   workflows,
+  releaseWorkflows,
   members,
 }: EndReleaseInput): EndedRelease | undefined => {
-  if (!isReleased(project, packageJson.fields)) return undefined
+  if (!isReleased(project, packageJson.fields, releaseWorkflows)) return undefined
   const publishedTo = findPublishingTarget(workflows)
   const configuration = project.readText(RELEASE_CONFIGURATION_PATH)
   // A registry beside a configuration of the project's own is the project's, for a publish by hand
@@ -114,7 +125,7 @@ export const endRelease = ({
   const withoutRelease = removeRelease(packageJson)
 
   return {
-    removed: listReleaseFiles(project),
+    removed: listReleaseFiles(project, releaseWorkflows),
     packageJson: isSetUp ? leaveOutGithubPackagesRegistry(withoutRelease) : withoutRelease,
     manifests: isSetUp ? listManifests(project, members) : [],
     left: {
@@ -124,7 +135,7 @@ export const endRelease = ({
       leavesMarketplaceSecret:
         configuration?.includes(SHARED_CONFIGURATION.extendsPaths['vscode-marketplace']) === true &&
         !workflows.some(
-          ({ path, text }) => path !== RELEASE_WORKFLOW_PATH && text.includes('VSCE_PAT'),
+          ({ path, text }) => !releaseWorkflows.includes(path) && text.includes('VSCE_PAT'),
         ),
     },
   }

@@ -59,6 +59,7 @@ import {
 import { findPublishingTarget } from '#/release/shared/publishing-target'
 import { type Refusal, isRefusal, refuse } from '#/release/shared/refusal'
 import type { TestConfigContract } from '#/release/shared/test-config-contract'
+import { takesVulnerabilityFixPlace } from '#/release/shared/vulnerability-fix-workflow'
 import { writeProjectFiles } from '#/release/shared/write-project-files'
 import {
   addToOxfmtConfigurationModule,
@@ -94,6 +95,7 @@ import {
   UnknownCiWorkflowError,
   VerdaccioTargetError,
   VersionBehindTagError,
+  VulnerabilityFixTakenError,
 } from '#/release/slices/set-up-project/set-up-project.errors'
 
 export type SetUpProjectInput = {
@@ -260,6 +262,9 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
         : undefined
 
     if (isRefusal(writtenCiWorkflow)) return writtenCiWorkflow
+
+    if (writtenCiWorkflow !== undefined && workflows.some(takesVulnerabilityFixPlace))
+      return refuse(new VulnerabilityFixTakenError())
     const ciWorkflowName = foundCiWorkflow ?? CI_WORKFLOW_NAME
 
     // A monorepo publishes its workspace packages at one version, the root's (owner, 2026-12-10).

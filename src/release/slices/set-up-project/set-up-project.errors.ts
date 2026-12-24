@@ -3,6 +3,7 @@
  * line answers, its code, its problem and its fix. What every setup refuses is in
  * `src/release/shared/project-setup.errors.ts`.
  */
+import { VULNERABILITY_FIX_WORKFLOW_PATH } from '#/release/contracts/project-layout'
 import type { ProjectSetupError } from '#/release/shared/project-setup.errors'
 
 export class NoPackageJsonError {
@@ -166,8 +167,16 @@ export class UnknownCiWorkflowError {
   }
 }
 
+export class VulnerabilityFixTakenError {
+  readonly _tag = 'VulnerabilityFixTakenError'
+  readonly code = 'vulnerability-fix-taken'
+  readonly problem = `the setup writes the daily vulnerability fix to ${VULNERABILITY_FIX_WORKFLOW_PATH}, where the project has a workflow of its own`
+  readonly fix = 'rename the file, then run the setup again'
+}
+
 export type SetUpProjectError =
   | ProjectSetupError
+  | VulnerabilityFixTakenError
   | NoPackageJsonError
   | CiOnlyOptionError
   | OtherReleaseConfigurationError

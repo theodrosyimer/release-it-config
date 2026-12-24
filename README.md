@@ -64,11 +64,13 @@ What that workflow checked and mine does not goes in the project's `check:own` s
 needs `--ci-only` again, or `--target` to start releasing the project. `--allow-destructive` is refused
 without `--ci-only`.
 
-`--ci-only` also stops the releases of a project that had some. The setup first names `release.yml`, and
-every part of the release the project added: a check or a setting in `.release-it.json`, another
-release-it configuration, a release script it changed. On my yes to each, it removes them with what it
-wrote itself: `.release-it.json`, the release scripts, release-it and its changelog plugin. The
-changelog, the tags and what `package.json` says of the package stay. npm keeps what was published.
+`--ci-only` also stops the releases of a project that had some. The setup first names `release.yml`,
+every other workflow that runs a command that makes a release (`pnpm release`, `pnpm publish`,
+`gh release create`…), and every part of the release the project added: a check or a setting in
+`.release-it.json`, another release-it configuration, a release script it changed. On my yes to each, it
+removes them with what it wrote itself: `.release-it.json`, the release scripts, release-it and its
+changelog plugin. The changelog, the tags and what `package.json` says of the package stay. npm keeps
+what was published.
 
 ## Before the setup
 
@@ -90,7 +92,7 @@ others.
 
 The build must write to `dist`, the one folder my CI workflow tests and the release publishes. The setup
 refuses a package that builds anywhere else. It also refuses to overwrite a `main.yml` of the project's
-own that is no CI workflow.
+own that is no CI workflow, or a `vulnerability-fix.yml` of its own.
 
 ## What happens on a push
 

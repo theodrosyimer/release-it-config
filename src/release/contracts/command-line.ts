@@ -139,6 +139,11 @@ export const COMMAND_LINE = {
           'The project has no CI workflow, and its `.github/workflows/main.yml`, where my CI workflow goes, is another workflow of its own.',
         fix: 'rename the file, or make it run on push and on pull requests',
       },
+      'vulnerability-fix-taken': {
+        problem:
+          'The project has no CI workflow of its own, and its `.github/workflows/vulnerability-fix.yml`, where my daily vulnerability fix goes, is a workflow of its own. With `--ci-only`, the fault is `destructive-action`.',
+        fix: 'rename the file',
+      },
       'output-outside-dist': {
         problem:
           "A package's entry point is a file the build writes outside `dist`, the one folder my CI workflow tests and the release publishes.",
@@ -154,7 +159,7 @@ export const COMMAND_LINE = {
       },
       'destructive-action': {
         problem:
-          'With `--ci-only`, the run would replace or remove what it did not write, or stop the releases (`paths`): a CI workflow of its own, the one at `.github/workflows/vulnerability-fix.yml`, `release.yml`, or what the project added to its release. A part of a JSON file is named by its JSON Pointer. Nothing is written until each one is named.',
+          'With `--ci-only`, the run would replace or remove what it did not write, or stop the releases (`paths`): a CI workflow of its own, the one at `.github/workflows/vulnerability-fix.yml`, a workflow that makes a release, or what the project added to its release. A part of a JSON file is named by its JSON Pointer. Nothing is written until each one is named.',
         fix: 'ask the user whether to replace or remove them; on their yes, run the command the fault gives',
       },
       'front-matter-missing': {
@@ -184,9 +189,9 @@ export const COMMAND_LINE = {
       ciAlone: {
         what: 'With `--ci-only`, for a project that is not released, or no longer, a single package or a monorepo: my CI workflow, my daily vulnerability fix, and this package in `devDependencies`, which that fix runs. It treats `packageManager`, `.nvmrc` and the other workflows as `writes` says. It writes nothing of a release: no `release.yml`, no `.release-it.json`, no release script. Run `pnpm install` after it, since the CI installs from the lock file.',
         ownCi:
-          "A CI workflow of the project's own, and a `vulnerability-fix.yml` the setup did not write, are replaced only on the user's yes: the setup first refuses with `destructive-action`, naming each one, and `--allow-destructive <path>`, once per path, replaces it. My CI workflow keeps the action versions they pin. What they ran that mine do not goes in the project's `check:own` script.",
+          "A CI workflow of the project's own, and a `vulnerability-fix.yml` the setup did not write, are replaced only on the user's yes: the setup first refuses with `destructive-action`, naming each one, and `--allow-destructive <path>`, once per path, replaces it. My two workflows keep the action versions they pin. What they ran that mine do not goes in the project's `check:own` script.",
         endOfRelease:
-          'A project that is released is refused with `destructive-action`, naming `release.yml` and each part of its release the setup did not write: a check or a setting it added to `.release-it.json`, or the whole file when it does not extend the shared configuration, another release-it configuration, a release script it changed. Once each is named, its releases stop: `release.yml`, `.release-it.json`, the release scripts, release-it, its changelog plugin and the GitHub Packages registry are removed. CHANGELOG.md, its entry in the formatter, the tags, and `files`, `repository`, `homepage` and `bugs` stay. When you removed `release.yml` yourself, the rest goes with no question, but for what the project added.',
+          "A project that is released is refused with `destructive-action`, naming `release.yml`, every other workflow whose steps run a command that makes a release (`pnpm release`, release-it, a package manager's `publish`, `vsce publish`, `gh release create`), whatever its name, and each part of its release the setup did not write: a check or a setting it added to `.release-it.json`, or the whole file when it does not extend the shared configuration, another release-it configuration, a release script it changed. Once each is named, its releases stop: those workflows, `.release-it.json`, the release scripts, release-it, its changelog plugin and the GitHub Packages registry are removed. CHANGELOG.md, its entry in the formatter, the tags, and `files`, `repository`, `homepage` and `bugs` stay. When you removed `release.yml` yourself, the rest goes with no question, but for what the project added.",
         afterRelease:
           'npm and GitHub Packages keep what was published. `npm` says so, `private` says when the package can still be published by hand, and `byHand` names the secret `VSCE_PAT` to delete.',
         everyRun:
@@ -200,7 +205,7 @@ export const COMMAND_LINE = {
         '.github/workflows/main.yml':
           "My CI workflow, for a project that has none, a single package or a monorepo. It runs the scripts the project's own `@thyi/test-config` lists, read from its installed copy, and `@thyi/oxc-config`'s checks. The component tests, the mutation tests and the build are there only when the project has the script, and `contract reference check` only when it has a `contract.json` and installs `@thyi/contract`. A check only one project has goes in its `check:own` script, which the static checks run too. Each job stops at test-config's CI budget.",
         '.github/workflows/vulnerability-fix.yml':
-          'Runs `vulnerability fix` each day. Written only beside my CI workflow, which it starts on its branch.',
+          "Runs `vulnerability fix` each day. Written only beside my CI workflow, which it starts on its branch. Its first line says the setup wrote it: a later run updates it, and a workflow of the project's own there is never overwritten (`vulnerability-fix-taken`), but on the user's yes with `--ci-only`.",
         'package.json, scripts':
           '`release` and `release:dry`; for npm, `release:first-publish` too (`packageScripts`).',
         'package.json, devDependencies':
