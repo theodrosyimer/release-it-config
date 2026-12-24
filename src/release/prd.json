@@ -1378,23 +1378,26 @@
           "sliceType": "state-change",
           "complexity": "crud",
           "priority": "P0",
-          "status": "done",
+          "status": "planned",
           "actor": "owner",
           "endpoint": "n/a — a command of the CLI",
           "definitionOfDone": ["baseline"],
           "applicationComponents": ["application", "infrastructure"],
-          "minimalDataSchema": { "ciOnly": "boolean()" },
+          "minimalDataSchema": {
+            "ciOnly": "boolean()",
+            "allowDestructive": "array(string().min(1))"
+          },
           "edgeCases": {
-            "broken-rule": "A project with a CI workflow of its own, set up for its CI alone; A project set up for its CI alone, set up again with no option; A project that is released, set up for its CI alone",
-            "state-variant": "A monorepo's CI alone, A project already set up for its CI alone, A project that is released, set up for its CI alone",
-            "boundary": "n/a — the option takes no number or range",
-            "zero-one-many": "A monorepo's CI alone (many packages), A single package's CI alone (one)",
+            "broken-rule": "A project with a CI workflow of its own, set up for its CI alone; A project set up for its CI alone, set up again with no option; A project that is released, set up for its CI alone; No package.json, for its CI alone; A project test-config has not set up, for its CI alone; A test script missing, for its CI alone; A package that builds outside dist, for its CI alone; A main.yml that is no CI workflow, for its CI alone; A vulnerability-fix.yml of the project's own, for its CI alone; A project on another package manager, for its CI alone; A released project that added to its release, set up for its CI alone; A project released by a configuration of its own, set up for its CI alone; A released project with another release-it configuration file, set up for its CI alone; A released project with a release-it key in package.json, set up for its CI alone; A project whose release.yml was removed, that added to its release, set up for its CI alone",
+            "state-variant": "A monorepo's CI alone, A project already set up for its CI alone, A project that is released, set up for its CI alone; A project with no packageManager, for its CI alone; A project with no .nvmrc, for its CI alone; A project set up for its CI alone, then released; A project whose release.yml was removed, set up for its CI alone; The owner lets the setup replace the project's own CI workflow, at main.yml; An npm package that stops being released; A public package that stops being released; A GitHub Packages monorepo that stops being released; A VS Code extension that stops being released; What a project that stops being released keeps",
+            "boundary": "A project on an older pnpm, for its CI alone; A project on a newer pnpm, for its CI alone",
+            "zero-one-many": "A monorepo's CI alone (many packages), A single package's CI alone (one); Several CI workflows of the project's own, one of them allowed; Several CI workflows of the project's own, each of them allowed",
             "before-at-after-deadline": "n/a — the setup depends on no date or time",
             "actor-and-permission": "n/a — it publishes nothing, so npm asks the owner for nothing",
-            "duplicate-command": "A project already set up for its CI alone",
+            "duplicate-command": "A project already set up for its CI alone; The replacement of a CI workflow, run again; A project already set up for its CI alone, answered for a person; The end of a project's release, run again",
             "concurrent-commands": "n/a — the setup runs once, by one person, in one folder",
-            "rule-combination": "The owner lets the setup replace the project's own CI workflow, A check of the project's own in its CI alone",
-            "invalid-input": "--ci-only with --target, --ci-only with --private, --ci-only with --after",
+            "rule-combination": "The owner lets the setup replace the project's own CI workflow, A check of the project's own in its CI alone; The owner lets the setup replace the project's own vulnerability-fix.yml; A replaced CI workflow that pins newer action digests; Another workflow of the project's, for its CI alone; A CI workflow whose path holds a space, set up for its CI alone; What is left to do by hand after a project's CI alone; The owner lets the setup stop a project's release; The owner lets the setup stop a release the project added to; A released project with a CI workflow of its own, set up for its CI alone; The owner lets the setup stop a release and replace the CI workflow it ran after",
+            "invalid-input": "--ci-only with --target, --ci-only with --private, --ci-only with --after; --allow-destructive with no --ci-only; --allow-destructive with no path; A checked document that is no plain path, for its CI alone",
             "format-at-the-boundary": "n/a in Gherkin — a package.json or a workflow its schema refuses is refused at the boundary"
           },
           "acceptanceCriteria": [
@@ -1469,7 +1472,7 @@
               "given": ["A project the setup already set up with its release.yml"],
               "when": "The owner runs release-it-config project setup --ci-only at the project's root",
               "then": {
-                "error": "It is refused, writing nothing: the problem names release.yml, which releases the project"
+                "error": "It prints { error: { code: destructive-action, paths: [.github/workflows/release.yml], problem, fix: release-it-config project setup --ci-only --allow-destructive .github/workflows/release.yml } }, the problem saying that release.yml releases the project, writes nothing and exits 1"
               }
             },
             {
@@ -1501,6 +1504,414 @@
               "then": {
                 "error": "It prints { error: { code: usage, problem, fix } }, the problem naming the two options, writes nothing and exits 2"
               }
+            },
+            {
+              "scenario": "--allow-destructive with no --ci-only",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config",
+                "Its own CI workflow, .github/workflows/check.yml"
+              ],
+              "when": "The owner runs release-it-config project setup --allow-destructive .github/workflows/check.yml at the project's root",
+              "then": {
+                "error": "It prints { error: { code: usage, problem, fix } }, the problem saying that --allow-destructive goes with --ci-only, writes nothing and exits 2"
+              }
+            },
+            {
+              "scenario": "A vulnerability-fix.yml of the project's own, for its CI alone",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config",
+                "A workflow of its own at .github/workflows/vulnerability-fix.yml, which the setup did not write"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "error": "It prints { error: { code: destructive-action, paths: [.github/workflows/vulnerability-fix.yml], problem, fix: release-it-config project setup --ci-only --allow-destructive .github/workflows/vulnerability-fix.yml } }, writes nothing and exits 1"
+              }
+            },
+            {
+              "scenario": "The owner lets the setup replace the project's own vulnerability-fix.yml",
+              "given": [
+                "The monorepo of \"A vulnerability-fix.yml of the project's own, for its CI alone\""
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only --allow-destructive .github/workflows/vulnerability-fix.yml at the project's root",
+              "then": { "entity": "vulnerability-fix.yml written from my template, and it exits 0" }
+            },
+            {
+              "scenario": "A checked document that is no plain path, for its CI alone",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config",
+                "The root's package.json names docs/*.md in its release-it-config.checkedDocuments"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "error": "It prints { error: { code: checked-document-invalid, problem, fix } }, the problem naming docs/*.md, writes nothing and exits 1"
+              }
+            },
+            {
+              "scenario": "A project on another package manager, for its CI alone",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config",
+                "The root's packageManager is yarn@4.5.0"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "error": "It prints { error: { code: other-package-manager, problem, fix } }, the problem naming yarn@4.5.0, writes nothing and exits 1"
+              }
+            },
+            {
+              "scenario": "A project on an older pnpm, for its CI alone",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config",
+                "The root's packageManager is pnpm@10.33.0, the setup shipping pnpm@12.11.2"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "entity": "packageManager moved to the setup's own pnpm@12.11.2, since the CI installs with pnpm ci, which pnpm 10 does not run"
+              }
+            },
+            {
+              "scenario": "A project with no packageManager, for its CI alone",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config",
+                "The root's package.json holds no packageManager, the setup shipping pnpm@12.11.2"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "entity": "packageManager set to the setup's own pnpm@12.11.2, which the CI installs pnpm from"
+              }
+            },
+            {
+              "scenario": "A project with no .nvmrc, for its CI alone",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config",
+                "No .nvmrc, the setup shipping 26.15.1"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "entity": ".nvmrc written with 26.15.1, which both workflows set Node up from"
+              }
+            },
+            {
+              "scenario": "A replaced CI workflow that pins newer action digests",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config",
+                "Its own CI workflow, .github/workflows/check.yml, pins actions/checkout at another digest than my template, commented v7.0.1"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only --allow-destructive .github/workflows/check.yml at the project's root",
+              "then": {
+                "entity": "main.yml uses actions/checkout at the project's digest and comment, in every job"
+              }
+            },
+            {
+              "scenario": "Another workflow of the project's, for its CI alone",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config",
+                "A workflow of its own that is no CI, .github/workflows/nightly.yml, with a step that runs pnpm install --frozen-lockfile"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "entity": "nightly.yml's step runs pnpm ci, the rest of the file as it was"
+              }
+            },
+            {
+              "scenario": "A CI workflow whose path holds a space, set up for its CI alone",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config",
+                "Its own CI workflow, .github/workflows/my check.yml"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "error": "It prints { error: { code: destructive-action, paths: [.github/workflows/my check.yml], problem, fix } }, the fix holding the path in single quotes so it runs as written, writes nothing and exits 1"
+              }
+            },
+            {
+              "scenario": "What is left to do by hand after a project's CI alone",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "entity": "The answer's byHand names pnpm install, since the CI installs from the lock file and package.json gained a development dependency, then committing the changes"
+              }
+            },
+            {
+              "scenario": "A project already set up for its CI alone, answered for a person",
+              "given": ["A monorepo the setup already set up with --ci-only"],
+              "when": "The owner runs release-it-config project setup --ci-only --text at the project's root",
+              "then": {
+                "entity": "It prints that it wrote nothing, since the project is already set up, and exits 0"
+              }
+            },
+            {
+              "scenario": "No package.json, for its CI alone",
+              "given": ["A folder that holds no package.json"],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "error": "It prints { error: { code: no-package-json, problem: the folder has no package.json, fix: run the setup at the root of a Node project } }, writes nothing and exits 1"
+              }
+            },
+            {
+              "scenario": "A project test-config has not set up, for its CI alone",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, whose node_modules holds no @thyi/test-config"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "error": "It prints { error: { code: test-config-missing, problem, fix } }, the fix naming test-config's setup command, writes nothing and exits 1"
+              }
+            },
+            {
+              "scenario": "A test script missing, for its CI alone",
+              "given": [
+                "A package that is released nowhere, set up by oxc-config, fitness and test-config, whose package.json has no test:unit"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "error": "It prints { error: { code: script-missing, problem, fix } }, the problem naming test:unit and the fix test-config's setup command, writes nothing and exits 1"
+              }
+            },
+            {
+              "scenario": "A package that builds outside dist, for its CI alone",
+              "given": [
+                "A package that is released nowhere, set up by oxc-config, fitness and test-config, with a build script",
+                "Its main is lib/index.js, lib/ being in its .gitignore"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "error": "It prints { error: { code: output-outside-dist, problem, fix } }, the problem naming lib/index.js, writes nothing and exits 1"
+              }
+            },
+            {
+              "scenario": "A main.yml that is no CI workflow, for its CI alone",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config",
+                "Its own .github/workflows/main.yml, which runs on a schedule alone"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "error": "It prints { error: { code: main-workflow-taken, problem, fix } }, the problem naming main.yml, writes nothing and exits 1"
+              }
+            },
+            {
+              "scenario": "The owner lets the setup replace the project's own CI workflow, at main.yml",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config",
+                "Its own CI workflow, .github/workflows/main.yml"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only --allow-destructive .github/workflows/main.yml at the project's root",
+              "then": { "entity": "main.yml written from my template in its place, and it exits 0" }
+            },
+            {
+              "scenario": "Several CI workflows of the project's own, one of them allowed",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config",
+                "Two CI workflows of its own, .github/workflows/lint.yml and .github/workflows/test.yml"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only --allow-destructive .github/workflows/lint.yml at the project's root",
+              "then": {
+                "error": "It prints { error: { code: destructive-action, paths: [.github/workflows/lint.yml, .github/workflows/test.yml], problem, fix } }, the fix naming --allow-destructive once for each, writes nothing and exits 1"
+              }
+            },
+            {
+              "scenario": "Several CI workflows of the project's own, each of them allowed",
+              "given": [
+                "The monorepo of \"Several CI workflows of the project's own, one of them allowed\""
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only --allow-destructive .github/workflows/lint.yml --allow-destructive .github/workflows/test.yml at the project's root",
+              "then": {
+                "entity": "lint.yml and test.yml are removed and main.yml written from my template, the answer naming the three, and it exits 0"
+              }
+            },
+            {
+              "scenario": "The replacement of a CI workflow, run again",
+              "given": [
+                "A monorepo whose own CI workflow the setup already replaced with --ci-only --allow-destructive .github/workflows/check.yml"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only --allow-destructive .github/workflows/check.yml at the project's root",
+              "then": { "entity": "Nothing is written, and it exits 0" }
+            },
+            {
+              "scenario": "--allow-destructive with no path",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only --allow-destructive at the project's root",
+              "then": {
+                "error": "It prints { error: { code: usage, problem: --allow-destructive has no value, fix } }, writes nothing and exits 2"
+              }
+            },
+            {
+              "scenario": "A project on a newer pnpm, for its CI alone",
+              "given": [
+                "A pnpm and Turborepo monorepo that is released nowhere, set up by oxc-config, fitness and test-config",
+                "The root's packageManager is pnpm@12.29.0, the setup shipping pnpm@12.11.2"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": { "entity": "packageManager kept at pnpm@12.29.0" }
+            },
+            {
+              "scenario": "A project set up for its CI alone, then released",
+              "given": ["A monorepo the setup already set up with --ci-only"],
+              "when": "The owner runs release-it-config project setup --target github-release at the project's root",
+              "then": {
+                "entity": "The project set up for the GitHub release, release.yml running after the main.yml it already has"
+              }
+            },
+            {
+              "scenario": "A project whose release.yml was removed, set up for its CI alone",
+              "given": [
+                "A project the setup already set up with its release.yml, which the owner removed since"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "entity": ".release-it.json is removed, and package.json loses the release scripts, release-it and @release-it/conventional-changelog, asking nothing: the setup wrote them, and nothing releases the project any more"
+              }
+            },
+            {
+              "scenario": "The owner lets the setup stop a project's release",
+              "given": ["A project the setup already set up with its release.yml"],
+              "when": "The owner runs release-it-config project setup --ci-only --allow-destructive .github/workflows/release.yml at the project's root",
+              "then": {
+                "entity": "release.yml and .release-it.json are removed, and package.json loses the release scripts, release-it and @release-it/conventional-changelog, the answer naming every file removed and written; main.yml, vulnerability-fix.yml and the @thyi/release-it-config development dependency stay, and it exits 0"
+              }
+            },
+            {
+              "scenario": "A released project that added to its release, set up for its CI alone",
+              "given": [
+                "A project the setup already set up with its release.yml",
+                "A check of its own added to .release-it.json's before:init, after the setup's guard hook",
+                "Its release script changed to pnpm check && release-it"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only --allow-destructive .github/workflows/release.yml at the project's root",
+              "then": {
+                "error": "It prints { error: { code: destructive-action, paths: [.github/workflows/release.yml, .release-it.json#/hooks/before:init/1, package.json#/scripts/release], problem, fix: release-it-config project setup --ci-only --allow-destructive .github/workflows/release.yml --allow-destructive .release-it.json#/hooks/before:init/1 --allow-destructive package.json#/scripts/release } }, writes nothing and exits 1"
+              }
+            },
+            {
+              "scenario": "The owner lets the setup stop a release the project added to",
+              "given": [
+                "The project of \"A released project that added to its release, set up for its CI alone\""
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only --allow-destructive .github/workflows/release.yml --allow-destructive .release-it.json#/hooks/before:init/1 --allow-destructive package.json#/scripts/release at the project's root",
+              "then": {
+                "entity": "The same project as \"The owner lets the setup stop a project's release\" leaves: nothing of its release is left, its own check and its own release script included"
+              }
+            },
+            {
+              "scenario": "A project released by a configuration of its own, set up for its CI alone",
+              "given": [
+                "A project with a .github/workflows/release.yml and a .release-it.json the setup did not write, which does not extend the shared configuration"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "error": "It prints { error: { code: destructive-action, paths: [.github/workflows/release.yml, .release-it.json], problem, fix: release-it-config project setup --ci-only --allow-destructive .github/workflows/release.yml --allow-destructive .release-it.json } }, writes nothing and exits 1"
+              }
+            },
+            {
+              "scenario": "A released project with another release-it configuration file, set up for its CI alone",
+              "given": [
+                "A project the setup already set up with its release.yml",
+                "A .release-it.yaml of its own added since"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "error": "It prints { error: { code: destructive-action, paths: [.github/workflows/release.yml, .release-it.yaml], problem, fix: release-it-config project setup --ci-only --allow-destructive .github/workflows/release.yml --allow-destructive .release-it.yaml } }, writes nothing and exits 1"
+              }
+            },
+            {
+              "scenario": "A released project with a release-it key in package.json, set up for its CI alone",
+              "given": [
+                "A project the setup already set up with its release.yml",
+                "A release-it key of its own added to package.json since"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "error": "It prints { error: { code: destructive-action, paths: [.github/workflows/release.yml, package.json#/release-it], problem, fix: release-it-config project setup --ci-only --allow-destructive .github/workflows/release.yml --allow-destructive package.json#/release-it } }, writes nothing and exits 1"
+              }
+            },
+            {
+              "scenario": "A released project with a CI workflow of its own, set up for its CI alone",
+              "given": [
+                "A project whose CI workflow is its own, .github/workflows/check.yml, which the setup already set up with its release.yml"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "error": "It prints { error: { code: destructive-action, paths: [.github/workflows/check.yml, .github/workflows/release.yml], problem, fix: release-it-config project setup --ci-only --allow-destructive .github/workflows/check.yml --allow-destructive .github/workflows/release.yml } }, writes nothing and exits 1"
+              }
+            },
+            {
+              "scenario": "The owner lets the setup stop a release and replace the CI workflow it ran after",
+              "given": [
+                "The project of \"A released project with a CI workflow of its own, set up for its CI alone\""
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only --allow-destructive .github/workflows/check.yml --allow-destructive .github/workflows/release.yml at the project's root",
+              "then": {
+                "entity": "check.yml and everything the setup wrote of the release are removed, and main.yml is written from my template, with vulnerability-fix.yml beside it"
+              }
+            },
+            {
+              "scenario": "An npm package that stops being released",
+              "given": [
+                "A single package the setup already set up with --target npm, npm holding its versions"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only --allow-destructive .github/workflows/release.yml at the project's root",
+              "then": {
+                "entity": "package.json loses release:first-publish with the other release scripts, and nothing is asked of npm: the answer says npm keeps the versions already published and their trusted publisher, which the setup never changes"
+              }
+            },
+            {
+              "scenario": "A public package that stops being released",
+              "given": ["A single public package the setup already set up with --target npm"],
+              "when": "The owner runs release-it-config project setup --ci-only --allow-destructive .github/workflows/release.yml at the project's root",
+              "then": {
+                "entity": "package.json stays public: the answer says it can still be published by hand, and its fix is to ask the user whether to make it private, then, on their yes, to write private true in package.json"
+              }
+            },
+            {
+              "scenario": "A GitHub Packages monorepo that stops being released",
+              "given": ["A pnpm monorepo the setup already set up with --target github-packages"],
+              "when": "The owner runs release-it-config project setup --ci-only --allow-destructive .github/workflows/release.yml at the project's root",
+              "then": {
+                "entity": "The root's package.json and each public package's lose the publishConfig.registry the setup wrote, the rest of their publishConfig kept"
+              }
+            },
+            {
+              "scenario": "A VS Code extension that stops being released",
+              "given": [
+                "A VS Code extension the setup already set up with its release.yml, its repository holding the secret VSCE_PAT"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only --allow-destructive .github/workflows/release.yml at the project's root",
+              "then": {
+                "entity": "The answer's byHand names the repository secret VSCE_PAT, to delete: nothing uses it any more"
+              }
+            },
+            {
+              "scenario": "What a project that stops being released keeps",
+              "given": [
+                "A project the setup already set up with its release.yml, already released, with its CHANGELOG.md, CHANGELOG.md in its formatter's ignore list, and files, repository, homepage and bugs in package.json"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only --allow-destructive .github/workflows/release.yml at the project's root",
+              "then": {
+                "entity": "CHANGELOG.md, its entry in the formatter's ignore list, the release tags, and files, repository, homepage and bugs are as they were: they tell what was released and what the package is"
+              }
+            },
+            {
+              "scenario": "The end of a project's release, run again",
+              "given": [
+                "A project whose release the setup already stopped with --ci-only --allow-destructive .github/workflows/release.yml"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only --allow-destructive .github/workflows/release.yml at the project's root",
+              "then": { "entity": "Nothing is written, nothing is removed, and it exits 0" }
+            },
+            {
+              "scenario": "A project whose release.yml was removed, that added to its release, set up for its CI alone",
+              "given": [
+                "A project the setup already set up with its release.yml, which the owner removed since",
+                "A check of its own in .release-it.json's before:init, after the setup's guard hook"
+              ],
+              "when": "The owner runs release-it-config project setup --ci-only at the project's root",
+              "then": {
+                "error": "It prints { error: { code: destructive-action, paths: [.release-it.json#/hooks/before:init/1], problem, fix: release-it-config project setup --ci-only --allow-destructive .release-it.json#/hooks/before:init/1 } }, writes nothing and exits 1"
+              }
             }
           ]
         }
@@ -1517,6 +1928,21 @@
       "phase": 2,
       "name": "The first publish by hand",
       "slices": ["release-it-config/release/publish-to-npm"]
+    },
+    {
+      "phase": 3,
+      "name": "The skills at their package's version",
+      "slices": ["release-it-config/release/stamp-skills"]
+    },
+    {
+      "phase": 4,
+      "name": "The daily vulnerability fix",
+      "slices": ["release-it-config/release/fix-vulnerabilities"]
+    },
+    {
+      "phase": 5,
+      "name": "The CI of a project that is not released",
+      "slices": ["release-it-config/release/set-up-ci-alone"]
     }
   ]
 }
