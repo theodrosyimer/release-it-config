@@ -17,12 +17,35 @@ export class ReleaseOptionError {
   }
 }
 
+export class NoPackageJsonError {
+  readonly _tag = 'NoPackageJsonError'
+  readonly code = 'no-package-json'
+  readonly problem = 'the folder has no package.json'
+  readonly fix = 'run the setup at the root of a Node project'
+}
+
 export class ProjectReleasedError {
   readonly _tag = 'ProjectReleasedError'
   readonly code = 'project-released'
   readonly problem = `${RELEASE_WORKFLOW_PATH} releases the project, and --ci-only is for one that is not released`
   readonly fix = `run the setup again without --ci-only to keep its release, or remove ${RELEASE_WORKFLOW_PATH} to stop it`
 }
+
+/** What the run would replace or remove, that the setup did not write: its place, and why. */
+export type Loss = { path: string; reason: string }
+
+const describeLosses = (losses: ReadonlyArray<Loss>): string =>
+  [...new Set(losses.map(({ reason }) => reason))]
+    .map((reason) => {
+      const paths = losses.filter((loss) => loss.reason === reason).map(({ path }) => path)
+
+      return `${reason}: ${paths.join(', ')}`
+    })
+    .join('; ')
+
+/** A word as a shell reads it back whole, so the fix runs as written: quoted only when it must be. */
+const quoteForShell = (word: string): string =>
+  /^[\w@.:/#-]+$/.test(word) ? word : `'${word.replaceAll("'", String.raw`'\''`)}'`
 
 export class DestructiveActionError {
   readonly _tag = 'DestructiveActionError'
@@ -31,14 +54,18 @@ export class DestructiveActionError {
   readonly problem: string
   readonly fix: string
 
-  constructor(paths: ReadonlyArray<string>) {
-    this.paths = paths
-    this.problem = `the project wrote its own CI workflow, which mine would replace: ${paths.join(', ')}`
+  constructor(losses: ReadonlyArray<Loss>) {
+    this.paths = losses.map(({ path }) => path)
+    this.problem = describeLosses(losses)
     this.fix = [
       'release-it-config project setup --ci-only',
-      ...paths.map((path) => `--allow-destructive ${path}`),
+      ...this.paths.map((path) => `--allow-destructive ${quoteForShell(path)}`),
     ].join(' ')
   }
 }
 
-export type SetUpCiAloneError = ReleaseOptionError | ProjectReleasedError | DestructiveActionError
+export type SetUpCiAloneError =
+  | ReleaseOptionError
+  | NoPackageJsonError
+  | ProjectReleasedError
+  | DestructiveActionError

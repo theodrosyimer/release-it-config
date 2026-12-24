@@ -33,7 +33,6 @@ import {
   getEntryPoints,
   hasDependency,
   hasScript,
-  isPlainPath,
   nameGithubPackagesRegistry,
   parsePackageJson,
   planPackageManager,
@@ -42,10 +41,17 @@ import {
 import type { ProjectPort } from '#/release/domain/project.port'
 import type { RepositoryPort } from '#/release/domain/repository.port'
 import { type WorkspacePort, getPublishedPackageNames } from '#/release/domain/workspace.port'
-import { NO_DOCUMENTS, listDocuments } from '#/release/shared/checked-documents'
+import {
+  NO_DOCUMENTS,
+  findInvalidDocument,
+  listDocuments,
+} from '#/release/shared/checked-documents'
 import { CI_WORKFLOW_NAME, isWrittenBySetup } from '#/release/shared/ci-workflow'
 import { CiWorkflowWriter } from '#/release/shared/ci-workflow-writer'
-import { NoPackageJsonError } from '#/release/shared/project-setup.errors'
+import {
+  CheckedDocumentInvalidError,
+  OtherPackageManagerError,
+} from '#/release/shared/project-setup.errors'
 import {
   type ProjectWorkflow,
   getActionPins,
@@ -73,13 +79,13 @@ import {
 } from '#/release/slices/set-up-project/release-configuration'
 import { createReleaseWorkflow } from '#/release/slices/set-up-project/release-workflow'
 import {
-  CheckedDocumentInvalidError,
   CiAloneError,
+  CiOnlyOptionError,
   MissingPackageScriptError,
   NoGithubRepositoryError,
+  NoPackageJsonError,
   NoPackageNameError,
   NothingToPublishError,
-  OtherPackageManagerError,
   OtherRegistryError,
   OtherReleaseConfigurationError,
   PackageScopeError,
@@ -99,6 +105,8 @@ export type SetUpProjectInput = {
   after?: string | undefined
   /** Whether `--private` asks for a private package.json. */
   makesPrivate?: boolean | undefined
+  /** The paths `--allow-destructive` names, an option of `--ci-only` alone: any is refused here. */
+  allowedPaths?: ReadonlyArray<string> | undefined
   /** My release workflow, as the package ships it. */
   template: string
   /** My CI workflow, as the package ships it: written for a single package with none. */
@@ -199,6 +207,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     target,
     after,
     makesPrivate = false,
+    allowedPaths = [],
     template,
     ciTemplate,
     vulnerabilityFixTemplate,
@@ -206,6 +215,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     versions,
     interactive = false,
   }: SetUpProjectInput): SetUpProjectAnswer {
+    if (allowedPaths.length > 0) return refuse(new CiOnlyOptionError())
     const packageJsonText = this.project.readText(PACKAGE_JSON_PATH)
 
     if (packageJsonText === undefined) return refuse(new NoPackageJsonError())
@@ -221,9 +231,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
     if (otherConfiguration !== undefined)
       return refuse(new OtherReleaseConfigurationError(otherConfiguration))
 
-    const invalidDocument = packageJson['release-it-config']?.checkedDocuments?.find(
-      (entry) => !isPlainPath(entry),
-    )
+    const invalidDocument = findInvalidDocument(packageJson)
 
     if (invalidDocument !== undefined)
       return refuse(new CheckedDocumentInvalidError(invalidDocument))
@@ -265,6 +273,7 @@ export class SetUpProjectHandler implements Executable<SetUpProjectInput, SetUpP
         ? this.ciWorkflowWriter.write({
             packageJson,
             workflows,
+            replaced: [],
             documents,
             template: ciTemplate,
             testConfig,

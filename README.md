@@ -48,10 +48,13 @@ I can run it again at any time: it only writes what changed.
 
 `project setup --ci-only` gives it its CI and nothing of a release: `main.yml`,
 `vulnerability-fix.yml`, and this package in `devDependencies`, which the daily fix runs. I run
-`pnpm install` after it, since the CI installs from the lock file.
+`pnpm install` after it, since the CI installs from the lock file. As in a project I release, it moves an
+older pnpm to its own, writes a missing `.nvmrc`, and makes the project's other workflows install with
+`pnpm ci`.
 
-When the project has a CI workflow of its own, the setup writes nothing and names it. On my yes, it
-replaces it:
+When the project has a CI workflow of its own, or a `vulnerability-fix.yml` the setup did not write, the
+setup writes nothing and names each one. On my yes, it replaces them, `--allow-destructive` given once
+for each:
 
 ```sh
 release-it-config project setup --ci-only --allow-destructive .github/workflows/check.yml
@@ -59,7 +62,7 @@ release-it-config project setup --ci-only --allow-destructive .github/workflows/
 
 What that workflow checked and mine does not goes in the project's `check:own` script. A later run
 needs `--ci-only` again, or `--target` to start releasing the project. A project that has a
-`release.yml` is refused.
+`release.yml` is refused `--ci-only`, and `--allow-destructive` is refused without `--ci-only`.
 
 ## Before the setup
 

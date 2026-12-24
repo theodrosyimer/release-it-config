@@ -5,26 +5,37 @@
 import type { Executable } from '#/core/executable'
 import {
   CI_WORKFLOW_PATH,
+  NODE_VERSION_PATH,
   PACKAGE_JSON_PATH,
   RELEASE_WORKFLOW_PATH,
   VULNERABILITY_FIX_WORKFLOW_PATH,
 } from '#/release/contracts/project-layout'
 import type { ReleaseTarget } from '#/release/contracts/release-targets'
 import type { FormatterPort } from '#/release/domain/formatter.port'
-import { addOwnDependency, parsePackageJson } from '#/release/domain/package-json'
+import { addCiSetup, parsePackageJson, planPackageManager } from '#/release/domain/package-json'
 import type { ProjectPort } from '#/release/domain/project.port'
 import type { RepositoryPort } from '#/release/domain/repository.port'
 import type { WorkspacePort } from '#/release/domain/workspace.port'
-import { listDocuments } from '#/release/shared/checked-documents'
-import { isWrittenBySetup } from '#/release/shared/ci-workflow'
+import { findInvalidDocument, listDocuments } from '#/release/shared/checked-documents'
 import { CiWorkflowWriter } from '#/release/shared/ci-workflow-writer'
-import { NoPackageJsonError, type ProjectSetupError } from '#/release/shared/project-setup.errors'
-import { getActionPins, readProjectWorkflows, usePins } from '#/release/shared/project-workflows'
+import {
+  CheckedDocumentInvalidError,
+  OtherPackageManagerError,
+  type ProjectSetupError,
+} from '#/release/shared/project-setup.errors'
+import {
+  getActionPins,
+  readProjectWorkflows,
+  useCleanInstall,
+  usePins,
+} from '#/release/shared/project-workflows'
 import { type Refusal, isRefusal, refuse } from '#/release/shared/refusal'
 import type { TestConfigContract } from '#/release/shared/test-config-contract'
 import { writeProjectFiles } from '#/release/shared/write-project-files'
+import { findReplacedWorkflows } from '#/release/slices/set-up-ci-alone/replaced-workflows'
 import {
   DestructiveActionError,
+  NoPackageJsonError,
   ProjectReleasedError,
   ReleaseOptionError,
   type SetUpCiAloneError,
@@ -45,6 +56,10 @@ export type SetUpCiAloneInput = {
   testConfig: TestConfigContract | undefined
   /** This package's own version, which the project installs for its daily vulnerability fix. */
   version: string
+  /** The pnpm this package ships with, which a project on an older one moves to. */
+  packageManager: string
+  /** The latest Node, the one this package runs on, for a project with no .nvmrc. */
+  nodeVersion: string
 }
 
 export type SetUpCiAloneAnswer =
@@ -91,6 +106,8 @@ export class SetUpCiAloneHandler implements Executable<SetUpCiAloneInput, SetUpC
     vulnerabilityFixTemplate,
     testConfig,
     version,
+    packageManager,
+    nodeVersion,
     ...releaseOptions
   }: SetUpCiAloneInput): SetUpCiAloneAnswer {
     const releaseOption = findReleaseOption(releaseOptions)
@@ -100,16 +117,26 @@ export class SetUpCiAloneHandler implements Executable<SetUpCiAloneInput, SetUpC
 
     if (packageJsonText === undefined) return refuse(new NoPackageJsonError())
     const packageJson = parsePackageJson(packageJsonText)
+    const invalidDocument = findInvalidDocument(packageJson.fields)
+
+    if (invalidDocument !== undefined)
+      return refuse(new CheckedDocumentInvalidError(invalidDocument))
+    const packageManagerPlan = planPackageManager(packageJson.fields, packageManager)
+
+    if (packageManagerPlan._tag === 'OtherManager')
+      return refuse(new OtherPackageManagerError(packageManagerPlan.packageManager))
+    const movedTo = packageManagerPlan._tag === 'Move' ? packageManagerPlan.to : undefined
     const everyWorkflow = readProjectWorkflows(this.project)
 
     if (everyWorkflow.some(({ path }) => path === RELEASE_WORKFLOW_PATH))
       return refuse(new ProjectReleasedError())
-    // The project's own CI, which mine takes the place of: both would check each commit twice
-    const replaced = everyWorkflow.filter(({ isCi, text }) => isCi && !isWrittenBySetup(text))
+    const losses = findReplacedWorkflows(everyWorkflow, vulnerabilityFixTemplate)
+    const replaced = everyWorkflow.filter(({ path }) => losses.some((loss) => loss.path === path))
     const workflows = everyWorkflow.filter((workflow) => !replaced.includes(workflow))
     const ciWorkflow = this.ciWorkflowWriter.write({
       packageJson: packageJson.fields,
       workflows,
+      replaced,
       documents: listDocuments(packageJson.fields, {
         docsHoldPackage: this.ciWorkflowWriter.holdsPackageInDocs(),
         publishesEveryFile: false,
@@ -120,29 +147,29 @@ export class SetUpCiAloneHandler implements Executable<SetUpCiAloneInput, SetUpC
 
     if (isRefusal(ciWorkflow)) return ciWorkflow
 
-    const removed = replaced.map(({ path }) => path)
+    if (losses.some(({ path }) => !allowedPaths.includes(path)))
+      return refuse(new DestructiveActionError(losses))
+    const files = new Map<string, string>([
+      ...workflows.map(({ path, text }) => [path, useCleanInstall(text)] as const),
+      [CI_WORKFLOW_PATH, ciWorkflow],
+      [
+        VULNERABILITY_FIX_WORKFLOW_PATH,
+        usePins(vulnerabilityFixTemplate, getActionPins(workflows)),
+      ],
+      [PACKAGE_JSON_PATH, addCiSetup(packageJson, version, movedTo)],
+      ...(this.project.readText(NODE_VERSION_PATH) === undefined
+        ? [[NODE_VERSION_PATH, `${nodeVersion}\n`] as const]
+        : []),
+    ])
+    // One whose place mine takes is written over, not removed
+    const removed = losses.map(({ path }) => path).filter((path) => !files.has(path))
 
-    if (removed.some((path) => !allowedPaths.includes(path)))
-      return refuse(new DestructiveActionError(removed))
-
-    // Before mine is written, which may take the path of one of them
     for (const path of removed) this.project.remove(path)
 
     return {
       _tag: 'SetUp',
       removed,
-      written: writeProjectFiles(
-        this.project,
-        this.formatter,
-        new Map([
-          [CI_WORKFLOW_PATH, ciWorkflow],
-          [
-            VULNERABILITY_FIX_WORKFLOW_PATH,
-            usePins(vulnerabilityFixTemplate, getActionPins(workflows)),
-          ],
-          [PACKAGE_JSON_PATH, addOwnDependency(packageJson, version)],
-        ]),
-      ),
+      written: writeProjectFiles(this.project, this.formatter, files),
     }
   }
 }

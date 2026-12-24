@@ -12,9 +12,9 @@
   },
   {
     "id": "parser-read-again-for-ci-only",
-    "decision": "The matrix was read again when --ci-only and --allow-destructive were added (2026-12-24), and the parser stays: --allow-destructive is its repeated option, and the one rule it has no setting for, --ci-only excluding --target, --after and --private, is a refusal of the slice set-up-ci-alone, answered as the usage fault",
-    "reason": "The same section, 'When to choose again': an option that needs a rule util.parseArgs has no setting for, two options that exclude each other among them, moves a command line to Commander. That sentence is about util.parseArgs; here one exclusion, stated in one function, costs less than a second parser and a second definition of the command line. More exclusions, or a person reading --help, is when to read it again",
-    "evidence": "src/release/slices/set-up-ci-alone/set-up-ci-alone.handler.ts, findReleaseOption; src/cli.integration.test.ts, the scenarios '--ci-only with --target', '--ci-only with --private' and '--ci-only with --after'",
+    "decision": "The matrix was read again when --ci-only and --allow-destructive were added (2026-12-24), and the parser stays: --allow-destructive is its repeated option, and the two rules it has no setting for are refusals answered as the usage fault: --ci-only excluding --target, --after and --private, in the slice set-up-ci-alone, and --allow-destructive given without --ci-only, in the slice set-up-project",
+    "reason": "The same section, 'When to choose again': an option that needs a rule util.parseArgs has no setting for, two options that exclude each other among them, moves a command line to Commander. That sentence is about util.parseArgs; here two rules, each stated in one place, cost less than a second parser and a second definition of the command line. The exclusions move into @thyi/command-line once it declares them",
+    "evidence": "src/release/slices/set-up-ci-alone/set-up-ci-alone.handler.ts, findReleaseOption; src/release/slices/set-up-project/set-up-project.errors.ts, CiOnlyOptionError; src/cli.integration.test.ts, the scenarios '--ci-only with --target', '--ci-only with --private', '--ci-only with --after' and '--allow-destructive with no --ci-only'",
     "refused": [
       "Commander's conflicts for one exclusion: the recorded contract is read from defineCommandLine, so its definition would be written twice"
     ]

@@ -181,6 +181,7 @@ const project = new NodeProject(root)
 const setUpCiAlone = async (
   options: Pick<SetUpCiAloneInput, 'target' | 'after' | 'makesPrivate' | 'allowedPaths'>,
 ) => {
+  const ownVersions = readOwnVersions()
   const answer = new SetUpCiAloneHandler(
     project,
     new GitCliRepository(root),
@@ -191,17 +192,33 @@ const setUpCiAlone = async (
     ciTemplate: readOwnCiTemplate(),
     vulnerabilityFixTemplate: readOwnVulnerabilityFixTemplate(),
     testConfig: await readTestConfigContract(root),
-    version: readOwnVersions().sharedConfiguration,
+    version: ownVersions.sharedConfiguration,
+    packageManager: ownVersions.packageManager,
+    nodeVersion: ownVersions.nodeVersion,
   })
 
   if (answer._tag === 'Refused') return refuse(answer.error)
 
+  // None beside a workflow of its own replaced, whose answer names what was written and removed alone
+  const byHand =
+    answer.written.length > 0 && answer.removed.length === 0
+      ? [COMMAND_LINE.byHandForCiAlone.install, COMMAND_LINE.byHandForCiAlone.commit]
+      : []
+
   return {
     _tag: 'Done',
-    value: { written: answer.written, removed: answer.removed },
+    value: {
+      written: answer.written,
+      removed: answer.removed,
+      ...(byHand.length > 0 && { byHand }),
+    },
     text: [
       ...answer.written.map((path) => `wrote ${path}`),
       ...answer.removed.map((path) => `removed ${path}`),
+      ...(answer.written.length + answer.removed.length === 0
+        ? ['wrote nothing: the project is already set up']
+        : []),
+      ...(byHand.length > 0 ? ['What to do by hand:', ...byHand.map((step) => `- ${step}`)] : []),
     ],
   } as const
 }
@@ -281,6 +298,7 @@ await answerCommandLine(COMMAND_LINE, process.argv.slice(2), {
       target,
       after,
       makesPrivate,
+      allowedPaths,
       template: readOwnTemplate(),
       ciTemplate: readOwnCiTemplate(),
       vulnerabilityFixTemplate: readOwnVulnerabilityFixTemplate(),

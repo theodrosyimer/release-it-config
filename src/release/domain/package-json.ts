@@ -222,16 +222,25 @@ const getPublishConfig = (
 }
 
 /**
- * package.json with this package alone among its development dependencies, at an exact version: what
- * the daily vulnerability fix of a project that is not released runs.
+ * package.json as the CI of a project that is not released needs it: this package alone among its
+ * development dependencies, at an exact version, which the daily vulnerability fix runs; and the pnpm
+ * the project moves to, none when it keeps its own.
  */
-export const addOwnDependency = ({ fields, raw }: ProjectPackageJson, version: string): string => {
-  const devDependencies = sortByKey({
-    ...fields.devDependencies,
-    [SHARED_CONFIGURATION.packageName]: version,
-  })
+export const addCiSetup = (
+  { fields, raw }: ProjectPackageJson,
+  version: string,
+  packageManager: string | undefined,
+): string => {
+  const updated = {
+    ...raw,
+    ...(packageManager !== undefined && { packageManager }),
+    devDependencies: sortByKey({
+      ...fields.devDependencies,
+      [SHARED_CONFIGURATION.packageName]: version,
+    }),
+  }
 
-  return `${JSON.stringify({ ...raw, devDependencies }, null, 2)}\n`
+  return `${JSON.stringify(updated, null, 2)}\n`
 }
 
 /** The first-publish script the setup writes: `release-it-config publish` before version 6. */

@@ -43,6 +43,10 @@ const listPublished = (entry: string, documents: ReadonlyArray<string>): Readonl
   return isWithin(folder, documents) ? [folder] : []
 }
 
+/** The first document package.json says a check reads that is no plain path; none when each is one. */
+export const findInvalidDocument = (packageJson: PackageJson): string | undefined =>
+  packageJson['release-it-config']?.checkedDocuments?.find((entry) => !isPlainPath(entry))
+
 /** What the setup knows of the project beyond its package.json. */
 export type DocumentFacts = {
   /** `docs/` holds a package, its own or the workspace's: code, which needs the CI. */

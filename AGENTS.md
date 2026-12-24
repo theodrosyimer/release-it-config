@@ -202,10 +202,12 @@ its files are the owner's baseline, changed only by the owner's word.
   `main.yml` and `vulnerability-fix.yml`, as a released project gets them, and nothing of a release.
   It is named on every run: with neither `--ci-only` nor `--target` the run is refused, so such a
   project never starts to release by accident; a project with a `release.yml` is refused `--ci-only`.
-- **A CI workflow the project wrote is replaced only on the owner's yes** (owner, 2026-12-24), with
-  `--ci-only`: the run is refused as `destructive-action`, writing nothing, until
-  `--allow-destructive <path>` names it. Without `--ci-only`, it is kept, and the release runs after
-  it.
+- **With `--ci-only`, a workflow the project wrote is replaced only on the owner's yes**: its CI, or the
+  one where `vulnerability-fix.yml` goes. The run is refused as `destructive-action`, writing nothing,
+  until `--allow-destructive <path>` names each one. Without `--ci-only`, its CI is kept, the release
+  runs after it, and `--allow-destructive` is refused.
+- **A `vulnerability-fix.yml` is the setup's when it does what the template does**, its action digests
+  left out (`src/release/slices/set-up-ci-alone/replaced-workflows.ts`).
 - **No `git.tagName`** (owner, 2026-12-10): each project keeps the form its tags have; a form its
   tags lack makes the changelog repeat every past release (measured:
   `docs/settings-by-kind-of-project.md`, "Which version a release starts from").

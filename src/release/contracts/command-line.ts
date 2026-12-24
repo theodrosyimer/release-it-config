@@ -31,7 +31,7 @@ export const COMMAND_LINE = {
         value: 'path',
         repeated: true,
         description:
-          "With `--ci-only`, a CI workflow of the project's own that mine may replace, as the fault `destructive-action` named it, on the user's yes.",
+          "A workflow of the project's own that mine may replace, as the fault `destructive-action` named it, on the user's yes. Only with `--ci-only`.",
       },
       private: {
         description:
@@ -43,7 +43,7 @@ export const COMMAND_LINE = {
         options: ['target', 'after', 'private', 'ci-only', 'allow-destructive'],
         writes: 'project-files',
         description:
-          "Sets a project up for its releases, once, from its root. It is safe to run again: it only writes what changed. When the project cannot release with it, it writes nothing and says why (`faults`). Answers `{ target, chainedAfter, written, keptChecks, monorepoPackages, packageManager, nodeVersion, npm, private, byHand }`, each only when it applies. When a step on npm fails, the project is set up all the same: `npm` then holds the step, its problem and its fix, and the exit status is 1. `private` holds what it did with package.json's own `private` (`privateOutcomes`). With `--ci-only`, it gives a project that is not released its CI alone (`inDetail`, `ciAlone`), and answers `{ written, removed }`.",
+          "Sets a project up for its releases, once, from its root. It is safe to run again: it only writes what changed. When the project cannot release with it, it writes nothing and says why (`faults`). Answers `{ target, chainedAfter, written, keptChecks, monorepoPackages, packageManager, nodeVersion, npm, private, byHand }`, each only when it applies. When a step on npm fails, the project is set up all the same: `npm` then holds the step, its problem and its fix, and the exit status is 1. `private` holds what it did with package.json's own `private` (`privateOutcomes`). With `--ci-only`, it gives a project that is not released its CI alone (`inDetail`, `ciAlone`), and answers `{ written, removed, byHand }`, `byHand` when it applies.",
       },
       'skill stamp': {
         word: { name: 'version' },
@@ -158,7 +158,7 @@ export const COMMAND_LINE = {
       },
       'destructive-action': {
         problem:
-          'With `--ci-only`, the project has a CI workflow of its own (`paths`), which mine would replace. Nothing is written until each one is named.',
+          'With `--ci-only`, the project has workflows of its own (`paths`) that mine would replace: its CI, or the one at `.github/workflows/vulnerability-fix.yml`. Nothing is written until each one is named.',
         fix: 'ask the user whether to replace them; on their yes, run the command the fault gives',
       },
       'front-matter-missing': {
@@ -186,9 +186,9 @@ export const COMMAND_LINE = {
           'With `--target npm`, from a terminal, it also does what `package publish` does: on the run that opts in, or while npm does not hold the latest release.',
       },
       ciAlone: {
-        what: 'With `--ci-only`, for a project that is not released, a single package or a monorepo: my CI workflow, my daily vulnerability fix, and this package in `devDependencies`, which that fix runs. It writes nothing of a release: no `release.yml`, no `.release-it.json`, no release script. Run `pnpm install` after it, since the CI installs from the lock file.',
+        what: 'With `--ci-only`, for a project that is not released, a single package or a monorepo: my CI workflow, my daily vulnerability fix, and this package in `devDependencies`, which that fix runs. It treats `packageManager`, `.nvmrc` and the other workflows as `writes` says. It writes nothing of a release: no `release.yml`, no `.release-it.json`, no release script. Run `pnpm install` after it, since the CI installs from the lock file.',
         ownCi:
-          "A CI workflow of the project's own is replaced only on the user's yes: the setup first refuses with `destructive-action`, naming each one, and `--allow-destructive <path>`, once per path, removes it. What it ran that mine does not goes in the project's `check:own` script.",
+          "A CI workflow of the project's own, and a `vulnerability-fix.yml` the setup did not write, are replaced only on the user's yes: the setup first refuses with `destructive-action`, naming each one, and `--allow-destructive <path>`, once per path, replaces it. My CI workflow keeps the action versions they pin. What they ran that mine do not goes in the project's `check:own` script.",
         everyRun:
           'A later run names `--ci-only` again, or `--target` to start releasing the project: with neither, it is refused.',
       },
@@ -267,6 +267,11 @@ export const COMMAND_LINE = {
     install: "Run `pnpm install`: package.json gained release-it's development dependencies.",
     commit:
       'Commit the changes. The next `feat`, `fix`, `perf`, `revert` or breaking change on main cuts a release; the other commit types cut none.',
+  },
+  byHandForCiAlone: {
+    install:
+      'Run `pnpm install`: the CI installs from the lock file, and package.json gained a development dependency.',
+    commit: 'Commit the changes.',
   },
   packageScripts: {
     release: {

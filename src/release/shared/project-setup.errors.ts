@@ -3,13 +3,6 @@
  * fault the command line answers, its code, its problem and its fix.
  */
 
-export class NoPackageJsonError {
-  readonly _tag = 'NoPackageJsonError'
-  readonly code = 'no-package-json'
-  readonly problem = 'the folder has no package.json, which release-it releases from'
-  readonly fix = 'run the setup at the root of a Node project'
-}
-
 export class MainWorkflowTakenError {
   readonly _tag = 'MainWorkflowTakenError'
   readonly code = 'main-workflow-taken'
@@ -58,9 +51,33 @@ export class TestConfigMissingError {
   readonly fix = 'run `pnpm dlx @thyi/test-config project setup`, then run the setup again'
 }
 
+export class CheckedDocumentInvalidError {
+  readonly _tag = 'CheckedDocumentInvalidError'
+  readonly code = 'checked-document-invalid'
+  readonly problem: string
+  readonly fix =
+    "name the file or the folder itself, from the project's root, with letters, digits, `.`, `_`, `@` and `-` alone: a folder covers all it holds, and names a file whose own name has a space or an accent; then run the setup again"
+
+  constructor(entry: string) {
+    this.problem = `package.json's release-it-config.checkedDocuments names ${JSON.stringify(entry)}, which is no plain path: GitHub and git read a pattern differently, so the CI and the release would disagree on it`
+  }
+}
+
+export class OtherPackageManagerError {
+  readonly _tag = 'OtherPackageManagerError'
+  readonly code = 'other-package-manager'
+  readonly problem: string
+  readonly fix = 'move the project to pnpm, then run the setup again'
+
+  constructor(packageManager: string) {
+    this.problem = `package.json's packageManager is ${packageManager}, and the workflows the setup writes install with pnpm`
+  }
+}
+
 export type ProjectSetupError =
-  | NoPackageJsonError
   | MainWorkflowTakenError
   | MissingTestScriptsError
   | OutputOutsideDistError
   | TestConfigMissingError
+  | CheckedDocumentInvalidError
+  | OtherPackageManagerError

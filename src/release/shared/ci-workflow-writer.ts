@@ -37,8 +37,10 @@ import type { TestConfigContract } from '#/release/shared/test-config-contract'
 
 export type WriteCiWorkflowInput = {
   packageJson: PackageJson
-  /** The project's workflows: main.yml's action digests are kept, and one of its own there refused. */
-  workflows: Array<ProjectWorkflow>
+  /** The workflows the project keeps: main.yml's action digests are kept, and one of its own there refused. */
+  workflows: ReadonlyArray<ProjectWorkflow>
+  /** The project's own workflows mine take the place of: it keeps their action digests. */
+  replaced: ReadonlyArray<ProjectWorkflow>
   documents: Documents
   /** My CI workflow, as the package ships it. */
   template: string
@@ -74,6 +76,7 @@ export class CiWorkflowWriter {
   write({
     packageJson,
     workflows,
+    replaced,
     documents,
     template,
     testConfig,
@@ -100,7 +103,7 @@ export class CiWorkflowWriter {
     if (outsideDist !== undefined) return refuse(new OutputOutsideDistError(outsideDist))
     const pinnedTemplate = usePins(
       template,
-      getActionPins(workflows.filter(({ path }) => path === CI_WORKFLOW_PATH)),
+      getActionPins([...replaced, ...workflows.filter(({ path }) => path === CI_WORKFLOW_PATH)]),
     )
     const missing = findMissingScripts({ template: pinnedTemplate, testConfig, scripts, monorepo })
 

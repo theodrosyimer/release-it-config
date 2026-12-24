@@ -5,6 +5,23 @@
  */
 import type { ProjectSetupError } from '#/release/shared/project-setup.errors'
 
+export class NoPackageJsonError {
+  readonly _tag = 'NoPackageJsonError'
+  readonly code = 'no-package-json'
+  readonly problem = 'the folder has no package.json, which release-it releases from'
+  readonly fix = 'run the setup at the root of a Node project'
+}
+
+/** A call no run can do: `usage`, as for any other call the command line cannot read. */
+export class CiOnlyOptionError {
+  readonly _tag = 'CiOnlyOptionError'
+  readonly code = 'usage'
+  readonly problem =
+    '--allow-destructive goes with --ci-only: a run that releases the project replaces no file of its own'
+  readonly fix =
+    'run the setup again with --ci-only, or leave --allow-destructive out to release the project'
+}
+
 export class OtherReleaseConfigurationError {
   readonly _tag = 'OtherReleaseConfigurationError'
   readonly code = 'other-release-configuration'
@@ -77,17 +94,6 @@ export class NoPackageNameError {
   readonly fix = 'add a name to package.json, then run the setup again'
 }
 
-export class OtherPackageManagerError {
-  readonly _tag = 'OtherPackageManagerError'
-  readonly code = 'other-package-manager'
-  readonly problem: string
-  readonly fix = 'move the project to pnpm, then run the setup again'
-
-  constructor(packageManager: string) {
-    this.problem = `package.json's packageManager is ${packageManager}, and the release workflow installs with pnpm`
-  }
-}
-
 export class VerdaccioTargetError {
   readonly _tag = 'VerdaccioTargetError'
   readonly code = 'verdaccio-unreachable'
@@ -149,18 +155,6 @@ export class SeveralCiWorkflowsError {
   }
 }
 
-export class CheckedDocumentInvalidError {
-  readonly _tag = 'CheckedDocumentInvalidError'
-  readonly code = 'checked-document-invalid'
-  readonly problem: string
-  readonly fix =
-    "name the file or the folder itself, from the project's root, with letters, digits, `.`, `_`, `@` and `-` alone: a folder covers all it holds, and names a file whose own name has a space or an accent; then run the setup again"
-
-  constructor(entry: string) {
-    this.problem = `package.json's release-it-config.checkedDocuments names ${JSON.stringify(entry)}, which is no plain path: GitHub and git read a pattern differently, so the CI and the release would disagree on it`
-  }
-}
-
 export class UnknownCiWorkflowError {
   readonly _tag = 'UnknownCiWorkflowError'
   readonly code = 'ci-workflow-unknown'
@@ -174,6 +168,8 @@ export class UnknownCiWorkflowError {
 
 export type SetUpProjectError =
   | ProjectSetupError
+  | NoPackageJsonError
+  | CiOnlyOptionError
   | OtherReleaseConfigurationError
   | OtherRegistryError
   | TargetMissingError
@@ -181,12 +177,10 @@ export type SetUpProjectError =
   | PackageScopeError
   | NoGithubRepositoryError
   | NoPackageNameError
-  | OtherPackageManagerError
   | VerdaccioTargetError
   | MissingPackageScriptError
   | VersionBehindTagError
   | NothingToPublishError
   | PrivateRefusedError
   | SeveralCiWorkflowsError
-  | CheckedDocumentInvalidError
   | UnknownCiWorkflowError

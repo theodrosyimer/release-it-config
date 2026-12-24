@@ -48,7 +48,7 @@
   "scripts": {
     "build": "node node_modules/ts7/bin/tsc -p tsconfig.build.json",
     "check": "pnpm ts:check && pnpm test:unit && pnpm test:integration",
-    "contract:record": "node --conditions=@repo/source scripts/record-public-contract.ts",
+    "contract:record": "node --conditions=@repo/source scripts/record-public-contract.ts && oxfmt src/architecture/public-contract.schema.json",
     "prepack": "node -p \"require('./package.json').packageManager\" > package-manager.txt",
     "prepare": "git config core.hooksPath .githooks",
     "release": "release-it",

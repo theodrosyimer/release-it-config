@@ -37,13 +37,13 @@ import {
 } from '#/release/infrastructure/project/scratch-project.fixture'
 import { CI_WORKFLOW_MARKER } from '#/release/shared/ci-workflow'
 import {
+  CheckedDocumentInvalidError,
   MainWorkflowTakenError,
   MissingTestScriptsError,
   OutputOutsideDistError,
   TestConfigMissingError,
 } from '#/release/shared/project-setup.errors'
 import { testConfigContractSchema } from '#/release/shared/test-config-contract'
-import { CheckedDocumentInvalidError } from '#/release/slices/set-up-project/set-up-project.errors'
 import {
   SetUpProjectHandler,
   type SetUpProjectInput,
