@@ -43,7 +43,7 @@
             {
               "scenario": "The owner sets up an npm package",
               "given": [
-                "A package @acme/tool at version 1.2.0 with the tag v1.2.0, a build script, and the CI workflow NPM Package CI",
+                "A package at version 1.2.0 with the tag v1.2.0, a build script, and the CI workflow NPM Package CI",
                 "The setup is release 0.1.0, with release-it 21.1.3 and @release-it/conventional-changelog 12.0.2"
               ],
               "when": "The owner runs release-it-config project setup --target npm at the project's root",
@@ -412,7 +412,7 @@
             {
               "scenario": "An npm package with no files field",
               "given": [
-                "The package @acme/tool, its main dist/index.js, its types dist/index.d.ts, its exports' default ./dist/index.js and its bin tool dist/cli.js, with no files field"
+                "A package, its main dist/index.js, its types dist/index.d.ts, its exports' default ./dist/index.js and its bin tool dist/cli.js, with no files field"
               ],
               "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": {
@@ -421,17 +421,13 @@
             },
             {
               "scenario": "An npm package with its own files field",
-              "given": [
-                "The package @acme/tool, its main dist/index.js and its files [dist, templates]"
-              ],
+              "given": ["A package, its main dist/index.js and its files [dist, templates]"],
               "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": { "entity": "files kept as the project wrote it" }
             },
             {
               "scenario": "An npm package with no entry point",
-              "given": [
-                "The package @acme/tool with no main, types, exports or bin, and no files field"
-              ],
+              "given": ["A package with no main, types, exports or bin, and no files field"],
               "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": {
                 "entity": "no files written: nothing tells which files the package needs, so npm's own rules decide"
@@ -440,7 +436,7 @@
             {
               "scenario": "An npm package with no repository field",
               "given": [
-                "The package @acme/tool, its origin acme/tool on GitHub, with no repository, homepage or bugs field"
+                "A package, its origin acme/tool on GitHub, with no repository, homepage or bugs field"
               ],
               "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": {
@@ -450,7 +446,7 @@
             {
               "scenario": "An npm package with its own repository field",
               "given": [
-                "The package @acme/tool, its origin acme/tool on GitHub, with its own repository, homepage and bugs"
+                "A package, its origin on GitHub, with its own repository, homepage and bugs"
               ],
               "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": { "entity": "the three fields kept as the project wrote them" }
@@ -467,7 +463,7 @@
             },
             {
               "scenario": "A new npm package with no release",
-              "given": ["The package @acme/tool, which npm does not hold, with no tag"],
+              "given": ["A package, which npm does not hold, with no tag"],
               "when": "The owner runs release-it-config project setup --target npm from a terminal at the project's root",
               "then": {
                 "entity": "nothing published: the answer says to run the setup again after the first release"
@@ -475,9 +471,7 @@
             },
             {
               "scenario": "A new npm package away from its release",
-              "given": [
-                "The package @acme/tool, which npm does not hold, tagged v1.2.0, a file changed since"
-              ],
+              "given": ["A package, which npm does not hold, tagged v1.2.0, a file changed since"],
               "when": "The owner runs release-it-config project setup --target npm from a terminal at the project's root",
               "then": {
                 "entity": "nothing published: the answer names the tag to run the setup again from, with a clean tree"
@@ -486,7 +480,7 @@
             {
               "scenario": "A new npm package at its release, set up from another repository's git hook",
               "given": [
-                "The package @acme/tool, which npm does not hold, at its tag v1.2.0 with a clean tree, its origin acme/tool on GitHub; GIT_DIR and GIT_INDEX_FILE name another repository, as they do in a git hook another repository runs"
+                "A package, which npm does not hold, at its tag v1.2.0 with a clean tree, its origin on GitHub; GIT_DIR and GIT_INDEX_FILE name another repository, as they do in a git hook another repository runs"
               ],
               "when": "The owner runs release-it-config project setup --target npm from a terminal at the project's root",
               "then": {
@@ -495,9 +489,7 @@
             },
             {
               "scenario": "An npm package npm already holds",
-              "given": [
-                "The package @acme/tool, whose latest release npm holds, its origin acme/tool on GitHub"
-              ],
+              "given": ["A package, whose latest release npm holds, its origin on GitHub"],
               "when": "The owner runs release-it-config project setup --target npm from a terminal at the project's root",
               "then": { "entity": "the trusted publisher added alone, nothing published" }
             },
@@ -521,7 +513,7 @@
             },
             {
               "scenario": "The npm target outside a terminal",
-              "given": ["The package @acme/tool at its release"],
+              "given": ["A package at its release"],
               "when": "The owner's script runs release-it-config project setup --target npm with no terminal",
               "then": {
                 "entity": "the files written, and nothing asked of npm: its two-factor prompt could not reach the owner"
@@ -530,7 +522,7 @@
             {
               "scenario": "The first publish fails",
               "given": [
-                "The package @acme/tool, which npm does not hold, at its release, and npm refusing the publish"
+                "A package, which npm does not hold, at its release, and npm refusing the publish"
               ],
               "when": "The owner runs release-it-config project setup --target npm from a terminal at the project's root",
               "then": {
@@ -540,7 +532,7 @@
             {
               "scenario": "The owner does not sign in to npm",
               "given": [
-                "The package @acme/tool at its release, and the owner signed out of npm, refusing to sign in"
+                "A package at its release, and the owner signed out of npm, refusing to sign in"
               ],
               "when": "The owner runs release-it-config project setup --target npm from a terminal at the project's root",
               "then": {
@@ -549,7 +541,7 @@
             },
             {
               "scenario": "An npm package with no GitHub repository",
-              "given": ["The package @acme/tool at its release, with no origin"],
+              "given": ["A package at its release, with no origin"],
               "when": "The owner runs release-it-config project setup --target npm from a terminal at the project's root",
               "then": { "entity": "nothing done on npm: no workflow can be its trusted publisher" }
             },
@@ -625,7 +617,7 @@
             {
               "scenario": "A monorepo opted in to npm",
               "given": [
-                "A pnpm monorepo: a private root at 1.2.0, the public packages @acme/core and @acme/hours, the private app @acme/web"
+                "A pnpm monorepo: a private root at 1.2.0, the public packages @acme/core and @acme/hours, a private app"
               ],
               "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": {
@@ -635,7 +627,7 @@
             {
               "scenario": "A monorepo set up for npm before",
               "given": [
-                "A pnpm monorepo: a private root at 1.2.0, the public packages @acme/core and @acme/hours, the private app @acme/web, set up with --target npm"
+                "A pnpm monorepo: a private root at 1.2.0, two public packages, a private app, set up with --target npm"
               ],
               "when": "The owner runs release-it-config project setup --target npm at the project's root",
               "then": { "entity": "the target stays npm, the same two packages, nothing written" }
@@ -657,7 +649,7 @@
             {
               "scenario": "A new monorepo at its release",
               "given": [
-                "A pnpm monorepo: a private root at 1.2.0, the public packages @acme/core and @acme/hours, the private app @acme/web, which npm holds none of, tagged v1.2.0 with a clean tree, its origin acme/tool on GitHub"
+                "A pnpm monorepo: a private root at 1.2.0, two public packages, a private app, which npm holds none of, tagged v1.2.0 with a clean tree, its origin on GitHub"
               ],
               "when": "The owner runs release-it-config project setup --target npm from a terminal at the project's root",
               "then": {
@@ -701,11 +693,11 @@
             {
               "scenario": "A release configuration with the project's own check",
               "given": [
-                "A .release-it.json whose before:init runs an echo, git pull and pnpm exec renovate-config-validator --strict default.json"
+                "A .release-it.json whose before:init runs an echo, git pull and pnpm exec my-check"
               ],
               "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
-                "entity": ".release-it.json keeps the validator after the guard hook, and drops the echo and git pull"
+                "entity": ".release-it.json keeps pnpm exec my-check after the guard hook, and drops the echo and git pull"
               }
             },
             {
@@ -972,9 +964,7 @@
             },
             {
               "scenario": "A monorepo's packages, private or public",
-              "given": [
-                "A pnpm monorepo: a private root, the public packages @acme/core and @acme/hours, the private app @acme/web"
-              ],
+              "given": ["A pnpm monorepo: a private root, two public packages, a private app"],
               "when": "The owner runs release-it-config project setup --target npm, then --target github-release, at the project's root",
               "then": {
                 "entity": "every package.json's private is as it was: it says which packages the monorepo publishes; the answer says nothing of it"
@@ -1039,7 +1029,7 @@
             {
               "scenario": "The owner publishes a new package's release",
               "given": [
-                "The package @acme/tool, which npm does not hold, with a build script, at its tag v1.2.0 with a clean tree, its origin acme/tool on GitHub"
+                "A package, which npm does not hold, with a build script, at its tag v1.2.0 with a clean tree, its origin acme/tool on GitHub"
               ],
               "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": {
@@ -1048,16 +1038,14 @@
             },
             {
               "scenario": "The owner publishes a package npm already holds",
-              "given": [
-                "The package @acme/tool, whose latest release npm holds, its origin acme/tool on GitHub"
-              ],
+              "given": ["A package, whose latest release npm holds, its origin on GitHub"],
               "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": { "entity": "the trusted publisher added alone, nothing published" }
             },
             {
               "scenario": "npm holds the package and not its latest release",
               "given": [
-                "The package @acme/tool, with a build script, which npm holds at 1.1.0, at its tag v1.2.0 with a clean tree: the release workflow could not publish that release"
+                "A package, with a build script, which npm holds at 1.1.0, at its tag v1.2.0 with a clean tree: the release workflow could not publish that release"
               ],
               "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": {
@@ -1066,9 +1054,7 @@
             },
             {
               "scenario": "npm holds the package and not its latest release, away from it",
-              "given": [
-                "The package @acme/tool, which npm holds at 1.1.0, tagged v1.2.0, a file changed since"
-              ],
+              "given": ["A package, which npm holds at 1.1.0, tagged v1.2.0, a file changed since"],
               "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": {
                 "entity": "nothing published: the answer names the tag to run it again from, with a clean tree"
@@ -1077,7 +1063,7 @@
             {
               "scenario": "npm holds a package that has no release",
               "given": [
-                "The package @acme/tool, which npm holds at 1.1.0, its package.json at 1.2.0 and no tag"
+                "A package, which npm holds at 1.1.0, its package.json at 1.2.0 and no tag"
               ],
               "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": {
@@ -1086,14 +1072,14 @@
             },
             {
               "scenario": "The owner publishes a package with npm's stage placeholder",
-              "given": ["The package @acme/tool, which npm holds, listing 0.0.0-stage and 1.2.0"],
+              "given": ["A package, which npm holds, listing 0.0.0-stage and 1.2.0"],
               "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": { "entity": "the trusted publisher added, then 0.0.0-stage unpublished" }
             },
             {
               "scenario": "The placeholder's removal fails",
               "given": [
-                "The package @acme/tool, which npm holds, listing 0.0.0-stage, and npm refusing the unpublish"
+                "A package, which npm holds, listing 0.0.0-stage, and npm refusing the unpublish"
               ],
               "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": {
@@ -1103,7 +1089,7 @@
             {
               "scenario": "npm does not list the release yet",
               "given": [
-                "The package @acme/tool, which npm does not hold, at its tag v1.2.0 with a clean tree, npm listing no version but 0.0.0-stage, or none at all, right after its publish"
+                "A package, which npm does not hold, at its tag v1.2.0 with a clean tree, npm listing no version but 0.0.0-stage, or none at all, right after its publish"
               ],
               "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": {
@@ -1113,7 +1099,7 @@
             {
               "scenario": "The package already has its trusted publisher",
               "given": [
-                "The package @acme/tool, which npm holds, listing 0.0.0-stage and 1.2.0, its trusted publisher added by an earlier run"
+                "A package, which npm holds, listing 0.0.0-stage and 1.2.0, its trusted publisher added by an earlier run"
               ],
               "when": "The owner runs release-it-config package publish from a terminal at the package's root again",
               "then": {
@@ -1123,7 +1109,7 @@
             {
               "scenario": "The owner publishes a monorepo's packages",
               "given": [
-                "A pnpm monorepo: a private root at 1.2.0, the public packages @acme/core and @acme/hours, the private app @acme/web, which npm holds none of, tagged v1.2.0 with a clean tree, its origin acme/tool on GitHub"
+                "A pnpm monorepo: a private root at 1.2.0, two public packages, a private app, which npm holds none of, tagged v1.2.0 with a clean tree, its origin on GitHub"
               ],
               "when": "The owner runs release-it-config package publish from a terminal at the monorepo's root",
               "then": {
@@ -1133,7 +1119,7 @@
             {
               "scenario": "The owner publishes from the release's tag, main having moved past it",
               "given": [
-                "The package @acme/tool, which npm does not hold, tagged v1.2.0, main at a later commit, and the tag checked out with a clean tree, on no branch"
+                "A package, which npm does not hold, tagged v1.2.0, main at a later commit, and the tag checked out with a clean tree, on no branch"
               ],
               "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": {
@@ -1142,9 +1128,7 @@
             },
             {
               "scenario": "The owner publishes away from the release",
-              "given": [
-                "The package @acme/tool, which npm does not hold, tagged v1.2.0, a file changed since"
-              ],
+              "given": ["A package, which npm does not hold, tagged v1.2.0, a file changed since"],
               "when": "The owner runs release-it-config package publish from a terminal at the package's root",
               "then": {
                 "entity": "nothing published: the answer names the tag to run it again from, with a clean tree"
@@ -1152,7 +1136,7 @@
             },
             {
               "scenario": "The owner publishes outside a terminal",
-              "given": ["The package @acme/tool at its release"],
+              "given": ["A package at its release"],
               "when": "The owner's script runs release-it-config package publish with no terminal",
               "then": { "entity": "nothing asked of npm" }
             },
