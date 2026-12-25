@@ -1,7 +1,6 @@
 # Written by `release-it-config project setup` from my CI template: run the setup again to change it.
 # CI for every library and command line I release with release-it-config, the same in each. It
-# follows the rules of my CD pipeline that hold for any project (deploy-platform's
-# infra/pipeline/AGENTS.md and the CD security stage map):
+# follows the rules of my CD pipeline that hold for any project:
 #   1. A run on main is never cancelled, so every commit on main gets its own result.
 #   2. `permissions: {}` for the workflow, each job granted only what it uses.
 #   3. Two results: the static checks and the unit tests first, the integration and end-to-end

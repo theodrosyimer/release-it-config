@@ -747,7 +747,7 @@
             {
               "scenario": "The written files pass the project's format check",
               "given": [
-                "An npm package with a .oxfmtrc.json whose ignorePatterns lists dist, as @thyi/oxc-config has, and no check of its own before a release"
+                "An npm package with a .oxfmtrc.json whose ignorePatterns lists dist, and no check of its own before a release"
               ],
               "when": "The owner runs release-it-config project setup at the project's root",
               "then": {
@@ -877,7 +877,7 @@
             {
               "scenario": "The owner sets up a GitHub Packages package",
               "given": [
-                "A package @theodrosyimer/contract at version 0.2.0 with the tag v0.2.0, a build script, the CI workflow NPM Package CI, and its origin github.com/theodrosyimer/contract"
+                "A package scoped to its repository's owner, at version 0.2.0 with the tag v0.2.0, a build script, the CI workflow NPM Package CI, and its origin on GitHub"
               ],
               "when": "The owner runs release-it-config project setup --target github-packages at the project's root",
               "then": {
@@ -887,14 +887,14 @@
             {
               "scenario": "A package not scoped to its repository's owner",
               "given": [
-                "A package @thyi/contract whose origin is github.com/theodrosyimer/contract"
+                "A package whose origin is on GitHub and whose scope is not its repository's owner"
               ],
               "when": "The owner runs release-it-config project setup --target github-packages at the project's root",
               "then": { "error": "PackageScopeError" }
             },
             {
               "scenario": "A GitHub Packages package with no GitHub repository",
-              "given": ["The package @theodrosyimer/contract with no origin"],
+              "given": ["A scoped package with no origin"],
               "when": "The owner runs release-it-config project setup --target github-packages at the project's root",
               "then": { "error": "NoGithubRepositoryError" }
             },
@@ -915,11 +915,11 @@
             {
               "scenario": "A monorepo opted in to GitHub Packages",
               "given": [
-                "A pnpm monorepo whose origin is github.com/theodrosyimer/tools: a private root at 1.2.0, the public packages @theodrosyimer/core and @theodrosyimer/hours, the private app @theodrosyimer/web"
+                "A pnpm monorepo whose origin is on GitHub: a private root at 1.2.0, two public packages and a private app, each scoped to its repository's owner"
               ],
               "when": "The owner runs release-it-config project setup --target github-packages at the project's root",
               "then": {
-                "entity": ".release-it.json's after:bump gives every workspace package the root's version; release.yml publishes with pnpm -r publish to https://npm.pkg.github.com; each public package's publishConfig.registry names it; the answer names @theodrosyimer/core and @theodrosyimer/hours"
+                "entity": ".release-it.json's after:bump gives every workspace package the root's version; release.yml publishes with pnpm -r publish to https://npm.pkg.github.com; each public package's publishConfig.registry names it; the answer names the two public packages"
               }
             },
             {

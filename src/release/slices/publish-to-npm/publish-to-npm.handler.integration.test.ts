@@ -34,6 +34,13 @@ const createReleasedPackage = (fields: Record<string, unknown> = {}): ScratchPro
   return scratch
 }
 
+/** Main moved past the release: one more commit on it, then the release's tag checked out, on no branch. */
+const movePastRelease = (scratch: ScratchProject): void => {
+  scratch.project.writeText('README.md', 'after the release\n')
+  scratch.commit('docs: after the release')
+  scratch.checkOut('v1.2.0')
+}
+
 const publish = (scratch: ScratchProject, npmRegistry: NpmRegistryFake, interactive = true) =>
   new PublishToNpmHandler(
     scratch.project,
@@ -208,6 +215,48 @@ describe(SLICE, () => {
       scratches.push(scratch)
       scratch.tag('v1.2.0')
       scratch.setOrigin('git@github.com:acme/tool.git')
+      const npmRegistry = new NpmRegistryFake()
+
+      expect(publish(scratch, npmRegistry)).toMatchObject({
+        npm: { _tag: 'Trusted', packages: ['@acme/core', '@acme/hours'], published: '1.2.0' },
+      })
+      expect(npmRegistry.calls).toEqual([
+        'isPublished @acme/core',
+        'isPublished @acme/hours',
+        'signIn',
+        'publishWorkspace',
+        'trust @acme/core acme/tool release.yml',
+        'listVersions @acme/core',
+        'trust @acme/hours acme/tool release.yml',
+        'listVersions @acme/hours',
+      ])
+    })
+  })
+
+  describe("Scenario: The owner publishes from the release's tag, main having moved past it", () => {
+    it('publishes the release from its tag, then adds the trusted publisher', () => {
+      const scratch = createReleasedPackage()
+      movePastRelease(scratch)
+      const npmRegistry = new NpmRegistryFake()
+
+      expect(publish(scratch, npmRegistry)).toMatchObject({
+        npm: { _tag: 'Trusted', packages: ['@acme/tool'], published: '1.2.0' },
+      })
+      expect(npmRegistry.calls).toEqual([
+        'isPublished @acme/tool',
+        'signIn',
+        'publish',
+        'trust @acme/tool acme/tool release.yml',
+        'listVersions @acme/tool',
+      ])
+    })
+
+    it("publishes a monorepo's packages from the tag, then adds each one's trusted publisher", () => {
+      const scratch = createScratchProjectFixture(createMonorepoFilesFixture())
+      scratches.push(scratch)
+      scratch.tag('v1.2.0')
+      scratch.setOrigin('git@github.com:acme/tool.git')
+      movePastRelease(scratch)
       const npmRegistry = new NpmRegistryFake()
 
       expect(publish(scratch, npmRegistry)).toMatchObject({

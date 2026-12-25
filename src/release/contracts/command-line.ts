@@ -329,7 +329,7 @@ export const COMMAND_LINE = {
     StillPublic: 'package.json is still public, so it can still be published by hand',
   },
   byHandForTarget: {
-    npm: "Approve npm's two-factor prompts when the setup publishes or adds the trusted publisher; when it could not (no release yet, outside a terminal), run `pnpm release:first-publish` from a terminal at the release's tag. The release workflow publishes every later release (docs/npm-first-publish-and-trusted-publisher.md).",
+    npm: "Approve npm's two-factor prompts when the setup publishes or adds the trusted publisher; when it could not (no release yet, outside a terminal), run `pnpm release:first-publish` from a terminal at the release's tag. The release workflow publishes every later release (release-it-config's docs/npm-first-publish-and-trusted-publisher.md).",
     'vscode-marketplace':
       'Add the repository secret `VSCE_PAT`, a Visual Studio Marketplace token allowed to publish the extension.',
     'github-packages':

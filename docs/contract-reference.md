@@ -223,7 +223,7 @@ What `@thyi/release-it-config`'s contract makes possible, and nothing else: this
   - **Set**: set `private` to true in package.json: nothing can publish the package, not even by hand
   - **StillPublic**: package.json is still public, so it can still be published by hand
 - **byHandForTarget**:
-  - **npm**: Approve npm's two-factor prompts when the setup publishes or adds the trusted publisher; when it could not (no release yet, outside a terminal), run `pnpm release:first-publish` from a terminal at the release's tag. The release workflow publishes every later release (docs/npm-first-publish-and-trusted-publisher.md).
+  - **npm**: Approve npm's two-factor prompts when the setup publishes or adds the trusted publisher; when it could not (no release yet, outside a terminal), run `pnpm release:first-publish` from a terminal at the release's tag. The release workflow publishes every later release (release-it-config's docs/npm-first-publish-and-trusted-publisher.md).
   - **vscode-marketplace**: Add the repository secret `VSCE_PAT`, a Visual Studio Marketplace token allowed to publish the extension.
   - **github-packages**: Nothing more to publish: the release workflow publishes every release, the first included, with its own token. A repository that installs the package grants its workflow read access to it in the package's settings (Manage Actions access).
   - **github-release**: Nothing more: the release is the GitHub release.

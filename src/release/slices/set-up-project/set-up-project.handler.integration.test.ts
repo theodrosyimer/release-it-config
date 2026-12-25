@@ -2960,7 +2960,11 @@ describe(SLICE, () => {
 
   describe('Scenario: The owner sets up a GitHub Packages package', () => {
     it("writes a release workflow publishing to GitHub Packages with the workflow's own token, the registry in publishConfig, and no first publish by hand", () => {
-      const scratch = createReleasedPackage({ scripts: { build: 'tsc' } })
+      const scratch = createScratch({
+        'package.json': createPackageJsonFixture({ version: '0.2.0', scripts: { build: 'tsc' } }),
+      })
+      scratch.tag('v0.2.0')
+      scratch.setOrigin('git@github.com:acme/tool.git')
       scratch.project.writeText('.github/workflows/main.yml', NPM_CI)
 
       const answer = setUp(scratch, { target: 'github-packages' })
@@ -2976,7 +2980,11 @@ describe(SLICE, () => {
         .parse(readJson(scratch, 'package.json'))
 
       expect({
-        answer: { _tag: answer._tag, target: 'target' in answer ? answer.target : undefined },
+        answer: {
+          _tag: answer._tag,
+          target: 'target' in answer ? answer.target : undefined,
+          written: 'written' in answer ? answer.written : undefined,
+        },
         permissions: job.permissions,
         registry: installNode?.with?.['registry-url'],
         publish: { run: publish?.run, token: publish?.env?.['NODE_AUTH_TOKEN'] },
@@ -2986,16 +2994,20 @@ describe(SLICE, () => {
           ),
         ),
         publishConfig: packageJson.publishConfig,
-        firstPublish: packageJson.scripts['release:first-publish'],
+        scripts: packageJson.scripts,
         repository: packageJson.repository !== undefined,
       }).toStrictEqual({
-        answer: { _tag: 'SetUp', target: 'github-packages' },
+        answer: {
+          _tag: 'SetUp',
+          target: 'github-packages',
+          written: ['.release-it.json', '.github/workflows/release.yml', 'package.json'],
+        },
         permissions: { contents: 'write', packages: 'write' },
         registry: 'https://npm.pkg.github.com',
         publish: { run: 'pnpm publish', token: '${{ secrets.GITHUB_TOKEN }}' },
         trustedPublishing: [],
         publishConfig: { registry: 'https://npm.pkg.github.com' },
-        firstPublish: undefined,
+        scripts: { build: 'tsc', release: 'release-it', 'release:dry': 'release-it --dry-run' },
         repository: true,
       })
       expect(scratch.project.readText('.github/workflows/release.yml')).toContain(

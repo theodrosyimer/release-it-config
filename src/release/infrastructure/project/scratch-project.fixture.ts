@@ -13,6 +13,8 @@ import { NodeProject } from '#/release/infrastructure/project/node-project'
 export type ScratchProject = {
   root: string
   project: NodeProject
+  /** Commits every file of the folder's git repository, made when it has none. */
+  commit: (message: string) => void
   /** Makes the folder a git repository with one commit, tagged with the tag given. */
   tag: (tag: string) => void
   /** Checks a tag out, on no branch. */
@@ -36,23 +38,28 @@ export const createScratchProjectFixture = (files: Record<string, string>): Scra
 
   for (const [path, text] of Object.entries(files)) project.writeText(path, text)
 
+  const commit = (message: string): void => {
+    git(root, ['init', '--quiet', '--initial-branch=main'])
+    git(root, ['add', '--all'])
+    git(root, [
+      '-c',
+      'user.name=scratch',
+      '-c',
+      'user.email=scratch@example.invalid',
+      '-c',
+      'commit.gpgsign=false',
+      'commit',
+      '--quiet',
+      `--message=${message}`,
+    ])
+  }
+
   return {
     root,
     project,
+    commit,
     tag: (tag) => {
-      git(root, ['init', '--quiet', '--initial-branch=main'])
-      git(root, ['add', '--all'])
-      git(root, [
-        '-c',
-        'user.name=scratch',
-        '-c',
-        'user.email=scratch@example.invalid',
-        '-c',
-        'commit.gpgsign=false',
-        'commit',
-        '--quiet',
-        '--message=feat: first',
-      ])
+      commit('feat: first')
       git(root, ['-c', 'tag.gpgsign=false', 'tag', tag])
     },
     checkOut: (tag) => git(root, ['switch', '--quiet', '--detach', tag]),
