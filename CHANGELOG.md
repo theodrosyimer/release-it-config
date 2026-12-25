@@ -1,5 +1,31 @@
 # Changelog
 
+## [6.2.0](https://github.com/theodrosyimer/release-it-config/compare/6.1.0...6.2.0) (2026-12-25)
+
+### ✨ Features
+
+* end a project's releases with --ci-only ([91c75b2](https://github.com/theodrosyimer/release-it-config/commit/91c75b254b1945ab4acc1c3437f309e090a4115b))
+* hold the ci of a project never released ([939c02e](https://github.com/theodrosyimer/release-it-config/commit/939c02ea12fb1e6d82a4b7d5967293085f2a5f52))
+* know the workflows that are mine ([43def24](https://github.com/theodrosyimer/release-it-config/commit/43def24cebf3ef301aa24dfd04e5178ee78976a2))
+* set up the ci of a project never released ([7c5450f](https://github.com/theodrosyimer/release-it-config/commit/7c5450f20e2cb427cbbba09d2330056f35caeeb7))
+
+### 🐛 Bug Fixes
+
+* name no project of mine in what it writes ([7434196](https://github.com/theodrosyimer/release-it-config/commit/7434196810edfd1b6f5ff001d98b5b225894f775))
+
+### 📚 Documentation
+
+* **prd:** give each slice its category ([e19563c](https://github.com/theodrosyimer/release-it-config/commit/e19563ce8c4c35e894016f0122151e95a37f8a64))
+* **prd:** match the scenarios to the code ([786bf6f](https://github.com/theodrosyimer/release-it-config/commit/786bf6f4c3b3214bf277e2a1c10275f45b09c474))
+* **prd:** say any package, any app ([4638030](https://github.com/theodrosyimer/release-it-config/commit/4638030a5a72c5b57388695890246b93ee9005ff))
+* **prd:** specify the end of a release ([0c7cc0b](https://github.com/theodrosyimer/release-it-config/commit/0c7cc0b04d6285b5c39081dadd7cc7eeab3a30aa))
+* **prd:** specify the setup of a ci alone ([3f63c2a](https://github.com/theodrosyimer/release-it-config/commit/3f63c2aa35d8a383f6ced546ec0c6709b3765c83))
+* **prd:** specify what a workflow of mine is ([37f20fb](https://github.com/theodrosyimer/release-it-config/commit/37f20fba98629803ebd71d8846afc12e8facfcab))
+
+### ♻️ Code Refactoring
+
+* keep a zod object loose only when used ([f7685a3](https://github.com/theodrosyimer/release-it-config/commit/f7685a37bd4f8a1e65da4b251ac01d2118dc75c2))
+
 ## [6.1.0](https://github.com/theodrosyimer/release-it-config/compare/6.0.3...6.1.0) (2026-12-23)
 
 ### ✨ Features
