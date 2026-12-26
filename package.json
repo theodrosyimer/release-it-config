@@ -88,7 +88,7 @@
     "@stryker-mutator/vitest-runner": "10.1.1",
     "@thyi/contract": "2.1.0",
     "@thyi/oxc-config": "4.11.1",
-    "@thyi/test-config": "1.0.1",
+    "@thyi/test-config": "1.1.0",
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "fast-check": "4.9.0",

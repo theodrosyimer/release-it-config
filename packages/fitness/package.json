@@ -10,8 +10,8 @@
     "#/*": "./src/*.ts"
   },
   "dependencies": {
-    "@thyi/affected-files": "0.3.0",
-    "@thyi/command-line": "0.1.0",
+    "@thyi/affected-files": "0.4.0",
+    "@thyi/command-line": "0.2.0",
     "archunit": "2.5.5",
     "typescript": "6.0.3",
     "yaml": "2.9.1",
