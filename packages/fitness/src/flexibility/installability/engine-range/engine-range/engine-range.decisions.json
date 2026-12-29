@@ -1,7 +1,7 @@
 [
   {
-    "id": "claim-source",
-    "decision": "The rule follows a verified claim: A package's engines.node allows no version of Node that one of its dependencies refuses",
+    "id": "rule-source",
+    "decision": "The rule: A package's engines.node allows no version of Node that one of its dependencies refuses",
     "reason": "AGENTS.md, 'A verified claim is a source of a rule too'",
     "evidence": "claim-verification nestjs-12-boundary-validation, L31; probes/11-package-metadata.ts; plan.md, N12-11; the owner's yes to the spec, 2026-12-22",
     "refused": []
@@ -75,7 +75,7 @@
   },
   {
     "id": "checklist-failure-message",
-    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (ENGINE_RANGE_RULES), the file or the package, the problem with what it costs, the fix and the claim's evidence",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (ENGINE_RANGE_RULES), the file or the package, the problem with what it costs, the fix and where the rule is stated",
     "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
     "evidence": "The scenario 'A breach'",
     "refused": []

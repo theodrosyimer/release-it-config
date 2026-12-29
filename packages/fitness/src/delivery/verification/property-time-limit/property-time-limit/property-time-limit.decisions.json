@@ -1,7 +1,7 @@
 [
   {
-    "id": "claim-source",
-    "decision": "The rule follows a verified claim: Vitest's 5000 ms testTimeout kills a 100-run async property, and the fast-check connector does not extend it, so an interruptAfterTimeLimit at or above the test's timeout never fires",
+    "id": "rule-source",
+    "decision": "The rule: Every interruptAfterTimeLimit is below the timeout of the test it interrupts. Vitest's 5000 ms testTimeout kills a 100-run async property, and the fast-check connector does not extend it, so an interruptAfterTimeLimit at or above the test's timeout never fires",
     "reason": "AGENTS.md, 'A verified claim is a source of a rule too'",
     "evidence": "claim-verification property-based-testing, ledger L16; the property-based testing note, §6.1 ('MUST be BELOW vitest testTimeout'); plan.md, PBT-5, Follows; the owner's yes to the spec, 2026-12-21",
     "refused": []
@@ -13,15 +13,15 @@
     "evidence": "The owner's yes, 2026-12-21; measured 2026-12-21, Vitest 5.1.2, Node 26.15: the reader took 0.3 s to 1.4 s on eight projects (skill-test-project's seven projects 0.8 s, edec's twenty-eight 0.8 s, ty's fourteen 1.4 s), and found test-config's setup under a package's 3000 ms",
     "refused": [
       "Reading the configurations' text: it misses the four cases above",
-      "Importing the configurations with Node: Vitest's defaults and projects would be computed here a second time, and an import without its extension fails (edec's apps/dashboard)",
-      "A configuration no vitest.config.{ts,mts,cts,js,mjs,cjs} lists (edec's apps/dashboard, component level): not read; no scenario holds one",
+      "Importing the configurations with Node: Vitest's defaults and projects would be computed here a second time, and an import without its extension fails",
+      "A configuration no vitest.config.{ts,mts,cts,js,mjs,cjs} lists: not read; no scenario holds one",
       "A testTimeout given on the command line: not read; no scenario holds one"
     ]
   },
   {
     "id": "an-unloaded-configuration-is-a-notice",
-    "decision": "A configuration Vitest cannot load leaves a notice naming it, and no time limit under its folder is compared; the other configurations are read",
-    "reason": "The scenario 'A configuration Vitest cannot load': a configuration may import a build not made yet, as test-config's own does on a fresh clone, and the project's test run already fails on one that is broken",
+    "decision": "A configuration Vitest cannot load leaves a notice naming it, no time limit under its folder is compared, and no pending entry under it is called fixed; the other configurations are read",
+    "reason": "The scenarios 'A configuration Vitest cannot load' and 'A pending entry under a configuration Vitest cannot load': a configuration may import a build not made yet on a fresh clone, and the project's test run already fails on one that is broken",
     "evidence": "A fresh clone of test-config set up on 2026-12-22, whose whole run failed on it",
     "refused": ["Throwing: one configuration stopped the whole run, every other function included"]
   },
@@ -89,7 +89,7 @@
   },
   {
     "id": "checklist-stage-and-cost",
-    "decision": "It runs at the commit stage. It parses each source file once with the TypeScript parser and asks the project's Vitest once (timeout-from-vitest). On skill-test-project, edec, ty, note-copies, test-config, deploy-platform and this repository it found nothing to report (2026-12-21)",
+    "decision": "It runs at the commit stage. It parses each source file once with the TypeScript parser and asks the project's Vitest once (timeout-from-vitest). On this repository and six other projects it found nothing to report (2026-12-21)",
     "reason": "The note's §8, fifth item, and §6.7",
     "evidence": "A scratch script calling the reader and the check on each project, 2026-12-21",
     "refused": []
@@ -110,7 +110,7 @@
   },
   {
     "id": "checklist-failure-message",
-    "decision": "Every failure is a record: delivery.verification, the rule it breaks (PROPERTY_TIME_LIMIT_RULES), the file with the limit, its line and the timeout in its problem, the fix (a lower limit, or the test's own raised timeout), and where to look (the note's §6.1 and claim L16)",
+    "decision": "Every failure is a record: delivery.verification, the rule it breaks (PROPERTY_TIME_LIMIT_RULES), the file with the limit, its line and the timeout in its problem, the fix (a lower limit, or the test's own raised timeout), and where to look (the note's §6.1)",
     "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
     "evidence": "The scenario 'A time limit at or above its timeout'",
     "refused": []

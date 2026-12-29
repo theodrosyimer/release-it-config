@@ -65,7 +65,7 @@ export const jsonSchemaNodeSchema: z.ZodType<JsonSchemaNode> = z.looseObject({
 })
 
 /** A part of a record that is a schema: it names its draft. A part that is plain data does not. */
-const recordedSchemaSchema = z.looseObject({ $schema: z.string() })
+const recordedSchemaSchema = z.object({ $schema: z.string() })
 
 const recordSchema = z.record(z.string(), z.unknown())
 

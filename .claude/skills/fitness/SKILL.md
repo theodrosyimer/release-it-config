@@ -22,6 +22,12 @@ The fitness functions a project shares, run as one check. Every value comes from
 | Run every function on the project and read the verdict, as JSON or as text              | [project-check.md](references/project-check.md) |
 | Run one package, one context or one function while working, never taken for the verdict | [project-check.md](references/project-check.md) |
 
+### Fix the listed failures
+
+| Action                                                                                               | Reference                                     |
+| ---------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Read every failure the pending lists name, or those of a function, a folder or the files you changed | [pending-list.md](references/pending-list.md) |
+
 ### Read the schemas
 
 | Action                                                              | Reference                                       |

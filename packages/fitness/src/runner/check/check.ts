@@ -1,6 +1,6 @@
 /**
  * THE CHECK CONTRACT — what every check of fitness conforms to
- * (edec's GATES-CHK-001, where it comes from; prd.json fitness/runner/run-checks).
+ * (prd.json fitness/runner/run-checks).
  *
  * A project's composition is a list of checks conforming to it, which `runChecks` runs. This
  * module is the shape they all take, written down once.
@@ -8,7 +8,7 @@
  * Why `failures` and `notices` are SEPARATE ordered lists rather than one: a runner prints every
  * notice BEFORE every failure, which a single list could not give.
  *
- * Why `Check` is an INTERFACE though it carries a `name` beside its one method (edec's D-G33): what
+ * Why `Check` is an INTERFACE though it carries a `name` beside its one method: what
  * makes a declaration an interface here is that implementations CONFORM to it, not that every
  * member is a function.
  *
@@ -202,6 +202,21 @@ export const checkResultSchema = z
 
 export type CheckResult = z.infer<typeof checkResultSchema>
 
+/** What a check's run makes of its pending list. */
+export type MatchedList = {
+  /** The failures the list names, found again: the check does not report them. */
+  readonly listed: ReadonlyArray<Failure>
+  /** The entries that no longer fail. */
+  readonly fixed: ReadonlyArray<Pick<Failure, 'rule' | 'path'>>
+  /** The entries a failure kept from being read: their rule did not run where they are. */
+  readonly stopped: ReadonlyArray<Pick<Failure, 'rule' | 'path'>>
+}
+
+/** What a check's run gives the runner: what it reports, and beside it, when it read one, its list. */
+export interface CheckRun extends CheckResult {
+  readonly list?: MatchedList
+}
+
 /**
  * A check's tier in the pipeline (the fitness note, §2.2): a key failure fails the run, a relevant
  * one is reported without stopping it.
@@ -214,7 +229,7 @@ export type Tier = 'key' | 'relevant'
  * tree.
  *
  * A check REFUSES by returning failures and never by throwing. `runChecks`
- * guards a throw anyway (edec's D-G34), because one broken check must not
+ * guards a throw anyway, because one broken check must not
  * silence every other.
  */
 export interface Check {
@@ -230,7 +245,7 @@ export interface Check {
   /** False when the setup left the function out of this copy, no package of the project needing it. */
   readonly installed?: boolean
   /** Runs the check; `packages`, the folders it applies to, when the run computed them. */
-  readonly run: (root: string, packages?: ReadonlyArray<string>) => Promise<CheckResult>
+  readonly run: (root: string, packages?: ReadonlyArray<string>) => Promise<CheckRun>
 }
 
 /** A package's folder, from the root, and its package.json. */

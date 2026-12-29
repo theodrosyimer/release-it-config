@@ -45,6 +45,20 @@ fails:
 { "databaseClientBuilders": ["apps/api/src/event-store/event-store-pool.ts"] }
 ```
 
+## The folders the project did not write
+
+`fitness.config.json`'s `thirdPartyFolders` names each folder whose files come from elsewhere, from the
+root, with where it comes from; every function leaves it out:
+
+```json
+{ "thirdPartyFolders": [{ "folder": "vendors", "source": "npx skills add" }] }
+```
+
+No name makes a folder third-party but this list. An entry with no `source`, a folder that holds no file
+of the project, or the project itself (`.`) is `configuration-invalid`. An entry a pending list holds for
+a file of such a folder fails as fixed: remove it. Never name a folder of the project's own code to
+silence a failure.
+
 ## Options
 
 | Option                                                       | Gives                                                                                       |
@@ -62,12 +76,14 @@ fails:
   scope's files and everything they import, so it is fast and still sees every cycle through the
   scope and every import leaving it.
 - **After an edit**, run what the changes need: `fitness project check --changed`, each changed file's
-  context, never a whole project. It is a scoped run all the same: never the verdict.
+  context or package, or the file itself when no package holds it, never a whole project. It is a scoped
+  run all the same: never the verdict. When nothing changed, or only the setup's copy and third-party
+  folders, it runs no function and a notice says so.
 - **While fixing one finding**, run its function alone: `fitness project check --function maintainability/analysability/naming`,
   the function being the first two parts of the failure's `rule`. Both flags combine.
 - **Before committing, always a full run**, with neither flag: a scoped run is not the verdict.
   Each function reads the scope's files alone, reading a file outside it only to resolve a rule
-  (the brand's file, a table's declaration, a file the scope imports), never to check it: what
+  (the brand's file, a table's declaration, a file the scope imports, a test that reaches it), never to check it: what
   depends on the scope is not checked. A failure on the project (`.`), such as a function that read
   nothing in the scope, shows as a notice on each folder of the scope; the commit gate and CI run
   the full run.
@@ -98,8 +114,16 @@ not installed. A relevant function's failure lets it pass, and is in the result'
   (`<characteristic>/<subcharacteristic>/<function>/<rule>`), the file at fault from the root, what broke, the fix when one is
   known, and where to look. Its shape: `fitness config schema`
   ([config-schema.md](config-schema.md)).
+- **The listed failures come first among the notices**, on every run, one that runs no function included:
+  `runner/pending-alert/still-listed`, how many are still to fix, and how many were fixed or added since the
+  last commit; then `runner/pending-alert/to-fix`, one per failure with its problem, its fix and where to
+  look, up to 10: every one when the run read no more than 10, or else those of the files you changed. Fix those of a file you
+  open. `runner/pending-alert/list-not-read` names a list to empty, its function applying to no package. Read
+  the others with `fitness pending list` ([pending-list.md](pending-list.md)).
 - **Each notice** is `{ rule, path, message }`, and fails nothing: a rule that read nothing in
-  this project, or a function due for review (`runner/review-reminder/review-overdue`, reviewed
+  this project; a folder of a `src/` beside a context that holds no `slices/`, `contracts/` or
+  `glossary.json`, so no rule on a context reads it (`runner/project-contexts/folder-is-no-context`);
+  or a function due for review (`runner/review-reminder/review-overdue`, reviewed
   more than a year before the run; `runner/review-reminder/no-review-recorded`). A review asks
   the fitness note's four questions (§3.6) and writes its date in the function's `last-review`
   decision.
@@ -128,8 +152,18 @@ does not pass starts with `fitness-broken: …`.
 
 ## Keeping a failure while it is fixed
 
-A failure that cannot be fixed now is listed in the function's pending list,
-`fitness/pending/<characteristic>/<subcharacteristic>/<function>.json`, as `{ "rule": "<rule>", "path": "<path>" }`. A listed
-failure is not reported; a listed entry that no longer fails is, so the list only shrinks: remove
+A failure a new convention brought is listed in the function's pending list,
+`.fitness/pending/<characteristic>/<subcharacteristic>/<function>.json`, as `{ "rule": "<rule>", "path": "<path>" }`. A listed
+failure is no failure of the run, which reminds of it in its notices; a listed entry that no longer fails is one, so the list only shrinks: remove
 the entry the run reports fixed, in the commit that fixed it. A list that is missing, not JSON or
 names another function's rule fails with `runner/read-pending-list/invalid-pending-list`.
+
+**Never add an entry by hand**: only the setup adds one, for what a new convention finds, and it records
+it in the copy. Every run reads every list, whatever `--scope`, `--changed` and `--function` say, and
+fails with `runner/pending-growth/entry-added` on an entry the setup did not record: fix that failure,
+then remove its entry. When a listed file or folder is renamed, name its new path in the entry: it takes
+the place of the recorded one. `runner/pending-growth/record-missing` is a copy set up before the record:
+run the setup again.
+
+A rule whose input could not be read leaves the notice `the rule did not run: <path>, <problem>` on every
+run, its failure listed or not: fix that failure first, since the rule judges nothing until then.

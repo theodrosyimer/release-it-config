@@ -1,0 +1,6 @@
+[
+  {
+    "rule": "delivery/verification/test-data/literal-given",
+    "path": "src/release/slices/stamp-skills/stamp-skills.handler.integration.test.ts"
+  }
+]

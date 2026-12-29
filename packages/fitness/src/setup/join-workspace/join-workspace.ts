@@ -9,7 +9,8 @@ import { join, matchesGlob } from 'node:path'
 import { parse, parseDocument } from 'yaml'
 import { z } from 'zod'
 
-import { COPY_FOLDER, FITNESS_ROOT } from '#/setup/copy-functions/copy-functions'
+import { COPY_FOLDER } from '#/helpers/copy-record/copy-record'
+import { FITNESS_ROOT } from '#/setup/copy-functions/copy-functions'
 
 const fitnessWorkspaceSchema = z.object({ overrides: z.record(z.string(), z.string()) })
 
@@ -18,7 +19,7 @@ const workspacePackagesSchema = z.object({ packages: z.array(z.string()).default
 
 const manifestSchema = z.record(z.string(), z.unknown())
 
-const rootManifestSchema = z.looseObject({
+const rootManifestSchema = z.object({
   devDependencies: z.record(z.string(), z.string()).default({}),
 })
 

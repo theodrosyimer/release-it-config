@@ -5,21 +5,38 @@
  * withSession helper — so no project writes or edits its own copy.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 import { COPY_MARKER } from '#/helpers/copy-marker/copy-marker'
+import { COPY_FOLDER, readCopyRecord } from '#/helpers/copy-record/copy-record'
+import { leaveFoldersOut } from '#/helpers/left-out-folders/left-out-folders'
 import { parseJson } from '#/helpers/parse-json/parse-json'
 import type { FitnessFault } from '#/runner/command-line/command-line-answer'
 import { FAULTS } from '#/runner/command-line/command-line-definition'
 import { getConfigurationFailures } from '#/runner/configuration-failures/configuration-failures'
 import { CONFIGURATION_PATH, fitnessConfigSchema } from '#/runner/fitness-config/fitness-config'
 import type { FitnessConfig } from '#/runner/fitness-config/fitness-config'
+import { getThirdPartyFolders } from '#/runner/third-party-folders/third-party-folders'
 import { chooseFunctions } from '#/setup/choose-functions/choose-functions'
-import { COPY_FOLDER, FITNESS_ROOT, copyFunctions } from '#/setup/copy-functions/copy-functions'
+import {
+  FITNESS_ROOT,
+  composeCopy,
+  holdsCopy,
+  writeCopy,
+} from '#/setup/copy-functions/copy-functions'
 import { deriveConfiguration } from '#/setup/derive-configuration/derive-configuration'
-import { dropRetired, withoutRetiredKeys } from '#/setup/drop-retired/drop-retired'
+import {
+  dropRetiredKeys,
+  dropRetiredRules,
+  withoutRetiredKeys,
+} from '#/setup/drop-retired/drop-retired'
 import { excludeCopy } from '#/setup/exclude-copy/exclude-copy'
 import { joinWorkspace } from '#/setup/join-workspace/join-workspace'
+import { movePendingLists } from '#/setup/move-pending-lists/move-pending-lists'
+import { readPrdSkillVersion } from '#/setup/read-prd-skill-version/read-prd-skill-version'
+import { recordCopy } from '#/setup/record-copy/record-copy'
+import { runEarlierFunction } from '#/setup/run-earlier-function/run-earlier-function'
 import {
   SETTINGS_PATH,
   SKILL_FOLDER,
@@ -96,12 +113,12 @@ const readConfiguration = (root: string, configFile: string | undefined): Config
 
 // What the project holds where the setup writes, and no setup wrote: the copy's folder and the
 // skill's of a project that holds no marked copy, and the session files without the setup's header
-const listOwnPaths = (root: string, config: FitnessConfig): Array<string> => {
+const listOwnPaths = (root: string): Array<string> => {
   const folders = existsSync(join(root, COPY_FOLDER, COPY_MARKER))
     ? []
     : [COPY_FOLDER, SKILL_FOLDER].filter((path) => existsSync(join(root, path)))
 
-  return [...folders, ...listOwnSessionFiles(root, config)]
+  return [...folders, ...listOwnSessionFiles(root)]
 }
 
 // A word as a shell reads it back
@@ -136,17 +153,19 @@ const refuseReplacing = (
  * @param root - The project's root, a pnpm workspace or a single package.
  * @param configFile - A JSON file of the project's configuration, for a project that holds none.
  * @param allowed - The paths the owner lets the setup replace, each as a refusal named it.
+ * @param home - The home folder of the machine's user, which holds the prd skill.
  */
 export const setUpProject = async (
   root: string,
   configFile?: string,
   allowed: ReadonlyArray<string> = [],
+  home: string = homedir(),
 ): Promise<SetUpAnswer> => {
   const read = readConfiguration(root, configFile)
 
   if ('error' in read) return read
   const { config, isOwn } = read
-  const own = listOwnPaths(root, config)
+  const own = listOwnPaths(root)
   const refused = own.filter((path) => !allowed.includes(path))
 
   if (refused.length > 0) return { error: refuseReplacing(root, configFile, own, refused) }
@@ -163,20 +182,44 @@ export const setUpProject = async (
     }
 
   joinWorkspace(root)
-  dropRetired(root)
+  movePendingLists(root)
+  dropRetiredRules(root)
+  const helpers = writeWithSession(root)
+  // Read once the setup's files are in the project's code, as the next run reads it
+  const functions = chooseFunctions(root, config)
+  const copy = composeCopy(root, functions)
+  // The marker says what the copy this one replaces was set up from
+  const earlier = readCopyRecord(root)
+  const prdSkill = readPrdSkillVersion(home) ?? earlier?.prdSkill
+  // The earlier functions read the configuration and the copy they were set up with, so both are
+  // replaced once the lists are written; the same functions would report the same failures
+  const isReplaced = earlier !== undefined && !holdsCopy(root, copy)
+  // The lists hold what a check finds, and a check leaves the third-party folders out
+  const listed = await leaveFoldersOut(root, getThirdPartyFolders(config), async () =>
+    writePendingLists(
+      root,
+      config,
+      functions,
+      {
+        run: (name) => (isReplaced ? runEarlierFunction(root, name) : undefined),
+        isSkillNew: prdSkill !== earlier?.prdSkill,
+      },
+      home,
+    ),
+  )
+
+  dropRetiredKeys(root)
 
   if (!isOwn) writeFileSync(join(root, CONFIGURATION_PATH), `${JSON.stringify(config, null, 2)}\n`)
 
-  const helpers = writeWithSession(root, config)
-  // Read once everything else is written, as the next run reads the project
-  const functions = chooseFunctions(root, config)
-
-  // Asked before the copy is written: a second setup lists no failure of the code being written
-  const isSetUp = existsSync(join(root, COPY_FOLDER, COPY_MARKER))
-
-  copyFunctions(root, functions)
+  writeCopy(root, copy)
   const excluded = excludeCopy(root)
-  await writePendingLists(root, config, functions, isSetUp)
+  recordCopy(
+    root,
+    { version: copy.version, ...(prdSkill !== undefined && { prdSkill }) },
+    earlier?.listed,
+    listed,
+  )
   writeAgentFiles(root)
 
   return {
@@ -185,7 +228,7 @@ export const setUpProject = async (
       'package.json',
       'pnpm-workspace.yaml',
       ...(isOwn ? [] : [CONFIGURATION_PATH]),
-      'fitness/pending',
+      '.fitness/pending',
       SKILL_FOLDER,
       SETTINGS_PATH,
       ...excluded,

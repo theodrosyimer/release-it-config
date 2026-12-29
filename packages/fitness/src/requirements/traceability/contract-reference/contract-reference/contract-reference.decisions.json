@@ -1,11 +1,11 @@
 [
   {
-    "id": "taken-from-deploy-platform",
-    "decision": "The contract reference's generator and its check come from deploy-platform's packages/fitness (traceability/generate-contract-reference), where an integration test held that each recorded package's page is what its record generates; here the check is a fitness function every project runs, and fitness reference generate writes the pages",
-    "reason": "The owner, 2026-12-13: packages/fitness is the setup's copy in every project, so deploy-platform's own functions move into fitness rather than being lost when the setup writes the copy",
+    "id": "taken-from-a-project",
+    "decision": "The contract reference's generator and its check were one project's, where an integration test held that each recorded package's page is what its record generates; here the check is a fitness function every project runs, and fitness reference generate writes the pages",
+    "reason": "The owner, 2026-12-13: packages/fitness is the setup's copy in every project, so a project's own functions move into fitness rather than being lost when the setup writes the copy",
     "evidence": "deploy-platform packages/fitness/src/traceability/generate-contract-reference/generate-contract-reference.integration.test.ts, 'is, for every package that records its contract, the page its record generates'",
     "refused": [
-      "its turbo-inputs test: which turbo task reads a page is deploy-platform's own build configuration, not the contract's"
+      "its turbo-inputs test: which turbo task reads a page is a project's own build configuration, not the contract's"
     ]
   },
   {
@@ -32,13 +32,13 @@
   {
     "id": "checklist-tier",
     "decision": "Key: a stale page tells a reader a contract the package does not keep",
-    "reason": "The note's §8, fourth item, and §2.2; deploy-platform's gate failed on a stale page",
+    "reason": "The note's §8, fourth item, and §2.2; the gate it was taken from failed on a stale page",
     "evidence": "deploy-platform: the integration test ran in pnpm check, which the pre-commit hook and CI run",
     "refused": []
   },
   {
     "id": "checklist-stage-and-cost",
-    "decision": "It runs at the commit stage. On deploy-platform's tree it took 25, 18 and 19 ms (2026-12-13, three runs, its two recorded packages)",
+    "decision": "It runs at the commit stage. On a workspace of two recorded packages it took 25, 18 and 19 ms (2026-12-13, three runs)",
     "reason": "The note's §8, fifth item, and §6.7",
     "evidence": "A scratch script calling checkContractReference on deploy-platform's root, 2026-12-13",
     "refused": []

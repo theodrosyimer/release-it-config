@@ -4,18 +4,18 @@
  * `src/index.ts`, and the script that records the contract reads the package's entry and nothing
  * behind it. A package not built that way yet is listed in the project's pending list: its listed
  * failures are skipped, and a listed failure that is fixed is reported, so the list only shrinks.
- * The faults about the record itself are `@thyi/contract`'s. Comes from deploy-platform's
- * packages/gates.
+ * The faults about the record itself are `@thyi/contract`'s.
  */
 import { posix } from 'node:path'
 
 import { z } from 'zod'
 
+import { applyPendingList } from '#/helpers/apply-pending-list/apply-pending-list'
 import {
   type PackageFacts,
   RECORD_SCRIPT_PATH,
 } from '#/helpers/read-workspace-packages/read-workspace-packages'
-import type { AtRisk, CheckResult, Failure, Notice, RuleBreach } from '#/runner/check/check'
+import type { AtRisk, CheckResult, Notice, RuleBreach } from '#/runner/check/check'
 import { createRuleFailure } from '#/runner/check/check'
 
 /** The rules of this check, each failure's stable id: a pending list and an agent match them. */
@@ -128,50 +128,18 @@ const getBreaches = ({
   ]
 }
 
-// A pending entry matches a failure by its rule and its path, never by the problem's text
-const isListed = (breach: Breach, entry: PendingEntry): boolean =>
-  breach.rule === entry.rule && breach.path === entry.path
-
-/**
- * The package contract check.
- *
- * @param packages - The workspace's packages, as `readWorkspacePackages` reads them.
- * @param pending - The failures the project's pending list names, each its rule and its path.
- * @returns One failure per breach, each its characteristic, rule, path, problem, fix when one is
- *   known, and where to look; none when every package keeps the convention but the listed ones.
- */
-const listPackageContractFailures = (
-  packages: ReadonlyArray<PackageFacts>,
-  pending: ReadonlyArray<PendingEntry>,
-): Array<Failure> => {
-  const breaches =
-    packages.length === 0
-      ? [
-          createBreach(
-            'maintainability/modularity/package-contract/no-package-read',
-            '.',
-            'the check read no package: an empty read is a broken read',
-            SEE_EMPTY,
-          ),
-        ]
-      : packages.flatMap(getBreaches)
-  const unlisted = breaches.filter((breach) => !pending.some((entry) => isListed(breach, entry)))
-  const fixed = pending
-    .filter((entry) => !breaches.some((breach) => isListed(breach, entry)))
-    .map(({ path }) =>
-      createBreach(
-        'maintainability/modularity/package-contract/pending-entry-fixed',
-        path,
-        'it is listed as pending and no longer fails',
-        SEE_PENDING,
-        'remove it from the pending list',
-      ),
-    )
-
-  return [...unlisted, ...fixed].map((breach) =>
-    createRuleFailure(PACKAGE_CONTRACT_CHARACTERISTICS_BY_RULE, breach),
-  )
-}
+// The breaches of the packages: a check that read none has missed the project
+const listBreaches = (packages: ReadonlyArray<PackageFacts>): Array<Breach> =>
+  packages.length === 0
+    ? [
+        createBreach(
+          'maintainability/modularity/package-contract/no-package-read',
+          '.',
+          'the check read no package: an empty read is a broken read',
+          SEE_EMPTY,
+        ),
+      ]
+    : packages.flatMap(getBreaches)
 
 // The notices of the rules that read nothing: only the record script's reading can, when no package
 // holds a record script; every other rule reads each package, which the empty-read failure requires
@@ -187,11 +155,40 @@ const listNotices = (packages: ReadonlyArray<PackageFacts>): Array<Notice> =>
       ]
     : []
 
-/** The check as the runner runs it: its failures, and the notices of the rules that read nothing. */
+/**
+ * The check as the runner runs it: its failures, and the notices of the rules that read nothing or did
+ * not run.
+ *
+ * @param packages - The workspace's packages, as `readWorkspacePackages` reads them.
+ * @param pending - The failures the project's pending list names, each its rule and its path.
+ */
 export const checkPackageContract = (
   packages: ReadonlyArray<PackageFacts>,
   pending: ReadonlyArray<PendingEntry>,
-): CheckResult => ({
-  failures: listPackageContractFailures(packages, pending),
-  notices: listNotices(packages),
-})
+): CheckResult => {
+  const failures = listBreaches(packages).map((breach) =>
+    createRuleFailure(PACKAGE_CONTRACT_CHARACTERISTICS_BY_RULE, breach),
+  )
+  const applied = applyPendingList(
+    failures,
+    pending,
+    (path) =>
+      createRuleFailure(PACKAGE_CONTRACT_CHARACTERISTICS_BY_RULE, {
+        rule: 'maintainability/modularity/package-contract/pending-entry-fixed',
+        path,
+        problem: 'it is listed as pending and no longer fails',
+        fix: 'remove it from the pending list',
+        see: SEE_PENDING,
+      }),
+    // A record script that is missing has no import to read
+    failures
+      .filter(({ rule }) => rule === 'maintainability/modularity/package-contract/no-record-script')
+      .map((by) => ({
+        rule: 'maintainability/modularity/package-contract/record-script-reads-internals',
+        path: by.path,
+        by,
+      })),
+  )
+
+  return { failures: applied.failures, notices: [...applied.notices, ...listNotices(packages)] }
+}

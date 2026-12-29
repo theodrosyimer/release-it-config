@@ -4,6 +4,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { PnpmWorkspace } from '#/release/infrastructure/pnpm/pnpm-workspace'
 import {
   type ScratchProject,
   createPackageJsonFixture,
@@ -36,7 +37,9 @@ const createPackage = (files: Record<string, string>): ScratchProject => {
 }
 
 const stamp = (scratch: ScratchProject) =>
-  new StampSkillsHandler(scratch.project).execute({ version: '1.3.0' })
+  new StampSkillsHandler(scratch.project, new PnpmWorkspace(scratch.root)).execute({
+    version: '1.3.0',
+  })
 
 describe(SLICE, () => {
   describe('Scenario: The release of a package that ships skills', () => {
@@ -113,6 +116,37 @@ describe(SLICE, () => {
         answer: stamp(scratch),
         shared: scratch.project.readText('skills/shared/SKILL.md'),
       }).toEqual({ answer: { _tag: 'Stamped', written: [SKILL_PATH] }, shared: undefined })
+    })
+  })
+
+  describe('Scenario: The release of a monorepo whose packages ship skills', () => {
+    it("gives each package's skill the release's version, a private package's too, and names each from the root", () => {
+      const checks = 'packages/checks/skills/checks/SKILL.md'
+      const tool = 'packages/tool/skills/tool/SKILL.md'
+      const before = createSkillFixture("metadata:\n  version: '1.2.0'\n")
+      const scratch = createPackage({
+        'pnpm-workspace.yaml': 'packages:\n  - packages/*\n',
+        'packages/checks/package.json': createPackageJsonFixture({
+          name: '@acme/checks',
+          private: true,
+        }),
+        [checks]: before,
+        'packages/tool/package.json': createPackageJsonFixture(),
+        [tool]: before,
+      })
+
+      const answer = stamp(scratch)
+
+      const after = createSkillFixture("metadata:\n  version: '1.3.0'\n")
+      expect({
+        answer,
+        checks: scratch.project.readText(checks),
+        tool: scratch.project.readText(tool),
+      }).toEqual({
+        answer: { _tag: 'Stamped', written: [checks, tool] },
+        checks: after,
+        tool: after,
+      })
     })
   })
 

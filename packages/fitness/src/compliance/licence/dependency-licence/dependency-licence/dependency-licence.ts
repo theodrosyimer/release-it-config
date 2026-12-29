@@ -43,7 +43,7 @@ export interface DependencyLicenceInput extends JudgedInput<DependencyLicenceRul
 
 // Where each failure sends its reader: the note that states the rule
 const SEE_RULE =
-  'ISO/IEC 5230:2020, 2.2 identified licenses; the fitness-functions note, §4; claim-verification emmett, L3'
+  'packages/fitness/src/compliance/licence/dependency-licence/dependency-licence/dependency-licence.decisions.json, rule-source'
 
 // What each rule that read nothing leaves in its notice
 const NOTHING_READ = {

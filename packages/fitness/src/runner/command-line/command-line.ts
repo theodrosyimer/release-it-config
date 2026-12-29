@@ -11,6 +11,7 @@ import { answerCommandLine } from '@thyi/command-line'
 import type { FitnessAnswer } from '#/runner/command-line/command-line-answer'
 import { COMMAND_LINE } from '#/runner/command-line/command-line-definition'
 import { isInstalled } from '#/runner/compose-checks/compose-checks'
+import { listPending } from '#/runner/pending-list/pending-list'
 import { checkProject } from '#/runner/project-check/project-check'
 import { getConfigurationSchemas } from '#/runner/public-contract/public-contract'
 import { setUpProject } from '#/setup/set-up-project/set-up-project'
@@ -96,6 +97,13 @@ export const runCommandLine = async (
           named: getValue(options['function']),
           changed: options['changed'] === true,
           today,
+        }),
+      'pending list': async ({ options }) =>
+        listPending({
+          root: getRoot(options),
+          folders: listValues(options['scope']),
+          named: getValue(options['function']),
+          changed: options['changed'] === true,
         }),
       'config schema': () => {
         const schemas = getConfigurationSchemas()

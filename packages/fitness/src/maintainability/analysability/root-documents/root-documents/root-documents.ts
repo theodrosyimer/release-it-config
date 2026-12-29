@@ -1,5 +1,6 @@
 /**
- * Root documents (prd.json fitness/maintainability/analysability/root-documents): plan.md, handoff.md and AGENTS.md sit at the project's root, never in docs/, where a session that starts does not look.
+ * Root documents (prd.json fitness/maintainability/analysability/root-documents): PLAN.md, HANDOFF.md and AGENTS.md,
+ * whatever their case, sit at the project's root, never in docs/, where a session that starts does not look.
  */
 import { posix } from 'node:path'
 
@@ -40,9 +41,8 @@ export const ROOT_DOCUMENTS_INPUTS = [
 
 export type RootDocumentsInput = JudgedInput<RootDocumentsRule>
 
-// Where each failure sends its reader: the gate the rule comes from
-const SEE_RULE =
-  'rules/documentation.md, plan.md, handoff.md and AGENTS.md; edec check-repository.ts, plan-and-handoff'
+// Where each failure sends its reader: the section that states the rule
+const SEE_RULE = 'rules/documentation.md, "PLAN.md, HANDOFF.md and AGENTS.md"'
 
 // What each rule that read nothing leaves in its notice
 const NOTHING_READ = {
@@ -51,24 +51,32 @@ const NOTHING_READ = {
 
 type ContentRule = keyof typeof NOTHING_READ
 
-const DOCUMENTS: ReadonlySet<string> = new Set(['plan.md', 'handoff.md', 'AGENTS.md'])
+// The documents' names, in lower case: a project writes them in either
+const DOCUMENTS: ReadonlySet<string> = new Set(['plan.md', 'handoff.md', 'agents.md'])
+
+// The document a folder holds already, its name in any case: two that differ in it alone are one
+const findDocument = (documents: ReadonlyArray<string>, wanted: string): string | undefined =>
+  documents.find(
+    (path) =>
+      posix.dirname(path) === posix.dirname(wanted) &&
+      posix.basename(path).toLowerCase() === posix.basename(wanted).toLowerCase(),
+  )
 
 const judge = (sources: ReadonlyArray<JudgedFile>): Judgement<ContentRule> => {
   const documents = sources
     .map(({ path }) => path)
-    .filter((path) => DOCUMENTS.has(posix.basename(path)))
+    .filter((path) => DOCUMENTS.has(posix.basename(path).toLowerCase()))
 
   return {
     breaches: documents
       .filter((path) => posix.basename(posix.dirname(path)) === 'docs')
       .map((path) => ({ path, home: posix.join(posix.dirname(path), '..', posix.basename(path)) }))
-      .map(({ path, home }) => ({
+      .map(({ path, home }) => ({ path, home, held: findDocument(documents, home) }))
+      .map(({ path, home, held }) => ({
         rule: 'document-in-docs',
         path,
         problem: 'it sits in docs/, where a session that starts does not look',
-        fix: documents.includes(home)
-          ? `merge it into ${home}, then delete it`
-          : `move it to ${home}`,
+        fix: held === undefined ? `move it to ${home}` : `merge it into ${held}, then delete it`,
         see: SEE_RULE,
       })),
     unread: documents.length > 0 ? [] : ['document-in-docs'],

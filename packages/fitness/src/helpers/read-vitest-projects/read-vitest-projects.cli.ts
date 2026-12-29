@@ -24,6 +24,7 @@ type VitestModule = {
   readonly errors: () => ReadonlyArray<unknown>
   readonly children: {
     readonly allTests: () => Iterable<{
+      readonly name: string
       readonly options: { readonly mode: string }
       readonly parent: VitestParent
     }>
@@ -66,6 +67,7 @@ type Vitest = {
     specifications: ReadonlyArray<VitestSpecification>,
   ) => Promise<{ readonly testModules: ReadonlyArray<VitestModule> }>
   readonly getRootProject: () => VitestProject
+  readonly state: { readonly getUnhandledErrors: () => ReadonlyArray<unknown> }
   readonly close: () => Promise<void>
 }
 
@@ -94,21 +96,26 @@ const findVitest = (config: string): string | undefined => {
   }
 }
 
-// The titles above a test, from the outermost. Vitest gives each as the code it transformed writes it,
-// so a quote, a dollar or a backslash of a title may come escaped
+// Vitest gives a title as the code it transformed writes it, so a quote, a dollar or a backslash of it
+// may come escaped
+const readTitle = (written: string): string => written.replaceAll(/\\(["'`\\$])/g, '$1')
+
+// The titles above a test, from the outermost
 const listAncestors = (parent: VitestParent | undefined): Array<string> => {
   if (parent?.name === undefined || parent.type !== 'suite') return []
 
-  return [...listAncestors(parent.parent), parent.name.replaceAll(/\\(["'`\\$])/g, '$1')]
+  return [...listAncestors(parent.parent), readTitle(parent.name)]
 }
 
-const listTests = (modules: ReadonlyArray<VitestModule>) =>
-  modules.flatMap(({ children }) =>
-    [...children.allTests()].map(({ options, parent }) => ({
-      ancestors: listAncestors(parent),
-      runs: options.mode === 'run',
-    })),
-  )
+// The tests of a module, each with the test file that runs them: the module itself, or the one that
+// calls the scenarios it holds
+const listTests = ({ children }: VitestModule, testFile: string) =>
+  [...children.allTests()].map(({ name, options, parent }) => ({
+    file: fromRoot(testFile),
+    title: readTitle(name),
+    ancestors: listAncestors(parent),
+    runs: options.mode === 'run',
+  }))
 
 // An import of a slice's scenarios: the names it binds, and the file it names
 const SCENARIOS_IMPORT =
@@ -144,13 +151,29 @@ const listCalledScenarios = async ({ moduleId, project }: VitestSpecification) =
 // alone: together, one `.only` would mark the tests of every other file as skipped, which a run does not
 const parseTests = async (vitest: Vitest, specifications: ReadonlyArray<VitestSpecification>) => {
   const scenarios = await Promise.all(specifications.map(listCalledScenarios))
-  const modules = await Promise.all(
-    [...specifications, ...scenarios.flat()].map((specification) =>
-      vitest.parseSpecifications([specification]),
-    ),
+  const tests = await Promise.all(
+    specifications
+      .flatMap((specification, index) =>
+        [specification, ...(scenarios[index] ?? [])].map((parsed) => ({
+          parsed,
+          testFile: specification.moduleId,
+        })),
+      )
+      .map(async ({ parsed, testFile }) => {
+        const modules = await vitest.parseSpecifications([parsed])
+
+        return modules.flatMap((module) => listTests(module, testFile))
+      }),
   )
 
-  return listTests(modules.flat())
+  return tests.flat()
+}
+
+// What an error says first, whatever Vitest was given to keep
+const getFirstLine = (error: unknown): string => {
+  const { data } = z.object({ message: z.string() }).safeParse(error)
+
+  return (data?.message ?? String(error)).trim().split('\n').at(0) ?? ''
 }
 
 // The tests each test file declares once loaded, which no text shows: a title built from a value, a
@@ -162,6 +185,12 @@ const loadTests = async (vitest: Vitest) => {
     project.config.globalSetup = []
 
   const { testModules } = await vitest.collectTests(specifications)
+  const [error] = vitest.state.getUnhandledErrors()
+
+  // Vitest itself stopped: it keeps the error, and answers as if there were no test
+  if (testModules.length === 0 && error !== undefined)
+    return { tests: [], unread: [], error: getFirstLine(error) }
+
   const loaded = testModules.filter((module) => module.errors().length === 0)
   const read = new Set(loaded.map(({ moduleId }) => moduleId))
   // An end-to-end test refuses to load without its running system: its text may name its tests all
@@ -176,12 +205,18 @@ const loadTests = async (vitest: Vitest) => {
   )
 
   return {
-    tests: listTests(loaded),
+    tests: loaded.flatMap((module) => listTests(module, module.moduleId)),
     unread: stopped.filter(({ tests }) => tests.length === 0).map(({ path }) => path),
   }
 }
 
-const readTests = async (vitest: Vitest) => {
+type TestsRead = {
+  readonly tests: ReturnType<typeof listTests>
+  readonly unread: Array<string>
+  readonly error?: string
+}
+
+const readTests = async (vitest: Vitest): Promise<TestsRead> => {
   if (kind === 'parsed-tests')
     return { tests: await parseTests(vitest, await vitest.globTestSpecifications()), unread: [] }
 
@@ -211,10 +246,10 @@ const readProjects = async (configuration: string) => {
       testTimeout: project.config.testTimeout,
     })),
   )
-  const { tests, unread } = await readTests(vitest)
+  const { tests, unread, error } = await readTests(vitest)
   await vitest.close()
 
-  return { projects, tests, unread }
+  return { projects, tests, unread, ...(error !== undefined && { error }) }
 }
 
 // The highest first: a configuration one above it lists is one of its projects, read already
@@ -226,6 +261,7 @@ const readEveryProject = async () => {
   // One Vitest cannot load, such as one that imports a build not made yet, stops no other
   const unloaded: Array<string> = []
   const uninstalled: Array<string> = []
+  const stopped: Array<{ configuration: string; error: string }> = []
 
   for (const configuration of configurations.toSorted(
     (first, second) => first.split('/').length - second.split('/').length,
@@ -238,6 +274,8 @@ const readEveryProject = async () => {
         projects.push(...(read?.projects ?? []))
         tests.push(...(read?.tests ?? []))
 
+        if (read?.error !== undefined) stopped.push({ configuration, error: read.error })
+
         for (const file of read?.unread ?? []) unread.add(file)
       } catch {
         unloaded.push(configuration)
@@ -246,7 +284,7 @@ const readEveryProject = async () => {
   // The question's answer alone: a project's setup files' texts are long
   return kind === 'projects'
     ? { projects, unloaded }
-    : { tests, unloaded, uninstalled, unread: [...unread] }
+    : { tests, unloaded, uninstalled, unread: [...unread], ...(stopped.length > 0 && { stopped }) }
 }
 
 writeSync(3, JSON.stringify(await readEveryProject()))

@@ -50,7 +50,7 @@ export type InvariantCoverageInput = {
 
 // Where each failure sends its reader: the note's rules and the claim they rest on
 const SEE_RULE =
-  'property-based testing note, §5.13, Declared invariants; claim-verification property-based-testing, L43'
+  'Property-Based Testing in TypeScript, §5.13, Declared invariants — the property behind each prd.json invariant'
 
 // A failure of this check before the characteristics its rule puts at risk are added
 type Breach = RuleBreach<InvariantCoverageRule>

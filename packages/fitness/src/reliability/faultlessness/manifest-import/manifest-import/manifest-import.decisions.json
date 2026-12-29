@@ -1,7 +1,7 @@
 [
   {
-    "id": "claim-source",
-    "decision": "The rule follows a verified claim: No source imports <package>/package.json from a package whose exports do not list it, since Node then finds no module",
+    "id": "rule-source",
+    "decision": "The rule: No source imports <package>/package.json from a package whose exports do not list it, since Node then finds no module",
     "reason": "AGENTS.md, 'A verified claim is a source of a rule too'",
     "evidence": "claim-verification nestjs-12-boundary-validation, L44 to L48; plan.md, N12-10; the owner's yes to the spec, 2026-12-22",
     "refused": []
@@ -71,7 +71,7 @@
   },
   {
     "id": "checklist-failure-message",
-    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (MANIFEST_IMPORT_RULES), the file or the package, the problem with what it costs, the fix and the claim's evidence",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (MANIFEST_IMPORT_RULES), the file or the package, the problem with what it costs, the fix and where the rule is stated",
     "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
     "evidence": "The scenario 'A breach'",
     "refused": []

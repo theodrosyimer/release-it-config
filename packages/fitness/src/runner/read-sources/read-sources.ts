@@ -54,14 +54,27 @@
  * compatibility/interoperability/exception-error-code,
  * reliability/faultlessness/route-conflicts,
  * security/confidentiality/response-schemas,
- * compatibility/interoperability/body-coercion).
+ * compatibility/interoperability/body-coercion,
+ * security/integrity/security-hook-order,
+ * security/confidentiality/request-serializer,
+ * maintainability/analysability/telemetry-preload,
+ * security/confidentiality/sentry-options,
+ * reliability/fault-tolerance/client-bounds,
+ * reliability/faultlessness/stop-timeout,
+ * maintainability/modularity/layer-conventions,
+ * maintainability/modularity/contract-boundary,
+ * maintainability/modularity/context-independence,
+ * maintainability/modularity/workspace-architecture,
+ * performance-efficiency/time-behaviour/api-thread,
+ * maintainability/modifiability/infrastructure-limits,
+ * delivery/verification/test-data).
  */
 
-import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { dropCopies } from '#/helpers/copy-marker/copy-marker'
 import { listFilesOnDisk } from '#/helpers/list-files-on-disk/list-files-on-disk'
+import { readText as readTextOnce } from '#/helpers/read-text/read-text'
 import { readWorkspacePackages } from '#/helpers/read-workspace-packages/read-workspace-packages'
 
 /** A source file of the project, its path from the project's root and its text. */
@@ -81,7 +94,7 @@ const SOURCE_EXTENSIONS = ['.ts', '.tsx']
 export const readSources = (
   root: string,
   includes: (path: string) => boolean = () => true,
-  readText: (file: string) => string = (file) => readFileSync(file, 'utf8'),
+  readText: (file: string) => string = readTextOnce,
 ): Array<Source> => {
   // A single package's root, at `.`, holds every file
   const members = readWorkspacePackages(root).map(({ path }) => (path === '.' ? '' : `${path}/`))

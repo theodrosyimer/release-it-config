@@ -1,0 +1,120 @@
+[
+  {
+    "id": "rule-source",
+    "decision": "The rule: Time and timers are always injected at the orchestration or application layer, so only an adapter of the clock or timer port reads the clock or starts a timer",
+    "reason": "The owner, 2026-12-20; code-architecture, src/core/clock/ (port, adapter, fake); rules/designing-clis-for-agents-not-humans.md §1 (the core reads no clock)",
+    "evidence": "plan.md, 'write-tests' checks, accepted 2026-12-20', WT-1; write-tests' validate-tests.sh, which warned on timers in tests; the owner's yes to the spec, 2026-12-21",
+    "refused": [
+      "Checking tests: a test sets its time as it needs",
+      "Checking application code outside the context homes (apps/): the spec covers a context home's core, domain and slice code"
+    ]
+  },
+  {
+    "id": "covered-code-by-path",
+    "decision": "A source is covered when it is under one of fitness.config.json's contextHomes and is no test: the home's core/ except core/clock/, and each context's domain/ and slices/. Within it the check reports each Temporal.Now, each Date and each call of setTimeout or setInterval, by its line",
+    "reason": "The scenarios 'Code that takes time from its port' and 'Code that reads the clock or starts a timer itself'; code-architecture places the clock's adapter in core/clock/",
+    "evidence": "The owner's yes to the spec, 2026-12-21",
+    "refused": [
+      "A fixed packages/modules/src: the context homes are the project's (fitness.config.json)",
+      "The type checker's resolution of Date and the timers to the globals: a compiler program per run, where the parser reads one file at a time"
+    ]
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "maintainability.testability: code that reads the clock or starts a timer itself cannot be given a time by its test; delivery.verification is also at risk, since its tests depend on when they run",
+    "reason": "The note's §8, first item; candidates row WT-1's characteristics",
+    "evidence": "plan.md, 'write-tests' checks, accepted 2026-12-20', WT-1",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkInjectedTime returns from the source files, the pending list and the context homes it is given; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/maintainability/testability/injected-time",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity intentional (the owner's ruling of 2026-12-20)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "candidates row WT-1",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant: code that reads the clock still runs; its tests become harder to write and may depend on when they run",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "candidates row WT-1, tier relevant, accepted by the owner on 2026-12-20",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. It parses each covered source once with the TypeScript parser and skips the rest by its path; its six scenarios run in a few milliseconds each (2026-12-21). Its cost on a real project is not measured yet",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "vitest run src/maintainability/testability/injected-time, 2026-12-21",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no source file: 'the check read no source file: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenario 'A project with no source'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list, so the list only shrinks. An entry names the failure's rule and path, never its text (owner, 2026-12-13)",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: maintainability.testability, delivery.verification also at risk, the rule it breaks (INJECTED_TIME_RULES), the file with what it does with time and its line in its problem, what it costs (a test cannot set the time), the fix (take the time or the timer from its port, injected by the handler), and where to look (code-architecture, src/core/clock/; the pending rule's file for a listed failure that is fixed; the fitness note's §6.2 for an empty read)",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenario 'Code that reads the clock or starts a timer itself'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: covered code reads no time itself",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "candidates row WT-1",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: the code architecture moves the clock's adapter, a new time source appears (another Temporal entry, a scheduler), or the owner widens the covered code. Each review asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "code-architecture, src/core/clock/",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Each rule has a breach scenario and a correct scenario, and each input a 'nothing read' scenario. Rules: time-not-injected — breach 'Code that reads the clock or starts a timer itself', correct 'Code that takes time from its port'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the source files — 'A project with no source'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "injected-time.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "time-not-injected reads the core, domain and slice sources of the context homes; no-source-read reads the sources (its job is the empty read); pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure': each rule's target says when it read nothing",
+    "evidence": "injected-time.ts, checkInjectedTime",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "time-not-injected leaves a notice when no source is core, domain or slice code, `the rule read nothing: no source is core, domain or slice code`; none when the check read no source file. no-source-read and pending-entry-fixed leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
+    "evidence": "The scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-21",
+    "reason": "The date of the function's last review, which the runner's review reminder reads (AGENTS.md, 'Each function is reviewed at least once a year')",
+    "evidence": "2026-12-21: built from its spec, the owner's yes the same day, its §8 checklist answered",
+    "refused": []
+  }
+]

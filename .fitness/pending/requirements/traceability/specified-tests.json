@@ -1,0 +1,6 @@
+[
+  {
+    "rule": "requirements/traceability/specified-tests/test-without-scenario",
+    "path": "src/cli.integration.test.ts"
+  }
+]

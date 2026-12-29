@@ -20,6 +20,8 @@ const packageJsonSchema = z.object({
   name: z.string().optional(),
   private: z.boolean().optional(),
   scripts: z.record(z.string(), z.string()).optional(),
+  // A `bin` that is one path names no command: it is read as none
+  bin: z.record(z.string(), z.string()).optional().catch(undefined),
 })
 
 const WORKSPACE_FILE = 'pnpm-workspace.yaml'
@@ -75,6 +77,7 @@ export class PnpmWorkspace implements WorkspacePort {
       path,
       isPrivate: manifest.private === true,
       scripts: Object.keys(manifest.scripts ?? {}),
+      bin: manifest.bin ?? {},
     }
   }
 }

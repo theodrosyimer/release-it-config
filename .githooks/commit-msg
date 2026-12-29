@@ -1,0 +1,4 @@
+# commitlint refuses a message @thyi/oxc-config's commitlint preset refuses: only the commit
+# types the release knows, and the owner's header and body rules.
+# Written by oxc-config setup; the project's own to change.
+pnpm exec commitlint --edit "$1"

@@ -1,1 +1,4 @@
-{ "packages": ["."], "pending": [] }
+{
+  "packages": ["packages/fitness"],
+  "pending": [{ "packagePath": "packages/fitness", "fault": "NoRecord" }]
+}

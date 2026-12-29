@@ -1,0 +1,63 @@
+[
+  {
+    "rule": "maintainability/modularity/slice-layout/file-at-a-folder-top",
+    "path": "src/release/contracts/command-line.ts"
+  },
+  {
+    "rule": "maintainability/modularity/slice-layout/file-at-a-folder-top",
+    "path": "src/release/contracts/get-contract-json-schemas.ts"
+  },
+  {
+    "rule": "maintainability/modularity/slice-layout/file-at-a-folder-top",
+    "path": "src/release/contracts/project-layout.ts"
+  },
+  {
+    "rule": "maintainability/modularity/slice-layout/kind-no-slice-holds",
+    "path": "src/release/slices/fix-vulnerabilities/fix-vulnerabilities.handler.integration.test.ts"
+  },
+  {
+    "rule": "maintainability/modularity/slice-layout/kind-no-slice-holds",
+    "path": "src/release/slices/fix-vulnerabilities/workspace-fixes.ts"
+  },
+  {
+    "rule": "maintainability/modularity/slice-layout/kind-no-slice-holds",
+    "path": "src/release/slices/stamp-skills/stamp-skill.ts"
+  },
+  {
+    "rule": "maintainability/modularity/slice-layout/kind-no-slice-holds",
+    "path": "src/release/slices/stamp-skills/stamp-skills.handler.integration.test.ts"
+  },
+  { "rule": "maintainability/modularity/slice-layout/required-file-missing", "path": "." },
+  {
+    "rule": "maintainability/modularity/slice-layout/required-file-missing",
+    "path": "src/release"
+  },
+  {
+    "rule": "maintainability/modularity/slice-layout/required-file-missing",
+    "path": "src/release/domain/ci-runner.port.ts"
+  },
+  {
+    "rule": "maintainability/modularity/slice-layout/required-file-missing",
+    "path": "src/release/domain/dependency-audit.port.ts"
+  },
+  {
+    "rule": "maintainability/modularity/slice-layout/required-file-missing",
+    "path": "src/release/domain/formatter.port.ts"
+  },
+  {
+    "rule": "maintainability/modularity/slice-layout/required-file-missing",
+    "path": "src/release/domain/project.port.ts"
+  },
+  {
+    "rule": "maintainability/modularity/slice-layout/required-file-missing",
+    "path": "src/release/domain/workspace.port.ts"
+  },
+  {
+    "rule": "maintainability/modularity/slice-layout/required-file-missing",
+    "path": "src/release/slices/fix-vulnerabilities/fix-vulnerabilities.handler.ts"
+  },
+  {
+    "rule": "maintainability/modularity/slice-layout/required-file-missing",
+    "path": "src/release/slices/stamp-skills/stamp-skills.handler.ts"
+  }
+]

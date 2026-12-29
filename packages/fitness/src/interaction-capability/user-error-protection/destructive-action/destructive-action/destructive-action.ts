@@ -8,13 +8,14 @@
 import { z } from 'zod'
 
 import { applyPendingList } from '#/helpers/apply-pending-list/apply-pending-list'
+import type { StoppedRule } from '#/helpers/apply-pending-list/apply-pending-list'
 import { listFilesOnDisk } from '#/helpers/list-files-on-disk/list-files-on-disk'
 import { parseJson } from '#/helpers/parse-json/parse-json'
 import type {
   CommandLine,
   CommandLinePackage,
 } from '#/helpers/read-command-lines/read-command-lines'
-import { readCommandLines } from '#/helpers/read-command-lines/read-command-lines'
+import { readCommandLines, stopUnrecorded } from '#/helpers/read-command-lines/read-command-lines'
 import type { AtRisk, CheckResult, Failure } from '#/runner/check/check'
 import { createRuleFailure } from '#/runner/check/check'
 
@@ -86,6 +87,12 @@ const PROJECT_FILES_RULES = [
   'interaction-capability/user-error-protection/destructive-action/refusal-not-declared',
   'interaction-capability/user-error-protection/destructive-action/flag-not-declared',
   'interaction-capability/user-error-protection/destructive-action/scenario-missing',
+] as const satisfies ReadonlyArray<DestructiveActionRule>
+
+// The rules that read a recorded command line
+const COMMAND_LINE_RULES = [
+  'interaction-capability/user-error-protection/destructive-action/writes-not-declared',
+  ...PROJECT_FILES_RULES,
 ] as const satisfies ReadonlyArray<DestructiveActionRule>
 
 // What a command may say it writes: nothing, or a project's files
@@ -178,10 +185,13 @@ const getProjectFilesFailures = (
   return [...refusal, ...flag, ...missing]
 }
 
-// What one package's command line reports: its failures, and its notices
-const checkPackage = (commandLinePackage: CommandLinePackage): CheckResult => {
+// What one package's command line reports: its failures, its notices, and the rules a failure stopped
+type PackageResult = CheckResult & { readonly stopped?: ReadonlyArray<StoppedRule> }
+
+const checkPackage = (commandLinePackage: CommandLinePackage): PackageResult => {
   const { path, commandLine } = commandLinePackage
 
+  // A command line its contract does not record is command grammar's to report, once
   if (commandLine === undefined) return { failures: [], notices: [] }
 
   const commands = Object.entries(commandLine.commands)
@@ -197,9 +207,20 @@ const checkPackage = (commandLinePackage: CommandLinePackage): CheckResult => {
       }),
     )
 
+  const [firstUndeclared] = undeclared
+  const isProjectFilesWritten = commands.some(([, command]) => command.writes === 'project-files')
+
+  // A command that does not say what it writes may write project files
+  if (!isProjectFilesWritten && firstUndeclared !== undefined)
+    return {
+      failures: undeclared,
+      notices: [],
+      stopped: PROJECT_FILES_RULES.map((rule) => ({ rule, path, by: firstUndeclared })),
+    }
+
   // A rule that read nothing leaves a notice: a command line none of whose commands writes
   // project files gives the three rules about them nothing to read
-  if (!commands.some(([, command]) => command.writes === 'project-files'))
+  if (!isProjectFilesWritten)
     return {
       failures: undeclared,
       notices: [
@@ -267,21 +288,27 @@ export const checkDestructiveAction = (
       notices: [],
     }
 
-  const results = readCommandLines(root, files, packages).map(checkPackage)
+  const commandLines = readCommandLines(root, files, packages)
+  const results = commandLines.map(checkPackage)
+  const applied = applyPendingList(
+    results.flatMap(({ failures }) => failures),
+    pending,
+    (path) =>
+      createRuleFailure(DESTRUCTIVE_ACTION_CHARACTERISTICS_BY_RULE, {
+        rule: 'interaction-capability/user-error-protection/destructive-action/pending-entry-fixed',
+        path,
+        problem: 'it is listed as pending and no longer fails',
+        fix: 'remove it from the pending list',
+        see: SEE_PENDING,
+      }),
+    [
+      ...stopUnrecorded(commandLines, COMMAND_LINE_RULES),
+      ...results.flatMap(({ stopped = [] }) => stopped),
+    ],
+  )
 
   return {
-    failures: applyPendingList(
-      results.flatMap(({ failures }) => failures),
-      pending,
-      (path) =>
-        createRuleFailure(DESTRUCTIVE_ACTION_CHARACTERISTICS_BY_RULE, {
-          rule: 'interaction-capability/user-error-protection/destructive-action/pending-entry-fixed',
-          path,
-          problem: 'it is listed as pending and no longer fails',
-          fix: 'remove it from the pending list',
-          see: SEE_PENDING,
-        }),
-    ),
-    notices: results.flatMap(({ notices }) => notices),
+    failures: applied.failures,
+    notices: [...applied.notices, ...results.flatMap(({ notices }) => notices)],
   }
 }

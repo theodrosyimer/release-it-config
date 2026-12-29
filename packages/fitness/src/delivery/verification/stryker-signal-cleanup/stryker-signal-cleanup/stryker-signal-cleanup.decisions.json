@@ -12,11 +12,11 @@
   {
     "id": "workspaces-as-pnpm-finds-them",
     "decision": "A file belongs to the workspace of the nearest folder, from its own up to the root, that holds a pnpm-workspace.yaml git lists; a file no such folder covers belongs to its own folder, whose pnpm-workspace.yaml is then the file at fault. Each workspace is judged once, however many of its files run mutation tests",
-    "reason": "pnpm discovers a pnpm-workspace.yaml in a parent folder and applies that workspace's settings, unless --ignore-workspace makes the project standalone (pnpm.io, \"pnpm CLI\", --ignore-workspace); the file defines the workspace's root, and with no packages field the workspace holds its root package alone (pnpm.io, \"Settings\", packages). A repository can hold several workspaces, as claude-code holds its root, tools/agsync and tools/rename-symbol, each with its own patch",
+    "reason": "pnpm discovers a pnpm-workspace.yaml in a parent folder and applies that workspace's settings, unless --ignore-workspace makes the project standalone (pnpm.io, \"pnpm CLI\", --ignore-workspace); the file defines the workspace's root, and with no packages field the workspace holds its root package alone (pnpm.io, \"Settings\", packages). A repository can hold several workspaces, its root and tools of their own, each with its own patch",
     "evidence": "stryker-signal-cleanup.ts: getFolders, getWorkspace; prd.json scenarios 'Workspaces that carry the signal-cleanup patch' (tools/agsync's own workspace) and 'Workspaces that do not patch Stryker' (two manifests, one workspace; a configuration no pnpm-workspace.yaml covers); claude-code at 5256be6f, a planted name-only key in tools/agsync/pnpm-workspace.yaml reported there and nowhere else (checklist-stage-and-cost); pnpm docs read 2026-12-18 through Context7 (/pnpm/pnpm.io, docs/pnpm-cli.md, docs/settings.md)",
     "refused": [
-      "one workspace per repository, the root's: claude-code's tools/agsync and tools/rename-symbol would be judged by the root's patch",
-      "reading pnpm-workspace.yaml's packages globs to place each package: a package outside the globs is still under the folder pnpm finds, and a workspace with no packages field (note-copies, claude-code's root) holds one package"
+      "one workspace per repository, the root's: a tool with a workspace of its own would be judged by the root's patch",
+      "reading pnpm-workspace.yaml's packages globs to place each package: a package outside the globs is still under the folder pnpm finds, and a workspace with no packages field holds one package"
     ]
   },
   {
@@ -45,7 +45,7 @@
     "reason": "The Stryker note, \"The sandbox\": the patch \"registers a synchronous removal on SIGINT, SIGTERM, SIGHUP and SIGABRT with process.prependListener\", and \"After pnpm install, check the patched file: its listener loop calls process.prependListener\". A key naming another patch of core, or a patch file that is not committed, leaves a stopped run's sandbox behind. pnpm 12.8 refuses a missing patch file at install (ERR_PNPM_PATCH_NOT_FOUND), but only on a machine that installs; the check reads what a clone holds",
     "evidence": "stryker-signal-cleanup.ts: SIGNAL_CLEANUP_CALL, getPatchFailures; prd.json scenario 'A patch that does not remove the sandbox'; edec's, ty's and note-copies' patches differ only in their comment's project name (diff, 2026-12-18), each calling process.prependListener once",
     "refused": [
-      "driving the installed module, as edec's packages/gates/src/pipeline/stryker-pins/stryker-signal-cleanup.integration.test.ts does: it needs the project's install, and edec's stryker-pins moves to delivery/configuration-management when edec's functions move (plan.md, 'Order of work', step 2)",
+      "driving the installed module: it needs the project's install",
       "matching the whole patch text: every project's comment names itself"
     ]
   },
@@ -69,7 +69,7 @@
   {
     "id": "checklist-characteristic",
     "decision": "The function sits in delivery/verification, as stryker-sandbox-removal, the first half of the same ruling (ISO/IEC/IEEE 32675:2022, 3.1). patch-not-declared and patch-not-signal-cleanup put delivery.verification at risk first, delivery.continuous-integration also: a run a signal stops leaves a stale copy of the project in its tree, and the leftovers enter the task runner's inputs. patch-not-keyed-to-pin puts delivery.configuration-management at risk first, delivery.verification also: what it guards is the tie between the version pinned and the patch applied to it. workspace-file-not-parsed, pending-entry-fixed and no-file-read put delivery.verification at risk",
-    "reason": "The note's §8, first item, and its output rule: each rule names the characteristics it puts at risk, the one most at risk first (owner, 2026-12-14). The Stryker note, \"The sandbox\": turbo's cancellation leaves a sandbox in each package still running, 261 sandboxes were 1169 of 1638 inputs of one turbo task, and the key \"ties the Stryker pin to the patched version\". The owner placed edec's stryker-pins, which holds Stryker's pins, in delivery/configuration-management (owner, 2026-12-14, plan.md, 'Order of work', step 2)",
+    "reason": "The note's §8, first item, and its output rule: each rule names the characteristics it puts at risk, the one most at risk first (owner, 2026-12-14). The Stryker note, \"The sandbox\": turbo's cancellation leaves a sandbox in each package still running, 261 sandboxes were 1169 of 1638 inputs of one turbo task, and the key \"ties the Stryker pin to the patched version\". The owner placed a check of Stryker's pins in delivery/configuration-management (2026-12-14)",
     "evidence": "stryker-signal-cleanup.ts: STRYKER_SIGNAL_CLEANUP_CHARACTERISTICS_BY_RULE",
     "refused": [
       "delivery.configuration-management for the whole function: a patch missing or not the cleanup leaves sandboxes whatever the pins",
@@ -99,7 +99,7 @@
   },
   {
     "id": "checklist-stage-and-cost",
-    "decision": "It runs at the commit stage. It lists the project's files once with git, reads each package.json, and each workspace file and patch of a workspace that runs mutation tests. Measured 2026-12-18 on Node 26.15.0, no failure in any: edec 42 ms (1319 files listed, 5ecb0ecf), ty 31 ms (308, 5614a4d), note-copies 11 ms (63, 14ce080), skill-test-project 36 ms (657, 05606d4), claude-code 73 ms (4055, 5256be6f, three workspaces), ai-daw-session-assistant 15 ms (338, 955a8a1); nestjs-baseline 67 ms (988, e6ceb13a) and fitness 13 ms (158) with the notice, running no mutation test. ai-daw-session-assistant at fb2e41d, before its 2ef0595 moved Stryker to 10.1.1 with the patch, fails patch-not-declared for pnpm-workspace.yaml (its catalog pins 9.6.1). Planted in copies: claude-code's tools/agsync key made the name alone fails patch-not-keyed-to-pin there alone; edec's catalog moved to 10.2.0 fails it for pnpm-workspace.yaml",
+    "decision": "It runs at the commit stage. It lists the project's files once with git, reads each package.json, and each workspace file and patch of a workspace that runs mutation tests. Measured 2026-12-18 on Node 26.15.0, no failure in any: 42 ms on a project of 1319 files, 31 ms on one of 308, 11 ms on one of 63, 36 ms on one of 657, 73 ms on one of 4055 that holds three workspaces, 15 ms on one of 338; 67 ms on one of 988 and 13 ms on fitness (158) with the notice, running no mutation test. A project before its move to Stryker 10.1.1 with the patch fails patch-not-declared for pnpm-workspace.yaml (its catalog pins 9.6.1). Planted in copies: a nested workspace's key made the name alone fails patch-not-keyed-to-pin there alone; a catalog moved to 10.2.0 fails it for pnpm-workspace.yaml",
     "reason": "The note's §8, fifth item, and §6.7",
     "evidence": "A scratch script calling checkStrykerSignalCleanup(root, []) on each checkout, performance.now() around the call, the file count from git ls-files --cached --others --exclude-standard; the earlier commit and the planted faults on copies made with git archive, never in the projects",
     "refused": []

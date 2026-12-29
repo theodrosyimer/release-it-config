@@ -7,8 +7,16 @@
     "requireCleanWorkingDir": false
   },
   "github": { "release": true, "releaseName": "v${version}" },
-  "npm": { "publish": false },
-  "hooks": { "after:bump": ["test ! -d skills || release-it-config skill stamp ${version}"] },
+  "npm": false,
+  "hooks": {
+    "before:init": [
+      "git describe --tags --abbrev=0 > /dev/null 2>&1 || git tag \"$(jq -er '.version // error(\"package.json has no version\")' package.json)\" \"$(git rev-list --max-parents=0 --first-parent HEAD)\""
+    ],
+    "before:bump": [
+      "pnpm version ${version} -r --no-git-checks --no-git-tag-version --allow-same-version"
+    ],
+    "after:bump": ["release-it-config skill stamp ${version}"]
+  },
   "plugins": {
     "@release-it/conventional-changelog": {
       "infile": "CHANGELOG.md",

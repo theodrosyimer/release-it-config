@@ -1,0 +1,23 @@
+[
+  {
+    "rule": "requirements/traceability/code-without-spec/file-without-scenario",
+    "path": "src/release/contracts/command-line.ts"
+  },
+  {
+    "rule": "requirements/traceability/code-without-spec/file-without-test",
+    "path": ".githooks/commit-msg"
+  },
+  {
+    "rule": "requirements/traceability/code-without-spec/file-without-test",
+    "path": ".githooks/pre-commit"
+  },
+  {
+    "rule": "requirements/traceability/code-without-spec/file-without-test",
+    "path": "scripts/record-public-contract.ts"
+  },
+  { "rule": "requirements/traceability/code-without-spec/file-without-test", "path": "src/cli.ts" },
+  {
+    "rule": "requirements/traceability/code-without-spec/file-without-test",
+    "path": "src/release/contracts/get-contract-json-schemas.ts"
+  }
+]

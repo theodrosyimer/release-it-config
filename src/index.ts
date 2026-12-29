@@ -1,11 +1,8 @@
 /**
- * The package's public contract: what a project can do with the setup, and nothing of how it
- * works inside. The setup is used through its command line (`COMMAND_LINE`); the release targets,
- * the shared configuration a project extends, and the paths it reads and writes are what a project
- * holds.
+ * The package's public contract: the commands a set-up project runs, through its command line
+ * (`COMMAND_LINE`), and the paths they read and write. The configuration a project extends is
+ * `.release-it.json`, and the layers over it in `targets/`.
  */
 export * from '#/release/contracts/command-line'
 export * from '#/release/contracts/get-contract-json-schemas'
 export * from '#/release/contracts/project-layout'
-export * from '#/release/contracts/release-targets'
-export * from '#/release/contracts/shared-configuration'

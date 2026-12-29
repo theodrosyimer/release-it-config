@@ -9,11 +9,11 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, posix } from 'node:path'
 
+import { COPY_FOLDER } from '#/helpers/copy-record/copy-record'
 import { readRecordedContracts } from '#/helpers/read-recorded-contracts/read-recorded-contracts'
 import { RECORD_PATH } from '#/helpers/read-workspace-packages/read-workspace-packages'
 import { generateContractReference } from '#/requirements/traceability/contract-reference/generate-contract-reference/generate-contract-reference'
 import { CONTRACT_REFERENCE_CONFIG } from '#/requirements/traceability/contract-reference/generate-contract-reference/generate-contract-reference.config'
-import { COPY_FOLDER } from '#/setup/copy-functions/copy-functions'
 
 // The paths git stages in the work tree at a root
 const getStagedPaths = (root: string): Array<string> =>

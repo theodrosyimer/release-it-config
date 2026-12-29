@@ -40,7 +40,7 @@ export type PropertyEqualityInput = JudgedInput<PropertyEqualityRule>
 
 // Where each failure sends its reader: the note's section and the probe that settled the claim
 const SEE_RULE =
-  'Property-Based Testing in TypeScript, §7.1; claim-verification property-based-testing/audit/a-toequal.test.ts (L12, L13)'
+  'Property-Based Testing in TypeScript, §7.1, Property design (the expensive mistakes)'
 
 // What each rule that read nothing leaves in its notice
 const NOTHING_READ = { 'loose-equality': 'no source holds a property' } as const

@@ -54,7 +54,7 @@
   },
   {
     "id": "checklist-stage-and-cost",
-    "decision": "It runs at the commit stage, reading what command grammar reads and the prd.json files of each package with a bin. Measured 2026-12-19 on Node 26.15.0, from a scratch script: oxc-config 13 ms, release-it-config 9 ms, renovate-setup 9 ms, contract 8 ms, test-config 7 ms, fitness 10 ms, deploy-platform 15 ms (the commits command grammar's checklist-stage-and-cost names). Every recorded command line that day declared no writes: oxc-config and renovate-setup fail writes-not-declared once, release-it-config twice, contract three times, and each leaves the three notices of a command line writing no project files",
+    "decision": "It runs at the commit stage, reading what command grammar reads and the prd.json files of each package with a bin. Measured 2026-12-19 on Node 26.15.0, from a scratch script: oxc-config 13 ms, release-it-config 9 ms, renovate-setup 9 ms, contract 8 ms, test-config 7 ms, fitness 10 ms, a workspace of infrastructure packages 15 ms (the commits command grammar's checklist-stage-and-cost names). Every recorded command line that day declared no writes: oxc-config and renovate-setup fail writes-not-declared once, release-it-config twice, contract three times, and each leaves the three notices of a command line writing no project files",
     "reason": "The note's §8, fifth item, and §6.7",
     "evidence": "The scratch script's output, 2026-12-19",
     "refused": []
@@ -103,16 +103,16 @@
   },
   {
     "id": "rule-targets",
-    "decision": "Rule → what it reads: writes-not-declared → the commands of each recorded command line of a package with a bin; refusal-not-declared, flag-not-declared and scenario-missing → each such command line with a command writing project-files; proven-by-its-tests → each such command line whose three hold; no-file-read → the project's files; pending-entry-fixed → the pending list. Not read: whether the command refuses at run time; a package with no bin; a command line not recorded (command grammar reports it)",
+    "decision": "Rule → what it reads: writes-not-declared → the commands of each recorded command line of a package with a bin; refusal-not-declared, flag-not-declared and scenario-missing → each such command line with a command writing project-files; proven-by-its-tests → each such command line whose three hold; no-file-read → the project's files; pending-entry-fixed → the pending list. Not read: whether the command refuses at run time; a package with no bin; a command line not recorded (command grammar reports the failure, this function that its four rules did not run there)",
     "reason": "Which rules can read nothing while the check passes its guards",
     "evidence": "destructive-action.ts",
     "refused": []
   },
   {
     "id": "notices-for-empty-rules",
-    "decision": "A command line none of whose commands writes project-files leaves a notice each of refusal-not-declared, flag-not-declared and scenario-missing, 'the rule read nothing: no command writes project files'; one with no command adds writes-not-declared's, 'the rule read nothing: the command line records no command'. A package with no bin leaves none",
+    "decision": "A command line none of whose commands writes project-files leaves a notice each of refusal-not-declared, flag-not-declared and scenario-missing, 'the rule read nothing: no command writes project files'; one with no command adds writes-not-declared's, 'the rule read nothing: the command line records no command'. One of whose commands none writes project files and one does not say what it writes leaves, for each of the three, the notice of a rule that did not run: that command may write them. A command line its contract does not record leaves, for each of the four, the notice of a rule that did not run, and no entry of theirs is called fixed. A package with no bin leaves none",
     "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure' and 'Every function runs wherever it applies'",
-    "evidence": "prd.json scenarios 'A command line that writes nothing' and 'A rule that read nothing'",
+    "evidence": "prd.json scenarios 'A command line that writes nothing', 'A rule that read nothing' and 'A command line its contract does not record'; prd.json fitness/runner/compose-checks, scenario 'The rules a listed failure stops, in every function'",
     "refused": []
   },
   {

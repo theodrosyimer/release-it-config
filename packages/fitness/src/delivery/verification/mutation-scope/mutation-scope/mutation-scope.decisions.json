@@ -1,7 +1,7 @@
 [
   {
-    "id": "claim-source",
-    "decision": "The rule is the mutation scope's criterion: a file whose role makes it a pure module that owns a decision is mutated. A slice's decide, evolve, project and react, and a fold in a context's domain/, are such files by their role; a pure module with no such role stays a round's call, never this check's",
+    "id": "rule-source",
+    "decision": "The rule: A file whose role makes it a pure module that owns a decision is mutated. A slice's decide, evolve, project and react, and a fold in a context's domain/, are such files by their role; a pure module with no such role stays a round's call, never this check's",
     "reason": "The mutation testing scope eligibility note, The criterion and Why not everything; code-architecture, Slice Rules; test-config's setup writes each mutating package's mutate list empty and each round adds its own files, so a forgotten entry leaves a file unmutated in silence",
     "evidence": "plan.md, 'The mutation scope's check, accepted 2026-12-21', MS-1; the owner's yes to the spec, 2026-12-21, and to the five Stryker setups it then covered, the same day",
     "refused": [
@@ -22,12 +22,12 @@
     "evidence": "The scenarios 'A JavaScript configuration that spreads a parent', 'A mutate list that excludes', 'A single package's configuration at the root' and 'A package that runs no mutation test'. Vitest's module runner ignores import attributes, so no test pins the JavaScript branch: plain Node does, measured 2026-12-21 on clones of edec and ai-daw-session-assistant, where importing their .js and .mjs configurations with the JSON attribute threw ERR_IMPORT_ATTRIBUTE_TYPE_INCOMPATIBLE",
     "refused": [
       "A line range in a mutate entry (file.ts:1-10): none of the owner's configurations holds one (2026-12-21)",
-      "Several configurations run from one folder, as claude-code's root runs its skills' (stryker run skills/<skill>/stryker.config.json), whose entries are relative to that folder: not covered yet"
+      "Several configurations run from one folder, as a root may run those of its folders (stryker run skills/<skill>/stryker.config.json), whose entries are relative to that folder: not covered yet"
     ]
   },
   {
     "id": "configuration-without-mutate",
-    "decision": "A configuration with no mutate list is not checked: a parent that packages spread (edec's and ty's stryker.parent.conf.json) runs nothing, and a package's configuration without one mutates Stryker's default, every source under src/ and lib/, where every eligible file sits",
+    "decision": "A configuration with no mutate list is not checked: a parent that packages spread (a stryker.parent.conf.json) runs nothing, and a package's configuration without one mutates Stryker's default, every source under src/ and lib/, where every eligible file sits",
     "reason": "Stryker 10.1.1's default mutate (schema/stryker-schema.json): {src,lib}/**/!(*.+(s|S)pec|*.+(t|T)est).+(cjs|mjs|js|ts|mts|cts|jsx|tsx|html|vue|svelte)",
     "evidence": "The scenarios 'A JavaScript configuration that spreads a parent' and 'A configuration with no mutate list'",
     "refused": [

@@ -99,6 +99,12 @@ export const COMMAND_LINE = defineCommandLine({
       description:
         'Runs every function wherever it applies and answers the run (`runResult`) when it passes, the failures of relevant functions in it; the error `fitness-broken`, with its failures and its notices, when it does not.',
     },
+    'pending list': {
+      options: ['root', 'scope', 'changed', 'function'],
+      writes: 'nothing',
+      description:
+        'Runs every function wherever it applies, on the whole project, and answers the listed failures, `{ total, byFunction, entries }`: how many still fail, how many of each function, and each, `{ rule, path, characteristic, problem, fix, see }`, by path, then rule; with them `fixed`, the entries that no longer fail, and `notRead`, those of a function that applies to no package or of a rule another failure stopped, each `{ rule, path }`, when there are any. `--function` keeps those of one function, `--scope` those of a folder, and `--changed` those of the files the work tree changes, beside any `--scope`. Answers the error `fitness-broken`, never a part of the lists, when a list cannot be read or a function cannot run.',
+    },
     'config schema': {
       writes: 'nothing',
       description:

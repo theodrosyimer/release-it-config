@@ -5,11 +5,11 @@
     "reason": "The owner, 2026-12-22, replacing the reports the gate wrote (2026-10-15): Vitest knows each project's names, so fitness holds none; a run of the gate that skips a level, as a pre-commit gate skips the integration tests, no longer hides that level's tests. The naming note defines the block by the same list, `vitest list --json`",
     "evidence": "read-vitest-tests.ts; run over contract, note-copies and test-config on 2026-12-22: 55, 80 and 163 blocks, none without a test, in 0.4 to 0.5 s each",
     "refused": [
-      "the reports of nestjs-baseline's six Vitest projects, the check's default until 2026-12-22: no other project had those names, and the runner never gave another list",
+      "the reports of one project's six Vitest projects, the check's default until 2026-12-22: no other project had those names, and the runner never gave another list",
       "the projects' names as a key of fitness.config.json: Vitest knows them, and a copy drifts",
       "parsing alone: a test file that only calls describeRequestBookingScenarios holds no title, the layout the code-architecture note requires (owner, 2026-12-22)",
       "loading alone: several times slower, on every run, and it executes the top of each test file",
-      "the global setup when the files are loaded: skill-test-project's builds the project and starts PostgreSQL"
+      "the global setup when the files are loaded: a project's may build it and start PostgreSQL"
     ]
   },
   {
@@ -53,8 +53,8 @@
   },
   {
     "id": "pending-list-only-shrinks",
-    "decision": "The project's `fitness/pending/requirements/traceability/test-names.json` lists the failures that stay until fixed, each its rule and its path (`{ \"rule\": \"requirements/traceability/test-names/scenario-without-test\", \"path\": \"<the slice's prd.json>\" }`); the check skips a failure an entry names both of, and reports an entry that matches no failure as `pending-entry-fixed`, so the list only shrinks. The check takes the list as data: the runner's one reader reads it and refuses one it cannot read (read-pending-list.decisions.json)",
-    "reason": "claude-code rules/new-convention-ships-with-its-check.md; the owner, 2026-12-13: pending lists match rule and path, never the problem's text. An entry matching no failure covers both cases the slice-id list reported apart: a listed slice that already passes and a listed id that is no done slice",
+    "decision": "The project's `.fitness/pending/requirements/traceability/test-names.json` lists the failures that stay until fixed, each its rule and its path (`{ \"rule\": \"requirements/traceability/test-names/scenario-without-test\", \"path\": \"<the slice's prd.json>\" }`); the check skips a failure an entry names both of, and reports an entry that matches no failure as `pending-entry-fixed`, so the list only shrinks. The check takes the list as data: the runner's one reader reads it and refuses one it cannot read (read-pending-list.decisions.json)",
+    "reason": "rules/new-convention-ships-with-its-check.md; the owner, 2026-12-13: pending lists match rule and path, never the problem's text. An entry matching no failure covers both cases the slice-id list reported apart: a listed slice that already passes and a listed id that is no done slice",
     "refused": [
       "a list of slice ids, which names neither the rule nor the path a pending list matches"
     ],
@@ -156,14 +156,14 @@
   },
   {
     "id": "rule-targets",
-    "decision": "Rule → what it reads: scenario-without-test → the scenarios of done slices; guarantee-without-test → the guarantees of done slices; invariant-without-test → the invariants a done slice holds; no-test-read, configuration-not-loaded, vitest-not-installed, invalid-prd, no-done-slice-read → the tests, the Vitest configurations and the prd.json files (their job is the empty or broken read); pending-entry-fixed → the pending list. Every done slice holds a scenario (the prd skill's format: one acceptance criterion at least), so scenario-without-test reads one whenever no-done-slice-read passes; guarantee-without-test and invariant-without-test can read nothing",
+    "decision": "Rule → what it reads: scenario-without-test → the scenarios of done slices; guarantee-without-test → the guarantees of done slices; invariant-without-test → the invariants a done slice holds; no-test-read, configuration-not-loaded, vitest-not-installed, invalid-prd, no-done-slice-read → the tests, the Vitest configurations and the prd.json files (their job is the empty or broken read); pending-entry-fixed → the pending list. Every done slice holds a scenario (the prd skill's format: one acceptance criterion at least), so scenario-without-test reads one whenever no-done-slice-read passes; guarantee-without-test and invariant-without-test can read nothing; vitest-stopped reads the error a Vitest keeps when it stops before it loads a test, and no block is then reported as having no test (the owner's yes, 2026-12-23)",
     "reason": "Which rules can read nothing while the check passes its guards: derived from what each rule examines in the code",
     "evidence": "test-names.ts: checkTestNames, its notices, invariantsHeld; prd.json scenarios 'A rule that read nothing', 'Every rule reading something' and 'The scan reads no done slice'",
     "refused": []
   },
   {
     "id": "notices-for-empty-rules",
-    "decision": "It reports a notice for guarantee-without-test, `the rule read nothing: no done slice holds a guarantee`, and for invariant-without-test, `the rule read nothing: no done slice holds an invariant`, when they read nothing; none when it read no done slice. A rule whose own job is an empty read, and pending-entry-fixed (an empty pending list is the state it shrinks to), leave no notice, and no notice is given beside a nothing-read failure",
+    "decision": "It reports a notice for guarantee-without-test, `the rule read nothing: no done slice holds a guarantee`, and for invariant-without-test, `the rule read nothing: no done slice holds an invariant`, when they read nothing; none when it read no done slice. Once a Vitest stopped, the three rules that look for a test say that they did not run for the project, whose every test file may hold the one they look for, and they say so of a prd.json of another shape, at its path: no entry of theirs is then called fixed. A rule whose own job is an empty read, and pending-entry-fixed (an empty pending list is the state it shrinks to), leave no notice, and no notice is given beside a nothing-read failure",
     "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'): each function reports, in CheckResult.notices, every rule that read nothing in the run, never as a failure; the fitness note, 'A rule that read nothing leaves a notice': a young project passes and still sees which rules applied to nothing",
     "evidence": "test-names.ts: checkTestNames, its notices, invariantsHeld; prd.json scenarios 'A rule that read nothing', 'Every rule reading something' and 'The scan reads no done slice'",
     "refused": [

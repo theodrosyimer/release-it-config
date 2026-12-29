@@ -44,7 +44,7 @@ export type PreCommitReachInput = JudgedInput<PreCommitReachRule>
 
 // Where each failure sends its reader: the gate the rule comes from
 const SEE_RULE =
-  'edec packages/gates/src/pipeline/pre-commit-faults/; test-config AGENTS.md, the timing budgets'
+  'packages/fitness/src/delivery/continuous-integration/pre-commit-reach/pre-commit-reach/pre-commit-reach.decisions.json, rule-source; When Mutation Testing Runs, "The two cadences"'
 
 // What each rule that read nothing leaves in its notice
 const NOTHING_READ = {

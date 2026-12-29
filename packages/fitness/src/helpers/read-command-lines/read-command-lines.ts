@@ -9,6 +9,7 @@ import { basename, dirname, join } from 'node:path'
 
 import { z } from 'zod'
 
+import type { StoppedRule } from '#/helpers/apply-pending-list/apply-pending-list'
 import { parseJson } from '#/helpers/parse-json/parse-json'
 import { readPackageManifests } from '#/helpers/read-package-manifests/read-package-manifests'
 import { RECORD_PATH } from '#/helpers/read-workspace-packages/read-workspace-packages'
@@ -97,3 +98,24 @@ export const readCommandLines = (
       return { path: folder, commandLine, specifications }
     })
 }
+
+/**
+ * The rules that read a command line, stopped for each package whose recorded contract describes
+ * none: command grammar reports the failure, once, and each other function that its rules did not run.
+ *
+ * @param commandLines - The packages that ship a command line.
+ * @param rules - The function's rules that read it.
+ */
+export const stopUnrecorded = (
+  commandLines: ReadonlyArray<CommandLinePackage>,
+  rules: ReadonlyArray<string>,
+): Array<StoppedRule> =>
+  commandLines
+    .filter(({ commandLine }) => commandLine === undefined)
+    .flatMap(({ path }) =>
+      rules.map((rule) => ({
+        rule,
+        path,
+        by: { path, problem: 'its recorded contract does not describe its command line' },
+      })),
+    )

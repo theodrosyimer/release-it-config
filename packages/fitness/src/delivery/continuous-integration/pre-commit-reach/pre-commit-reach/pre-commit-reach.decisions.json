@@ -1,14 +1,14 @@
 [
   {
-    "id": "edec-source",
-    "decision": "The rule is one of edec's own gates, written for every project: verify:pre-commit reaches no end-to-end suite, no integration suite and no full mutation run, which CI runs: a commit gate that takes minutes is one people skip",
-    "reason": "test-config's plan.md, edec's own checks: each that generalizes moves here (owner, 2026-12-21)",
+    "id": "rule-source",
+    "decision": "The rule: verify:pre-commit reaches no end-to-end suite, no integration suite and no full mutation run, which CI runs: a commit gate that takes minutes is one people skip. It reaches a suite through any script it calls, by its name or by a pattern of names",
+    "reason": "A project's own check that generalizes moves here (owner, 2026-12-21)",
     "evidence": "edec packages/gates/src/pipeline/pre-commit-faults/; test-config AGENTS.md, the timing budgets; plan.md, EC-6; the owner's yes to the spec, 2026-12-22",
     "refused": []
   },
   {
     "id": "what-it-reads",
-    "decision": "The rule reads the files alone: the gate starts at verify:pre-commit and at verify:pre-commit:run, which test-config's timer runs; a script reaches another by its whole name, or by a /pattern/ pnpm run takes",
+    "decision": "The rule reads the files alone: the gate starts at verify:pre-commit and at verify:pre-commit:run, which test-config's timer runs; a script reaches another by its whole name, or by a /pattern/ pnpm run takes; a script is called by pnpm <name>, pnpm run <name>, node --run <name>, turbo run <names> or a pattern pnpm run is given, and any other word that names one is no call (the owner's yes, 2026-12-23)",
     "reason": "The scenarios 'Correct code' and 'A breach'",
     "evidence": "The owner's yes to the spec, 2026-12-22",
     "refused": [
@@ -38,7 +38,7 @@
   },
   {
     "id": "checklist-dimensions",
-    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent (a fault edec met)",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent (a fault a project met)",
     "reason": "The note's §8, third item, and its §2",
     "evidence": "candidates row EC-6",
     "refused": []
@@ -73,7 +73,7 @@
   },
   {
     "id": "checklist-failure-message",
-    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (PRE_COMMIT_REACH_RULES), the file or the package, the problem with what it costs, the fix and its source",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (PRE_COMMIT_REACH_RULES), the file or the package, the problem with what it costs, the fix and where the rule is stated",
     "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
     "evidence": "The scenario 'A breach'",
     "refused": []
@@ -87,7 +87,7 @@
   },
   {
     "id": "checklist-periodic-review",
-    "decision": "Reviewed at least once a year, and when an event calls for it: edec changes its gate. Each review reads that gate again and asks the note's four questions (§3.6)",
+    "decision": "Reviewed at least once a year, and when an event calls for it: the rule or a tool it reads changes. Each review asks the note's four questions (§3.6)",
     "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
     "evidence": "edec packages/gates/src/pipeline/pre-commit-faults/; test-config AGENTS.md, the timing budgets",
     "refused": []

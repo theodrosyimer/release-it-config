@@ -1,0 +1,145 @@
+[
+  {
+    "id": "rule-source",
+    "decision": "The rule: Every file of code is reached by a test that comes from a spec: existing code with none has its specs extracted first, then its tests written from them. Outside slices/, a test of a kind that needs no spec is enough: a property test (the property note, §3.5: derived from the architecture, not from prd.json); the test of a screen's store or formatter (the frontend note, §4, 'Which tests need a scenario'); a test of core/, of shared/helpers/, of packages/config/, of packages/design-system-tokens/ and, until its scenarios are ruled, of packages/ui/ (the owner, 2026-12-25). The code of packages/config/ is not judged",
+    "reason": "AGENTS.md, 'The owner's notes are the source of truth for the rules and for the fitness functions'",
+    "evidence": "claude-code's rules/specs-before-tests-for-existing-code.md; the notes named in the rule; the owner's yes to the spec, 2026-12-24, and to its amended scenarios, 2026-12-25",
+    "refused": []
+  },
+  {
+    "id": "what-it-reads",
+    "decision": "Every file git lists, the setup's copy left out. Code is a source of TypeScript or JavaScript that does something when it runs, a program of another language by its extension or its #!, a file with no extension git records as executable, and a page whose <script> holds code. Not judged: test code by its suffix or its folder, an in-memory-* demo fake, a file a tsconfig.build.json includes and excludes, a file of types or re-exports alone, and a settings file: a default export, no function, and no importer but another settings file or a test",
+    "reason": "The scenarios of prd.json fitness/requirements/traceability/code-without-spec",
+    "evidence": "list-code.ts, build-exclusions.ts and settings-files.ts",
+    "refused": [
+      {
+        "option": "A registry of every file and its scenarios, kept by hand",
+        "reason": "It is kept by hand: the tests' own imports and blocks say the same"
+      }
+    ]
+  },
+  {
+    "id": "what-a-test-reaches",
+    "decision": "What its test file imports, directly or through other files, types left out; and, from a file that loads node:child_process or node:worker_threads or imports one that does, each file one of its strings names by its path, from the file's folder, its package's or the root, dist/ read as src/. A program of another language reaches the paths its text names, and the Python modules it imports. A page is reached from any source that names it",
+    "reason": "A test proves a program by starting it, and no import says so",
+    "evidence": "src/helpers/source-graph/source-graph.ts; oxc-parser reads the imports and oxc-resolver resolves them, at affected-files' versions",
+    "refused": [
+      {
+        "option": "A compiler program that resolves the imports",
+        "reason": "It costs seconds, where oxc reads every import of a project in a tenth of one: an edit's run has a budget of 2 s"
+      }
+    ]
+  },
+  {
+    "id": "how-the-tests-are-read",
+    "decision": "A full run asks the project's own Vitest: from the text of its files first, then with the files loaded, only when a fault the pending list does not name is left. A scoped run starts no Vitest: it reads the text of the test files that reach its folders, and leaves a notice for a title the text does not give",
+    "reason": "Loading takes several times as long as reading, and a title may be built as its file loads",
+    "evidence": "The scenarios 'A scenario title built when the file loads' and 'A test a scoped run cannot judge'",
+    "refused": []
+  },
+  {
+    "id": "applies-to",
+    "decision": "The function declares no appliesTo: it runs on every project",
+    "reason": "Any project may hold code no test reaches, in a package or beside them all",
+    "evidence": "The scenario 'Code outside src/ that no test reaches'",
+    "refused": []
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "file-without-test: requirements.traceability, also delivery.verification, since nothing proves what the file does; file-without-scenario and the others: requirements.traceability",
+    "reason": "The note's §8, first item",
+    "evidence": "The scenarios, each naming them",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkCodeWithoutSpec returns; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/requirements/traceability/code-without-spec",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate, and each edit, scoped); result static (no fault allowed but the listed ones); invocation automated; proactivity intentional (a rule the owner states)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "rules/specs-before-tests-for-existing-code.md",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Key, proposed: test-names, which links a scenario to its test, is key, and this links the code to it",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "src/runner/compose-checks/compose-checks.ts, requirements/traceability/test-names",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the edit and at the commit stage. Its cost: one scan of the imports of each source, one parse of each source that can start a process, and, in a full run, the project's Vitest, whose answer the run keeps for test-names",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "handoff.md, Measured",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it is given no file, and when Vitest finds no test; a rule whose target is absent leaves a notice",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenarios 'A project with no file', 'Vitest finds no test' and 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (CODE_WITHOUT_SPEC_RULES), the file, what is missing and what it costs, the fix and where the rule is stated",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenarios 'A file no test reaches' and 'A file reached only by tests under no scenario'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: one file fails",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "rules/specs-before-tests-for-existing-code.md",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: the rule that states it changes. Each review reads it again and asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "rules/specs-before-tests-for-existing-code.md",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Rules: file-without-test — breach 'A file no test reaches'; file-without-scenario — breach 'A file reached only by tests under no scenario'; each correct in 'Every file is reached by the test it needs'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the files — 'A project with no file'; the tests — 'Vitest finds no test'; the prd.json files — 'A project with no prd.json'; the pending list, empty in every scenario but its own. A rule that read nothing leaves a notice: 'A rule that read nothing'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "code-without-spec.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "file-without-test reads the files that hold code and the tests that reach them; file-without-scenario reads the blocks of those tests and the prd.json files; no-file-read and no-test-read read the files and the tests (their job is the empty read); pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'",
+    "evidence": "code-without-spec.ts",
+    "refused": []
+  },
+  {
+    "id": "notices",
+    "decision": "Both rules leave `the rule read nothing: the project holds no code to test`, and file-without-scenario `the rule read nothing: the project holds no prd.json`. A file whose tests or whose prd.json could not be read is not judged, and neither is its pending entry: a notice names the configuration, the prd.json or the test file",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'); what was not read proves nothing, neither a fault nor its repair",
+    "evidence": "The scenarios 'A rule that read nothing', 'Tests Vitest cannot read', 'A listed file whose prd.json cannot be read' and 'A test a scoped run cannot judge'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-24",
+    "reason": "The date of the function's last review, which the runner's review reminder reads",
+    "evidence": "2026-12-24: built from its spec, the owner's yes to the spec, 2026-12-24, its §8 checklist answered",
+    "refused": []
+  }
+]

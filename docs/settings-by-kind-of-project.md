@@ -10,9 +10,9 @@ the versions and tags below are of that day. The commands behind each measuremen
 - A release happens only when a commit gives its users something new.
 - Every project I release gets a GitHub release. Publishing anywhere else is added on top.
 - CI publishes, never my machine, except [a package's first publish to
-  npm](npm-first-publish-and-trusted-publisher.md).
+  npm](../../release-it-config-setup/docs/npm-first-publish-and-trusted-publisher.md).
 - I never set `git.tagName`: each project keeps the form of its existing tags.
-- `package.json` must be at the version of the latest tag.
+- pnpm alone writes the version, in every `package.json` of the project, before the release commit.
 
 ## When a release is cut
 
@@ -63,10 +63,13 @@ its provenance. I measured both on 2026-12-22 with pnpm 12.11.2 and 12.30.1, aga
 
 ## Which version a release starts from, and the form of its tag
 
-- **When release-it handles npm, it starts from `package.json`.** If `package.json` is behind the
-  tags, the next release is lower than one that already exists. This is why the setup refuses such a
-  project.
-- **When it does not (`npm: false`), it starts from the latest tag.**
+- **It starts from the latest tag**, since release-it does not handle npm (`npm: false`).
+- **A project with no tag starts from its `package.json`.** The shared `before:init` hook then gives its
+  first commit a tag of that version, in the clone alone: it is never pushed. A `package.json` with no
+  version stops the release there. A preview (`pnpm release:dry`) runs no hook that writes, so before
+  the first release it says 0.1.0, whatever the first release will be.
+- **The setup refuses a `package.json` that is not at the latest tag's version**, since a release is
+  published by the version `package.json` holds.
 - **With no `git.tagName`, a new tag looks like the last one**: `v1.2.0` if the tags start with `v`,
   `1.2.0` otherwise. A project with no tag gets the form without `v`.
 - **Setting a form the tags do not have breaks the changelog**: it repeats every past release. With
@@ -143,7 +146,15 @@ one:
 They also all release from CI only: each `.github/workflows/release.yml` runs `pnpm release --ci`
 (webcapt's `release` script is `release-it --ci` itself).
 
-One hook is shared too: `after:bump` stamps the skills a package ships with its new version.
+Three hooks are shared too:
+
+- `before:init` tags a project that has no tag yet with its `package.json`'s version ("Which version a
+  release starts from").
+- `before:bump` gives the root, and every package of a monorepo, the release's version with `pnpm
+  version`. It runs before the project's own `after:bump`, so an extension builds its `.vsix` at that
+  version.
+- `after:bump` stamps the skills a package ships, or a monorepo's packages, with it.
+
 release-it runs a project's own `after:bump` as well, before the shared one (measured with 21.1.3,
 2026-12-22). When the shared configuration is not installed, the project's first `before:init` hook
 stops the run, with no commit and no tag.
@@ -174,11 +185,12 @@ What each kind had:
 | `before:init`         | an `echo`, `git pull`                                                              | two `echo`, `git pull`                                       | the project's own check: `renovate-config-validator --strict default.json` |
 | `release.yml` trigger | `workflow_run` after "NPM Package CI" on `main`                                    | `push` to `main`                                             | `workflow_run` after "validate" on `main`                                  |
 
-**Why `npm` is `{ "publish": false }` and not `false`.** With `publish: false`, release-it does not
-publish but still writes the new version in `package.json` (`npm version <version>
---no-git-tag-version`), which CI then publishes. With `npm: false` the plugin is not loaded at all
-(`isEnabled` returns `options !== false`), and `package.json` never moves (`lib/plugin/npm/npm.js`,
-21.0.2 and 19.2.4).
+**Why `npm` is `false` and not `{ "publish": false }`, as those projects had it.** With `publish:
+false`, release-it still writes the version itself, with `npm version`. npm refuses to run in a project
+that names pnpm in `packageManager` or `devEngines`, as `pnpm init` writes it, so the release stopped
+there. It also moved the root alone, never a monorepo's packages. With `npm: false` the plugin is not
+loaded (`isEnabled` returns `options !== false`, `lib/plugin/npm/npm.js`), and `pnpm version -r` writes
+every version (pnpm 12.10.0 to 12.31.0, 2026-12-28).
 
 ## Settings I removed because they did nothing
 
@@ -219,7 +231,7 @@ The three templates followed an older practice, and are not a kind of project: r
 (`writerOpts.groupBy: "scope"`), which no live project keeps. `npx auto-changelog -p` wrote
 `CHANGELOG.md` a second time, after conventional-changelog. Their `.release-it.json` and
 `release.yml`, the same in all three, are kept as they were in
-[`templates/npm-token-release-it-15/`](../templates/npm-token-release-it-15/) (from templates
+[`templates/npm-token-release-it-15/`](../../release-it-config-setup/templates/npm-token-release-it-15/) (from templates
 `619a175`).
 
 ## Versions

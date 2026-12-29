@@ -49,7 +49,7 @@ export type ArbitraryFilterInput = {
 
 // Where each failure sends its reader: the note's section and the probe that settled the claim
 const SEE_RULE =
-  'Property-Based Testing in TypeScript, §4.2; claim-verification property-based-testing/probes/04-filter-hang.mjs'
+  'Property-Based Testing in TypeScript, §4.2, .filter hangs. fc.pre fails loudly. Neither is the right default.'
 
 // A failure of this check before the characteristics its rule puts at risk are added
 type Breach = RuleBreach<ArbitraryFilterRule>

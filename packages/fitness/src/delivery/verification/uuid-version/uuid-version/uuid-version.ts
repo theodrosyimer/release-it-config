@@ -49,8 +49,7 @@ export type UuidVersionInput = {
 }
 
 // Where each failure sends its reader: the note's section and the probe that settled the claim
-const SEE_RULE =
-  'Property-Based Testing in TypeScript, §4.1; claim-verification property-based-testing/probes/01-defaults.mjs'
+const SEE_RULE = 'Property-Based Testing in TypeScript, §4.1, Defaults that will surprise you'
 
 // A failure of this check before the characteristics its rule puts at risk are added
 type Breach = RuleBreach<UuidVersionRule>

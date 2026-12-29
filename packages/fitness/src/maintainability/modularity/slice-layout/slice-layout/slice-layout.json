@@ -1,0 +1,782 @@
+{
+  "$comment": "Generated from the owner's code-architecture note by generate-slice-layout.ts: never edited by hand. The note is the source; run the generator after it changes.",
+  "fileKinds": [
+    "command.arbitrary.ts",
+    "command.ts",
+    "decide.property.test.ts",
+    "decide.ts",
+    "decisions.json",
+    "decisions.md",
+    "driver.ts",
+    "dsl.ts",
+    "errors.ts",
+    "event.arbitrary.ts",
+    "evolve.property.test.ts",
+    "evolve.ts",
+    "fixture.ts",
+    "handler.decisions.json",
+    "handler.decisions.md",
+    "handler.test.ts",
+    "handler.ts",
+    "http-driver.ts",
+    "http.dto.ts",
+    "project.property.test.ts",
+    "project.ts",
+    "projector.integration.test.ts",
+    "projector.ts",
+    "property.test.ts",
+    "query.integration.test.ts",
+    "query.test.ts",
+    "query.ts",
+    "react.test.ts",
+    "react.ts",
+    "reactor.ts",
+    "scenarios.ts",
+    "state.arbitrary.ts",
+    "table.ts"
+  ],
+  "fileNames": [
+    "prd.json"
+  ],
+  "prefixExemptKinds": [
+    "effect.ts",
+    "entity.ts",
+    "errors.ts",
+    "failures.ts",
+    "port.ts",
+    "socket-subscription.ts",
+    "value-object.ts",
+    "ws.dto.ts"
+  ],
+  "tddKinds": [
+    "tpp.json",
+    "tpp.md",
+    "tpp.review.json",
+    "tpp.review.md"
+  ],
+  "folders": [
+    "frontend"
+  ],
+  "requirements": [
+    {
+      "file": "a context's folder",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "glossary.json"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "glossary.md"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "the repository's root",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "glossary.json"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "glossary.md"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "<file>.decisions.json",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "<file>.decisions.md"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "<slice-name>.tpp.json",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "<slice-name>.tpp.md"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "<slice-name>.tpp.review.json"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "<slice-name>.tpp.review.json",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "<slice-name>.tpp.review.md"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "{x}-gateway.port.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "{x}.gateway.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{x}-gateway.fake.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "{x}.event.ts",
+      "folder": "domain/events/",
+      "requires": [
+        {
+          "files": [
+            "{x}.arbitrary.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{x}.fixture.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{module}-events.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "a fold in `domain/`",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "{fold}.property.test.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "{x}.port.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "{x}.failures.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{x}.fake.ts",
+            "{x}.stub.ts"
+          ],
+          "place": "infrastructure/"
+        }
+      ]
+    },
+    {
+      "file": "drizzle-{x}-repository.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "{x}-repository.fake.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "drizzle-{x}-repository.integration.test.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "{x}.mapper.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "{x}.mapper.property.test.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "{x}.adapter.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "{x}.adapter.integration.test.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{x}.adapter.fixture.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "{x}.collection.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "{x}.record.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "{slice}.decide.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "{slice}.evolve.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{slice}.errors.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{slice}.command.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{slice}.handler.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{slice}.fixture.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{slice}.command.arbitrary.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{slice}.state.arbitrary.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{slice}.decide.property.test.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "{slice}.evolve.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "{slice}.evolve.property.test.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "{slice}.handler.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "{slice}.handler.test.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{slice}.fixture.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{slice}.scenarios.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{slice}.dsl.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{slice}.driver.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "{slice}.http.dto.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "{slice}.http-driver.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "{view}.project.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "{view}.query.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{view}.fixture.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{view}.project.property.test.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "{view}.projector.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "{view}.table.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{view}.projector.integration.test.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{view}.project.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "{view}.query.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "{view}.project.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{view}.query.integration.test.ts",
+            "{view}.query.test.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "{slice}.react.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "{slice}.reactor.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "{slice}.react.test.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "{slice}.reactor.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "{slice}.react.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "frontend/{slice}.command-handler.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "frontend/{slice}.command-handler.test.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "frontend/{slice}.command-handler.fixture.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "frontend/{view}.query-handler.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "frontend/{view}.query-handler.test.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "frontend/{event}.socket-subscription.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "{event}.ws.dto.ts"
+          ],
+          "place": "slice"
+        }
+      ]
+    },
+    {
+      "file": "view-models/{screen}.view-model.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "view-models/{screen}.view-model.test.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "view-models/format-{view}-vm.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "view-models/format-{view}-vm.test.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    },
+    {
+      "file": "store/{screen}.store.ts",
+      "folder": "",
+      "requires": [
+        {
+          "files": [
+            "store/{screen}.store.test.ts"
+          ],
+          "place": "beside"
+        },
+        {
+          "files": [
+            "store/{screen}.presentation.port.ts"
+          ],
+          "place": "beside"
+        }
+      ]
+    }
+  ],
+  "contextFolders": [
+    "contracts",
+    "domain",
+    "infrastructure",
+    "screens",
+    "shared",
+    "slices"
+  ],
+  "contextFileNames": [
+    "glossary.json",
+    "glossary.md"
+  ],
+  "contextTrees": {
+    "contracts": {
+      "folders": {
+        "events": {
+          "folders": {},
+          "kinds": [
+            "event.fixture.ts",
+            "event.ts"
+          ]
+        },
+        "gateway": {
+          "folders": {},
+          "kinds": [
+            "dto.ts",
+            "fake.ts",
+            "gateway.ts",
+            "port.ts"
+          ]
+        }
+      },
+      "kinds": []
+    },
+    "domain": {
+      "folders": {
+        "events": {
+          "folders": {
+            "versioned": {
+              "folders": {},
+              "kinds": []
+            }
+          },
+          "kinds": [
+            "arbitrary.ts",
+            "event.ts",
+            "fixture.ts",
+            "ts"
+          ]
+        }
+      },
+      "kinds": [
+        "failures.ts",
+        "port.ts",
+        "property.test.ts",
+        "ts"
+      ]
+    },
+    "infrastructure": {
+      "folders": {
+        "adapters": {
+          "folders": {},
+          "kinds": [
+            "adapter.fixture.ts",
+            "adapter.integration.test.ts",
+            "adapter.ts",
+            "stub.ts"
+          ]
+        },
+        "db": {
+          "folders": {},
+          "kinds": [
+            "ts"
+          ]
+        },
+        "event-store": {
+          "folders": {},
+          "kinds": [
+            "fake.ts"
+          ]
+        },
+        "frontend": {
+          "folders": {
+            "collections": {
+              "folders": {},
+              "kinds": [
+                "collection.ts",
+                "record.ts"
+              ]
+            },
+            "route": {
+              "folders": {},
+              "kinds": [
+                "ts"
+              ]
+            }
+          },
+          "kinds": []
+        },
+        "mappers": {
+          "folders": {},
+          "kinds": [
+            "mapper.property.test.ts",
+            "mapper.ts"
+          ]
+        },
+        "repositories": {
+          "folders": {},
+          "kinds": [
+            "fake.ts",
+            "integration.test.ts",
+            "ts"
+          ]
+        }
+      },
+      "kinds": []
+    },
+    "screens": {
+      "folders": {
+        "store": {
+          "folders": {},
+          "kinds": [
+            "presentation.port.ts",
+            "reducer.ts",
+            "store.test.ts",
+            "store.ts"
+          ]
+        },
+        "view-models": {
+          "folders": {},
+          "kinds": [
+            "test.ts",
+            "ts",
+            "view-model.test.ts",
+            "view-model.ts"
+          ]
+        }
+      },
+      "kinds": [
+        "live-query.ts"
+      ]
+    },
+    "shared": {
+      "folders": {},
+      "kinds": [
+        "test.ts",
+        "ts"
+      ]
+    }
+  },
+  "frontendPackage": {
+    "root": "packages/frontend/src",
+    "module": {
+      "folders": {
+        "infrastructure": {
+          "folders": {
+            "collections": {
+              "folders": {},
+              "kinds": [
+                "collection.ts",
+                "record.ts"
+              ]
+            },
+            "route": {
+              "folders": {},
+              "kinds": [
+                "ts"
+              ]
+            }
+          },
+          "kinds": []
+        },
+        "shared": {
+          "folders": {},
+          "kinds": [
+            "command-handler.test.ts",
+            "command-handler.ts"
+          ]
+        }
+      },
+      "kinds": []
+    },
+    "screen": {
+      "folders": {
+        "handlers": {
+          "folders": {},
+          "kinds": [
+            "command-handler.test.ts",
+            "command-handler.ts",
+            "query-handler.test.ts",
+            "query-handler.ts"
+          ]
+        },
+        "store": {
+          "folders": {},
+          "kinds": [
+            "presentation.port.ts",
+            "store.test.ts",
+            "store.ts"
+          ]
+        },
+        "view-models": {
+          "folders": {},
+          "kinds": [
+            "test.ts",
+            "ts",
+            "view-model.test.ts",
+            "view-model.ts"
+          ]
+        }
+      },
+      "kinds": []
+    }
+  }
+}

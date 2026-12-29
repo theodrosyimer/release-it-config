@@ -1,0 +1,141 @@
+[
+  {
+    "id": "limits-from-the-note",
+    "decision": "A class is scored by the architectural-boundaries note's table 'Class Cohesion (LCOM96b)': 0.5 under domain/, 0.7 under infrastructure/, 0.4 under a context's own shared/ (<home>/<context>/shared/, the table's modules/*/shared/). The first of those folders in the class's path from its home decides. The home's global shared/, which the table has no row for, is not scored; a class under its infrastructure/ is held to the infrastructure/ row, 0.7. A class elsewhere (a slice, core/) is not scored",
+    "reason": "The owner, 2026-12-13 (plan.md, step 1 as of commit 755ca0b): the limits are the note's, 'a context's own shared/ 0.4'; the workspace check's rule, the first of domain/, infrastructure/ and shared/ in the path, held the global shared/ to 0.4 and a class of src/shared/infrastructure/ to 0.4 instead of its infrastructure/ row's 0.7",
+    "evidence": "cohesion.ts: LIMITS, CONTEXT_FOLDER_DEPTH, getLimit; prd.json scenarios 'A class of a context's own shared/ above its layer's limit', 'A class of the global shared/', 'Classes of the global shared/'s infrastructure/', 'A class outside the scored layers'",
+    "refused": [
+      "the first of domain/, infrastructure/ and shared/ in the path, which scores the global shared/ by a row the table does not give it"
+    ]
+  },
+  {
+    "id": "classes-of-the-context-homes",
+    "decision": "The check reads the classes of each context home, the src/ folder that holds the contexts, from the tsconfig.json that holds the home: the nearest in the home, a folder above it, or the root",
+    "reason": "The table's rows are a module's layers (the note's 'Module Internal Structure'), which sit in a context; the contexts are found by their location (prd.json fitness/runner/project-contexts), as every function that reads contexts is given them",
+    "evidence": "cohesion.ts: findTsconfig, extractClassInfo per home; prd.json scenario 'A context home no tsconfig.json holds'",
+    "refused": [
+      "every workspace member's src/, which scores an app's folders by a table written for a module's layers"
+    ]
+  },
+  {
+    "id": "value-as-computed",
+    "decision": "A failure writes the LCOM96b value as JavaScript writes the number LCOM96b.calculate returns, with no rounding: `the class <class> has LCOM96b <value>, at or above the <layer>/ limit of <limit>`",
+    "reason": "A rounded value could read below the limit it fails; moved from the workspace check's cohesion-value-as-computed",
+    "evidence": "edec workspace.archunit.test.ts:574-582, `${path} ${info.name} has LCOM96b ${value}, at or above the ${entry.layer}/ limit of ${entry.limit}`",
+    "refused": ["a value rounded to a fixed number of decimals"]
+  },
+  {
+    "id": "tests-doubles-and-tags-aside",
+    "decision": "A class in a .test.ts or .test.tsx file and a class named with the Fake or Stub suffix are not scored; a class's readonly string-literal fields, its tags, are left out of its count",
+    "reason": "A test double is a test's, never a layer's class (CLAUDE.md, Testing: test doubles use the Fake suffix, FailingStub the Stub one); a tag names an ADT's case (CLAUDE.md, Domain Modeling: _tag discriminated unions) and no method needs to read it, so counting it would raise a cohesive class's LCOM96b. Both moved from the workspace check",
+    "evidence": "cohesion.ts: TEST_ENDINGS, TEST_DOUBLE_SUFFIXES, getTagNames; prd.json scenarios 'A test file, a fake and a stub in a scored layer' and 'A class with a tag field'",
+    "refused": []
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "Every rule puts maintainability.modularity at risk (ISO/IEC 25010:2023, 3.7.1, whose note names cohesive content): a class of a context's layers does one job, so a change to one job touches one class",
+    "reason": "The note's §8, first item, and its output rule: each rule names the characteristics it puts at risk, the one most at risk first, from the characteristics named by standards (owner, 2026-12-14; plan.md, 'a failure's characteristics follow named standards'); ISO/IEC 25010:2023 clause 3 is cited by number, never quoted",
+    "evidence": "cohesion.ts: COHESION_CHARACTERISTICS_BY_RULE",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is each class's LCOM96b, archunit's, against its layer's fixed limit; the same files give the same failures",
+    "reason": "The note's §8, second item: the metric is objective and reproducible (§1)",
+    "evidence": "cohesion.ts: new LCOM96b().calculate; cohesion.integration.test.ts, each scenario's scratch workspace",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic (one characteristic, maintainability.modularity); cadence triggered (each commit, in the project gate); result static (fixed limits per layer); invocation automated; proactivity intentional (the note's limits, set before the code)",
+    "reason": "The note's §8, third item: its position on each dimension of §2",
+    "evidence": "The note's §2 table: scope, cadence, result, invocation, proactivity",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant: a class above its limit is reported without stopping the commit",
+    "reason": "The note's §8, fourth item, and §2.2; the fitness note §7: cohesion, relevant",
+    "evidence": "The owner, 2026-12-13 (plan.md, 'What is taken, and from where': cohesion's tier from the fitness note's §7)",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage, in the project's gate. Measured 2026-12-13 on the owner's Mac: 1,410 ms on a project of 15 classes in scored layers and 873 ms on one of 14, each with no failure",
+    "reason": "The note's §8, fifth item, and §6.7: a slow pipeline runs every fitness function less often",
+    "evidence": "checkCohesion timed with performance.now() on ~/dev/projects/personal/claim-verification/nestjs-baseline and ~/dev/projects/personal/skill-test-project; the classes counted with rg over their domain/, infrastructure/ and shared/ folders, tests and doubles aside",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it is given no context, when a home holds no source file, when no tsconfig.json holds a home, and when a class of a scored layer is one archunit did not measure, which a tsconfig.json reading no file gives (archunit 2.5.5's extractClassInfo returns no class for it, never throws: measured 2026-12-13)",
+    "reason": "The note's §8, sixth item, and §6.2: a rule whose target set is empty passes vacuously; the owner, 2026-12-13: 'nothing read' fails the function, one scenario per input",
+    "evidence": "prd.json scenarios 'A project with no context to read', 'A context home that holds no source file', 'A context home no tsconfig.json holds', 'A class the cohesion rule did not measure', 'A tsconfig.json that reads no file'",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Each rule has a breach scenario and a correct scenario, and each input a 'nothing read' scenario. Rules: domain/ below 0.5 — breach 'A domain class at its layer's limit', correct 'Cohesive classes in every scored layer'; infrastructure/ below 0.7 — breach 'An infrastructure class above its layer's limit' and 'Classes of the global shared/'s infrastructure/', correct 'Cohesive classes in every scored layer' (Half, 0.5); a context's own shared/ below 0.4 — breach 'A class of a context's own shared/ above its layer's limit', correct 'Cohesive classes in every scored layer' and 'A class of the global shared/'; only the scored layers — correct 'A class outside the scored layers'; tests, doubles and tags aside — correct 'A test file, a fake and a stub in a scored layer' and 'A class with a tag field'; every class of a scored layer measured — breach 'A class the cohesion rule did not measure', correct 'Cohesive classes in every scored layer'. Nothing read, per input: the project's contexts — 'A project with no context to read'; a home — 'A context home that holds no source file'; the tsconfig.json holding a home — 'A context home no tsconfig.json holds' and 'A tsconfig.json that reads no file' The pending list — breach 'A listed failure that is fixed', correct 'A failure the pending list names'; nothing read, the pending list, empty in every scenario but its two, the state it shrinks to.",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "cohesion.integration.test.ts: one describe('Scenario: …') block per scenario named above, under its slice id",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "It catches absolute breaches only: each limit is fixed per layer, so a class whose cohesion worsens while staying under its limit is not reported. The pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until its entry is removed (owner, 2026-12-13: every project runs every function, so the setup starts each list from the project's current failures)",
+    "reason": "The note's §8, seventh item, and §6.3: an absolute threshold misses a relative regression",
+    "evidence": "cohesion.ts: LIMITS, compared with `value >= entry.limit`",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: modularity first, the class's file, what broke, the fix (split the class, or include its file in the tsconfig.json that holds its home) and where to look; each carries the rule it breaks, one of COHESION_RULES",
+    "reason": "The note's §8, eighth item, and §3.4; the owner, 2026-12-12 (AGENTS.md, 'A failure says what to do'); the fix is the tdd-workflow-with-tpp note's REFACTOR step 7: 'If any class exceeds its threshold, split it — high LCOM means low cohesion'",
+    "evidence": "cohesion.ts: createBreach, toFailures, SEE_TABLE, SEE_EMPTY_MATCHES, SEE_CONFIG",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "The limits (domain/ 0.5, infrastructure/ 0.7, a context's own shared/ 0.4) are the architectural-boundaries note's, each with its reason: domain classes 'must be highly cohesive — single responsibility, focused models'; infrastructure is looser because 'adapters are naturally broader (translate, wire, delegate)'; shared utilities 'must be tightly focused — if LCOM grows, split the class'. Their owner is the owner",
+    "reason": "The note's §8, ninth item, and §6.9: a threshold without a recorded reason and owner becomes cargo cult",
+    "evidence": "~/Dropbox/notes/programming/20260404233954-architectural-boundaries.md, 'Class Cohesion (LCOM96b)'; the same limits in ~/Dropbox/notes/programming/20260404233914-tdd-workflow-with-tpp.md, REFACTOR step 7",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: its source note changes, a project is set up from here, a standard it checks changes, or a value drifts from what was expected. Each review asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; the owner, 2026-12-13 (AGENTS.md, \"Each function is reviewed at least once a year\")",
+    "evidence": "Lethain's notes on Building Evolutionary Architectures: \"meet periodically (at least annually …)\"; the Software Architecture Wiki: \"held at least annually or triggered by significant events\"; both read 2026-12-13",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "A class rule whose targets no home held leaves a notice { rule, path: '.', message: 'the rule read nothing: …' }, never a failure. The rules whose own job is an empty read (no-context-read, context-home-without-source, context-home-without-tsconfig) leave none; nor does a run stopped by no-context-read, whose failure already says it read nothing. A home no tsconfig.json holds stops both class rules there: each leaves the notice of a rule that did not run, listed or not, in place of the other",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'): each function reports, in CheckResult.notices, every rule that read nothing in the run, never as a failure; the fitness note, 'A rule that read nothing leaves a notice': never a failure, so a young project passes and still sees which rules applied to nothing",
+    "evidence": "cohesion.ts: RuleRead, ruleReads, runCohesion; prd.json scenarios 'A rule that read nothing' and 'Cohesive classes in every scored layer'",
+    "refused": [
+      "a notice reported as a failure, which fails a young context that has no class in a scored layer yet"
+    ]
+  },
+  {
+    "id": "rule-targets",
+    "decision": "What each rule reads, its notice when it read none: class-above-its-limit, the classes archunit measured in a scored layer ('no class of a scored layer was measured'); class-not-measured, the classes a scored layer's files declare, tests and doubles aside ('no class is declared in a scored layer'). The other four rules detect an empty read themselves; pending-entry-fixed → the pending list",
+    "reason": "A notice names the rule and what it found none of, so the reader knows which part of the layout the project does not have yet",
+    "evidence": "cohesion.ts: measured, declared, ruleReads",
+    "refused": []
+  },
+  {
+    "id": "pending-list",
+    "decision": "The project lists the failures that stay until fixed, each its rule and its path; a failure is skipped only when an entry names both, and an entry that matches no failure is reported, so the list only shrinks",
+    "reason": "Every project runs every function (owner, 2026-12-13), so the setup starts each function's pending list from the project's current failures (rules/new-convention-ships-with-its-check.md); a function without a list would fail a project's gate on the day it is set up",
+    "evidence": "Measured 2026-12-13 on a clone of deploy-platform set up from fitness: workspace architecture's failures could not be listed, and its gate could not pass",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-13",
+    "reason": "The date of the function's last review, which the runner's review reminder reads: it notices a function reviewed more than a year before a run (AGENTS.md, 'Each function is reviewed at least once a year'). A review asks the fitness note's four questions (§3.6) and writes its date here",
+    "evidence": "2026-12-13: the function's §8 checklist decisions answered and its pending list moved to the runner's one reader",
+    "refused": []
+  }
+]

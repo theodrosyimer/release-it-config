@@ -5,7 +5,7 @@
  */
 import { applyPendingList } from '#/helpers/apply-pending-list/apply-pending-list'
 import { listFilesOnDisk } from '#/helpers/list-files-on-disk/list-files-on-disk'
-import { readCommandLines } from '#/helpers/read-command-lines/read-command-lines'
+import { readCommandLines, stopUnrecorded } from '#/helpers/read-command-lines/read-command-lines'
 import type { AtRisk, CheckResult, Failure } from '#/runner/check/check'
 import { createRuleFailure } from '#/runner/check/check'
 
@@ -54,8 +54,14 @@ const SEE_PENDING = 'rules/new-convention-ships-with-its-check.md'
 
 const SEE_EMPTY = 'fitness-functions reference, §6.2, silent passes on empty matches'
 
+// The rules that read a recorded command line
+const COMMAND_LINE_RULES = [
+  'interaction-capability/user-assistance/fault-fixes/faults-not-recorded',
+  'interaction-capability/user-assistance/fault-fixes/fault-without-fix',
+] as const satisfies ReadonlyArray<FaultFixesRule>
+
 // A fix or a place to look is told by its text: an empty one tells the agent nothing
-const isText = (value: unknown): boolean => typeof value === 'string' && value !== ''
+const isText = (value: unknown): boolean => typeof value === 'string' && value.trim() !== ''
 
 /**
  * The check as the runner runs it: its failures, and the notices of the rules that read nothing.
@@ -127,8 +133,10 @@ export const checkFaultFixes = (
       message: 'the rule read nothing: the command line records no fault',
     }))
 
-  return {
-    failures: applyPendingList(failures, pending, (path) =>
+  const applied = applyPendingList(
+    failures,
+    pending,
+    (path) =>
       createRuleFailure(FAULT_FIXES_CHARACTERISTICS_BY_RULE, {
         rule: 'interaction-capability/user-assistance/fault-fixes/pending-entry-fixed',
         path,
@@ -136,7 +144,22 @@ export const checkFaultFixes = (
         fix: 'remove it from the pending list',
         see: SEE_PENDING,
       }),
-    ),
-    notices,
-  }
+    [
+      ...stopUnrecorded(commandLines, COMMAND_LINE_RULES),
+      // A contract that holds no faults gives the fixes nothing to be read in
+      ...failures
+        .filter(
+          ({ rule, path }) =>
+            rule === 'interaction-capability/user-assistance/fault-fixes/faults-not-recorded' &&
+            !notices.some((notice) => notice.path === path),
+        )
+        .map((by) => ({
+          rule: 'interaction-capability/user-assistance/fault-fixes/fault-without-fix',
+          path: by.path,
+          by,
+        })),
+    ],
+  )
+
+  return { failures: applied.failures, notices: [...applied.notices, ...notices] }
 }

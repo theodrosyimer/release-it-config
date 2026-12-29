@@ -24,7 +24,7 @@
     "id": "errors-as-json",
     "decision": "An error is { error: { code, problem, fix, paths?, failures?, notices? } } on standard output; a run that does not pass is the error fitness-broken; an invalid configuration's fields are failures, each path a JSON Pointer; a scoped run that does not pass says what it read in a notice, runner/scoped-run/not-the-verdict, since an error holds no scope",
     "reason": "The owner's ruling (2026-12-22): one shape for every tool's faults",
-    "evidence": "command-line-definition.ts: FAULTS; project-check.ts: answerRun",
+    "evidence": "command-line-definition.ts: FAULTS; answer-run.ts: answerRun, which answers a run that does not pass as Stopped, the same error a refusal prints, because @thyi/command-line 0.1.0 sorts the notices of a refusal by rule and the count of the listed failures comes first",
     "refused": [
       "printing an error as text on standard error, which an agent piping JSON would lose",
       "a run that does not pass as a value with passed: false, which an agent has to know to look for"
@@ -33,7 +33,7 @@
   {
     "id": "the-program-outside-vitest",
     "decision": "command-line.cli.ts is run by node as a gate runs it, outside Vitest; its integration test spawns it without the VITEST variable",
-    "reason": "ArchUnitTS 2.5.5 reads process.env.VITEST as running under Vitest and throws without a global expect (dist/src/testing/vitest/vitest-adapter.js:7); the program loads it through workspace architecture",
+    "reason": "ArchUnitTS 2.5.5 reads process.env.VITEST as running under Vitest and throws without a global expect (dist/src/testing/vitest/vitest-adapter.js:7); the program loads it through cohesion",
     "evidence": "2026-12-13: spawned with VITEST inherited, the program wrote 'ArchUnitTS Vitest Integration Error' on its error output; spawned without it, the test passed",
     "refused": []
   },

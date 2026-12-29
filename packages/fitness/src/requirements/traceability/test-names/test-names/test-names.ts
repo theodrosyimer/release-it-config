@@ -5,17 +5,18 @@
 import { readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 
-import { z } from 'zod'
-
+import { applyPendingList } from '#/helpers/apply-pending-list/apply-pending-list'
+import type { StoppedRule } from '#/helpers/apply-pending-list/apply-pending-list'
 import { isInScope } from '#/helpers/is-in-scope/is-in-scope'
 import { listFilesOnDisk } from '#/helpers/list-files-on-disk/list-files-on-disk'
 import { parseJson } from '#/helpers/parse-json/parse-json'
+import { PrdSchema, getChapterSlices } from '#/helpers/prd-file/prd-file'
 import type {
   TestReading,
   VitestTest,
   VitestTests,
 } from '#/helpers/read-vitest-tests/read-vitest-tests'
-import type { AtRisk, CheckResult, Notice, RuleBreach } from '#/runner/check/check'
+import type { AtRisk, CheckResult, Failure, Notice, RuleBreach } from '#/runner/check/check'
 import { createRuleFailure } from '#/runner/check/check'
 
 /** The inputs this check reads, each with the scenarios where it reads nothing. */
@@ -34,6 +35,7 @@ export const TEST_NAMES_RULES = [
   'requirements/traceability/test-names/configuration-not-loaded',
   'requirements/traceability/test-names/vitest-not-installed',
   'requirements/traceability/test-names/test-file-not-read',
+  'requirements/traceability/test-names/vitest-stopped',
   'requirements/traceability/test-names/invalid-prd',
   'requirements/traceability/test-names/no-done-slice-read',
   'requirements/traceability/test-names/pending-entry-fixed',
@@ -51,6 +53,7 @@ export const TEST_NAMES_CHARACTERISTICS_BY_RULE = {
   'requirements/traceability/test-names/configuration-not-loaded': ['requirements.traceability'],
   'requirements/traceability/test-names/vitest-not-installed': ['requirements.traceability'],
   'requirements/traceability/test-names/test-file-not-read': ['requirements.traceability'],
+  'requirements/traceability/test-names/vitest-stopped': ['requirements.traceability'],
   'requirements/traceability/test-names/invalid-prd': ['requirements.traceability'],
   'requirements/traceability/test-names/no-done-slice-read': ['requirements.traceability'],
   'requirements/traceability/test-names/pending-entry-fixed': ['requirements.traceability'],
@@ -60,6 +63,13 @@ export const TEST_NAMES_CHARACTERISTICS_BY_RULE = {
 } as const satisfies Record<TestNamesRule, AtRisk>
 
 type TestNamesRule = (typeof TEST_NAMES_RULES)[number]
+
+// The rules that look for the test of a prd.json's block
+const BLOCK_RULES = [
+  'requirements/traceability/test-names/scenario-without-test',
+  'requirements/traceability/test-names/guarantee-without-test',
+  'requirements/traceability/test-names/invariant-without-test',
+] as const satisfies ReadonlyArray<TestNamesRule>
 
 // Where each failure sends its reader: the note's section, or the file, that states the rule
 const SEE_NAMES = 'rules/naming-conventions.md, "Test names"'
@@ -102,10 +112,6 @@ const createBlockBreach = (
 /** A failure a project lists until it is fixed: matched by its rule and its path, never its text. */
 export type PendingEntry = { readonly rule: TestNamesRule; readonly path: string }
 
-// A pending entry matches a failure by its rule and its path, never by the problem's text
-const isListed = (breach: Breach, entry: PendingEntry): boolean =>
-  breach.rule === entry.rule && breach.path === entry.path
-
 // Code-unit order of two texts, no locale collation, so the report reads the same on every machine
 const compareTexts = (left: string, right: string): number => {
   if (left === right) return 0
@@ -114,54 +120,21 @@ const compareTexts = (left: string, right: string): number => {
 }
 
 // Two failures by their rule, then their path, then their problem
-const compareBreaches = (left: Breach, right: Breach): number =>
+const compareBreaches = (left: Failure, right: Failure): number =>
   compareTexts(left.rule, right.rule) ||
   compareTexts(left.path, right.path) ||
   compareTexts(left.problem, right.problem)
 
-const SliceSchema = z.object({
-  id: z.string(),
-  status: z.string(),
-  acceptanceCriteria: z.array(z.object({ scenario: z.string() })),
-  guarantees: z.record(z.string(), z.array(z.string())).optional(),
-})
-
-// A chapter holds its slices and sub-chapters, each a chapter: the getter is the form Zod requires
-// of a recursive schema
-const ChapterSchema = z.object({
-  slices: z.array(SliceSchema),
-  get subChapters() {
-    return z.array(ChapterSchema).optional()
-  },
-})
-
-type Chapter = z.infer<typeof ChapterSchema>
-
-// An invariant and the records of the slices of its context: slice id → "held" | "n/a — <reason>"
-const InvariantSchema = z.object({
-  id: z.string(),
-  statement: z.string(),
-  slices: z.record(z.string(), z.string()),
-})
-
-// A context folder's prd.json may hold invariants and no chapter (the prd skill's prd-format.md,
-// "Invariants"); one holding neither is of another shape
-const PrdSchema = z
-  .object({
-    chapters: z.array(ChapterSchema).optional(),
-    invariants: z.array(InvariantSchema).optional(),
-  })
-  .refine((prd) => prd.chapters !== undefined || prd.invariants !== undefined)
-
-// The slices of a chapter and, one after the other, of its sub-chapters
-const getChapterSlices = (chapter: Chapter): Array<z.infer<typeof SliceSchema>> => [
-  ...chapter.slices,
-  ...(chapter.subChapters ?? []).flatMap(getChapterSlices),
-]
-
 // What of the project's tests was not read: nothing of it may pass in silence
-const listReadBreaches = ({ tests, unloaded, uninstalled, unread }: VitestTests): Array<Breach> => [
-  ...(tests.length === 0
+const listReadBreaches = ({
+  tests,
+  unloaded,
+  uninstalled,
+  unread,
+  stopped = [],
+}: VitestTests): Array<Breach> => [
+  // A Vitest that stopped found no test for the reason it gives
+  ...(tests.length === 0 && stopped.length === 0
     ? [
         createBreach(
           'requirements/traceability/test-names/no-test-read',
@@ -178,6 +151,15 @@ const listReadBreaches = ({ tests, unloaded, uninstalled, unread }: VitestTests)
       'Vitest cannot load this configuration, so its tests are not read',
       SEE_VITEST,
       'run vitest list with it to read the error, then fix it',
+    ),
+  ),
+  ...stopped.map(({ configuration, error }) =>
+    createBreach(
+      'requirements/traceability/test-names/vitest-stopped',
+      configuration,
+      `Vitest stopped before it loaded a test: ${error}`,
+      SEE_VITEST,
+      'run vitest list with it to read the whole error, then fix it',
     ),
   ),
   ...uninstalled.map((path) =>
@@ -326,37 +308,64 @@ export function checkTestNames(
     return [...failures, ...invariantFailures]
   }
 
-  // What Vitest was asked, and the blocks it names no test for. The test files are loaded only when their
-  // text, read in less time, leaves a block with no test
-  const readBlocks = (): Array<Breach> => {
+  // What Vitest was asked, the blocks it names no test for, and the rules that looked for none. The test
+  // files are loaded only when their text, read in less time, leaves a block with no test
+  const readBlocks = (): {
+    readonly breaches: Array<Breach>
+    readonly stopped: Array<StoppedRule>
+  } => {
     const parsed = askVitest('parsed')
 
-    if (listBlockBreaches(parsed.tests).length === 0) return listReadBreaches(parsed)
+    if (listBlockBreaches(parsed.tests).length === 0)
+      return { breaches: listReadBreaches(parsed), stopped: [] }
 
     const loaded = askVitest('loaded')
     const tests = [...parsed.tests, ...loaded.tests]
     const missing = listBlockBreaches(tests)
-
-    // A file whose tests are not read matters only to a block still looked for
-    return [
-      ...listReadBreaches({ ...loaded, tests, unread: missing.length === 0 ? [] : loaded.unread }),
-      ...missing,
-    ]
-  }
-  const breaches = [...(doneSlices.length === 0 ? [] : readBlocks()), ...invalidPrds, ...empty]
-  // A listed failure is skipped; an entry that matches no failure no longer needs the list
-  const unlisted = breaches.filter((breach) => !pending.some((entry) => isListed(breach, entry)))
-  const fixed = pending
-    .filter((entry) => !breaches.some((breach) => isListed(breach, entry)))
-    .map(({ path }) =>
-      createBreach(
-        'requirements/traceability/test-names/pending-entry-fixed',
-        path,
-        'it is listed as pending and no longer fails',
-        SEE_PENDING,
-        'remove it from the pending list',
-      ),
+    const [by] = listReadBreaches(loaded).filter(
+      ({ rule }) => rule === 'requirements/traceability/test-names/vitest-stopped',
     )
+
+    // Once Vitest stopped, a block with no test is one it never looked for, in any file of the project
+    if (by !== undefined)
+      return {
+        breaches: listReadBreaches({ ...loaded, tests, unread: [] }),
+        stopped: BLOCK_RULES.map((rule) => ({ rule, path: '.', by })),
+      }
+
+    return {
+      breaches: [
+        // A file whose tests are not read matters only to a block still looked for
+        ...listReadBreaches({
+          ...loaded,
+          tests,
+          unread: missing.length === 0 ? [] : loaded.unread,
+        }),
+        ...missing,
+      ],
+      stopped: [],
+    }
+  }
+  const read = doneSlices.length === 0 ? { breaches: [], stopped: [] } : readBlocks()
+  const applied = applyPendingList(
+    [...read.breaches, ...invalidPrds, ...empty].map((breach) =>
+      createRuleFailure(TEST_NAMES_CHARACTERISTICS_BY_RULE, breach),
+    ),
+    pending,
+    (path) =>
+      createRuleFailure(TEST_NAMES_CHARACTERISTICS_BY_RULE, {
+        rule: 'requirements/traceability/test-names/pending-entry-fixed',
+        path,
+        problem: 'it is listed as pending and no longer fails',
+        fix: 'remove it from the pending list',
+        see: SEE_PENDING,
+      }),
+    [
+      ...read.stopped,
+      // A prd.json of another shape names no block to look for
+      ...invalidPrds.flatMap((by) => BLOCK_RULES.map((rule) => ({ rule, path: by.path, by }))),
+    ],
+  )
 
   // A rule that read nothing leaves a notice, never a failure; with no done slice read, the
   // failure no-done-slice-read already says it, and the rules reading a done slice's guarantees and
@@ -389,9 +398,7 @@ export function checkTestNames(
         ]
 
   return {
-    failures: [...unlisted, ...fixed]
-      .toSorted(compareBreaches)
-      .map((breach) => createRuleFailure(TEST_NAMES_CHARACTERISTICS_BY_RULE, breach)),
-    notices,
+    failures: applied.failures.toSorted(compareBreaches),
+    notices: [...applied.notices, ...notices],
   }
 }

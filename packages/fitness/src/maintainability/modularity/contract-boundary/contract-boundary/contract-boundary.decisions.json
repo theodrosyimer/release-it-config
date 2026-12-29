@@ -1,0 +1,157 @@
+[
+  {
+    "id": "rule-source",
+    "decision": "The rules: What a package exposes imports nothing of its internals, its domain, slices, shared code or adapters; its entry exports the contract and the adapters it ships; and its inside depends on ports, never on an adapter or on the gateway's implementation",
+    "reason": "AGENTS.md, 'The owner's notes are the source of truth for the rules and for the fitness functions'",
+    "evidence": "rules/package-contract-and-its-reference.md, One contract per package; code-architecture, PORTS, contracts/ and Core and shared; the owner's yes to the 23 scenarios, 2026-12-24",
+    "refused": []
+  },
+  {
+    "id": "what-it-reads",
+    "decision": "What each file imports, re-exports or loads with import(), types included, one written import('…') too, read from its syntax: a contract file is any file of a context's contracts/ but the gateway's implementation (*.gateway.ts) and its mappings (map-to-*.ts), and a *.port.ts of a context home's core/ the entry exports; an entry is a package's src/index.ts; the inside is a context's domain/, slices/ and shared/; an adapter is a file of a context's infrastructure/, the gateway's implementation, a mapping of it, or an adapter of core/ or of the shared code; test code is not read",
+    "reason": "The scenarios of prd.json fitness/maintainability/modularity/contract-boundary",
+    "evidence": "The owner's yes to the spec, 2026-12-24",
+    "refused": [
+      {
+        "option": "ArchUnitTS's import graph",
+        "reason": "It holds no `export … from`, and an entry is made of nothing else"
+      }
+    ]
+  },
+  {
+    "id": "adapters-by-their-path",
+    "decision": "An adapter of core/<concern>/ or shared/infrastructure/<concern>/ is known by its path alone: <name>.adapter.ts; <technology>-<port>.ts beside <port>.port.ts; and, in a folder that holds no port, <technology>-<folder>.ts, a platform's suffix (.native, .web) left out. The ports are read from the names of the project's files, so a scoped run knows them too",
+    "reason": "These folders hold ports, adapters, types and errors side by side, and the layout tells them apart by their names: system-clock.ts beside clock.port.ts, fetch.adapter.ts, sqlite-persistence.native.ts",
+    "evidence": "code-architecture, Core and shared; the scenarios 'The inside imports an adapter of core/ or of the shared code' and 'The files of core/ and of the shared code that are no adapter'",
+    "refused": [
+      {
+        "option": "Read the class or the type a file declares",
+        "reason": "The owner's word in plan.md, 2026-12-24: by its path alone"
+      }
+    ]
+  },
+  {
+    "id": "taken-by-the-layout",
+    "decision": "Two imports of a context's own infrastructure/ from a slice are no breach: a *.table.ts imports the schema of infrastructure/db/, and a frontend/*.socket-subscription.ts the *.record.ts of infrastructure/frontend/collections/. The same files imported from anywhere else in a slice, and a collection from anywhere, are",
+    "reason": "The layout prescribes both: a table is declared on its context's schema, and the record is what a subscription writes",
+    "evidence": "code-architecture, infrastructure/ and the state view slice; the scenarios 'What a slice takes from infrastructure/ by the layout' and 'A schema, a record or a collection imported from elsewhere in a slice'",
+    "refused": []
+  },
+  {
+    "id": "another-context-is-context-independences",
+    "decision": "A file of a context that imports another context's domain/, slices/, shared/ or infrastructure/ is not reported here. The gateway's implementation or a mapping of another context's contracts/ is, since context independence judges no import of a contracts/",
+    "reason": "One reach, one failure",
+    "evidence": "The scenario 'A file that reaches another context's folders'; context-independence.ts, judge",
+    "refused": [
+      {
+        "option": "Report it here too",
+        "reason": "Two functions would report one import, and a project would list it twice"
+      }
+    ]
+  },
+  {
+    "id": "applies-to",
+    "decision": "The function applies to a package that holds a context",
+    "reason": "AGENTS.md, 'The setup installs only the functions a project needs': each of its rules reads a context, or a package's entry for what it exports of one",
+    "evidence": "src/runner/compose-checks/compose-checks.ts, holdsContext",
+    "refused": []
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "contract-reaches-internals, entry-reaches-inside, inner-code-reaches-adapter: maintainability.modularity. What a package exposes and how it works stay apart, so its inside changes with no consumer's code changing",
+    "reason": "The note's §8, first item",
+    "evidence": "The scenarios, each naming maintainability.modularity",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkContractBoundary returns; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/maintainability/modularity/contract-boundary",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity intentional (a rule a note states)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "rules/package-contract-and-its-reference.md",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Key: the fitness note's §7 table makes the isolation of a context and the direction of its dependencies key",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "The fitness note, §7, Candidate fitness functions for this architecture; the owner's ruling, 2026-12-25",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. Its cost: one parse of each file of a context's contracts/, domain/, slices/ and shared/ and of each package's entry, and no compiler program",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "contract-boundary.ts, judge",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no source file: 'the check read no source file: an empty read is a broken read'; a rule whose target is absent leaves a notice",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenarios 'A project with no source file' and 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (CONTRACT_BOUNDARY_RULES), the file, the line and the module with what it costs, the fix and where the rule is stated",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenarios 'A contract file imports the inside', 'The entry exports the inside' and 'The inside imports an adapter'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: one breach fails",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "rules/package-contract-and-its-reference.md",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: one of the two notes that state its rules changes. Each review reads them again and asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "rules/package-contract-and-its-reference.md; code-architecture, PORTS",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Rules: contract-reaches-internals — breaches 'A contract file imports the inside', 'A contract file imports an adapter', 'A contract file re-exports the inside', 'A port in core/ the entry exports', 'A contract file imports the gateway's implementation', 'A contract file or an exported port imports an adapter of core/', 'A type written import('…')'; entry-reaches-inside — breaches 'The entry exports the inside', 'A type written import('…')'; inner-code-reaches-adapter — breaches 'The inside imports an adapter', 'The inside imports the gateway's implementation', 'The inside imports an adapter of core/ or of the shared code', 'A schema, a record or a collection imported from elsewhere in a slice', 'A type written import('…')'; each correct in 'Correct code'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the files — 'A project with no source file'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "contract-boundary.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "contract-reaches-internals reads the contexts' contracts/; entry-reaches-inside reads each package's src/index.ts; inner-code-reaches-adapter reads the contexts' domain/, slices/ and shared/; no-source-file-read reads the files (its job is the empty read); pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'",
+    "evidence": "contract-boundary.ts, judge",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "contract-reaches-internals leaves a notice, `the rule read nothing: no context holds a contracts/`; entry-reaches-inside, `the rule read nothing: no package has an entry`; inner-code-reaches-adapter, `the rule read nothing: no context holds a domain/, a slice or a shared/`; none when the check read no source file. no-source-file-read and pending-entry-fixed leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
+    "evidence": "The scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-25",
+    "reason": "The date of the function's last review, which the runner's review reminder reads",
+    "evidence": "2026-12-25: built from its spec, the owner's yes to the spec, 2026-12-24, its §8 checklist answered",
+    "refused": []
+  }
+]

@@ -21,3 +21,9 @@ export interface FitnessFault<Code extends FaultCode = FaultCode> extends Omit<
 export type FitnessAnswer =
   | Extract<Answer, { readonly _tag: 'Done' }>
   | { readonly _tag: 'Refused'; readonly fault: FitnessFault }
+  // The same error as a refusal prints, its records in the order given: a refusal sorts them
+  | {
+      readonly _tag: 'Stopped'
+      readonly value: { readonly error: FitnessFault }
+      readonly text: ReadonlyArray<string>
+    }

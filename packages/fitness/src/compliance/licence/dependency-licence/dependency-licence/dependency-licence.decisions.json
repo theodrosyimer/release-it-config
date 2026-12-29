@@ -1,7 +1,7 @@
 [
   {
-    "id": "note-source",
-    "decision": "The rule is one a note of the owner prescribes: Every package shipped with the code declares a licence: one that declares none grants no right to use it",
+    "id": "rule-source",
+    "decision": "The rule: Every package shipped with the code declares a licence: one that declares none grants no right to use it",
     "reason": "plan.md, 'Static candidates, accepted 2026-12-18', its choice the owner's of 2026-12-22",
     "evidence": "ISO/IEC 5230:2020, 2.2 identified licenses; the fitness-functions note, §4; claim-verification emmett, L3; plan.md, EM-12; the owner's yes to the spec, 2026-12-22",
     "refused": []
@@ -76,7 +76,7 @@
   },
   {
     "id": "checklist-failure-message",
-    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (DEPENDENCY_LICENCE_RULES), the file or the package, the problem with what it costs, the fix and the note",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (DEPENDENCY_LICENCE_RULES), the file or the package, the problem with what it costs, the fix and where the rule is stated",
     "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
     "evidence": "The scenario 'A breach'",
     "refused": []

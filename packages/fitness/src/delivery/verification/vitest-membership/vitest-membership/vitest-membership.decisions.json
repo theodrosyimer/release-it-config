@@ -1,8 +1,8 @@
 [
   {
-    "id": "edec-source",
-    "decision": "The rule is one of edec's own gates, written for every project: Every test file runs in exactly one Vitest project: one no project includes passes by never running, and one two include runs twice under two setups",
-    "reason": "test-config's plan.md, edec's own checks: each that generalizes moves here (owner, 2026-12-21)",
+    "id": "rule-source",
+    "decision": "The rule: Every test file runs in exactly one Vitest project: one no project includes passes by never running, and one two include runs twice under two setups",
+    "reason": "A project's own check that generalizes moves here (owner, 2026-12-21)",
     "evidence": "edec packages/gates/src/pipeline/vitest-projects/verify-vitest-projects.ts; plan.md, EC-2; the owner's yes to the spec, 2026-12-22",
     "refused": []
   },
@@ -13,6 +13,15 @@
     "evidence": "The owner's yes to the spec, 2026-12-22",
     "refused": [
       "Counting a configuration with a qualifier as a second project: a script may run some tests again under one on purpose"
+    ]
+  },
+  {
+    "id": "an-unloaded-configuration-stops-both-rules",
+    "decision": "Under the folder of a vitest.config.ts Vitest cannot load, no test is judged: each of the two rules leaves, for the configuration, the notice of a rule that did not run, and no pending entry under that folder is called fixed. One with a qualifier, vitest.config.browser.ts, is asked for the tests no other project runs: when Vitest cannot load it, test-in-no-project alone did not run under its folder",
+    "reason": "Nothing says which tests such a configuration runs: a failure would be a guess, and silence would read as a pass (AGENTS.md, 'A rule a failure stopped says so on every run')",
+    "evidence": "The scenarios 'A configuration Vitest cannot load' and 'A configuration a script names that Vitest cannot load'; vitest-membership.ts, judge",
+    "refused": [
+      "Judging the tests under it against the other configurations: each would be in no project"
     ]
   },
   {
@@ -47,7 +56,7 @@
   },
   {
     "id": "checklist-dimensions",
-    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent (a fault edec met)",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent (a fault a project met)",
     "reason": "The note's §8, third item, and its §2",
     "evidence": "candidates row EC-2",
     "refused": []
@@ -82,7 +91,7 @@
   },
   {
     "id": "checklist-failure-message",
-    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (VITEST_MEMBERSHIP_RULES), the file or the package, the problem with what it costs, the fix and its source",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (VITEST_MEMBERSHIP_RULES), the file or the package, the problem with what it costs, the fix and where the rule is stated",
     "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
     "evidence": "The scenario 'A breach'",
     "refused": []
@@ -96,7 +105,7 @@
   },
   {
     "id": "checklist-periodic-review",
-    "decision": "Reviewed at least once a year, and when an event calls for it: edec changes its gate. Each review reads that gate again and asks the note's four questions (§3.6)",
+    "decision": "Reviewed at least once a year, and when an event calls for it: the rule or a tool it reads changes. Each review asks the note's four questions (§3.6)",
     "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
     "evidence": "edec packages/gates/src/pipeline/vitest-projects/verify-vitest-projects.ts",
     "refused": []
@@ -117,9 +126,9 @@
   },
   {
     "id": "notices-for-empty-rules",
-    "decision": "test-in-no-project leaves a notice, `the rule read nothing: no source is a test Vitest could run`; test-in-several-projects leaves a notice, `the rule read nothing: no source is a test Vitest could run`; none when the check read no source file. no-source-file-read and pending-entry-fixed leave none",
+    "decision": "test-in-no-project leaves a notice, `the rule read nothing: no source is a test Vitest could run`; test-in-several-projects leaves a notice, `the rule read nothing: no source is a test Vitest could run`; none when the check read no source file, nor when Vitest cannot load a configuration, whose notices say that the two rules did not run there. no-source-file-read and pending-entry-fixed leave none",
     "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
-    "evidence": "The scenario 'A rule that read nothing'",
+    "evidence": "The scenarios 'A rule that read nothing' and 'A configuration Vitest cannot load'",
     "refused": []
   },
   {

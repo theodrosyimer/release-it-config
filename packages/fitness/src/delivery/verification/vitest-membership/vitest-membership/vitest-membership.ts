@@ -42,7 +42,8 @@ export interface VitestMembershipInput extends JudgedInput<VitestMembershipRule>
 }
 
 // Where each failure sends its reader: the gate the rule comes from
-const SEE_RULE = 'edec packages/gates/src/pipeline/vitest-projects/verify-vitest-projects.ts'
+const SEE_RULE =
+  'packages/fitness/src/delivery/verification/vitest-membership/vitest-membership/vitest-membership.decisions.json, rule-source'
 
 // What each rule that read nothing leaves in its notice
 const NOTHING_READ = {
@@ -68,6 +69,10 @@ const judge = (
   const aside = new Set(answer.aside.flatMap(({ testFiles }) => testFiles))
   // Nothing says which tests run under a configuration Vitest cannot load
   const unread = answer.unloaded.map((configuration) => dirname(configuration))
+  // Nor whether one a script names runs a test no other project does
+  const unreadAside = answer.asideUnloaded.map((configuration) => dirname(configuration))
+  const isUnreadAside = (path: string): boolean =>
+    unreadAside.length > 0 && isInScope(unreadAside, path)
   const tests = sources
     .map(({ path }) => path)
     .filter((path) => TEST.test(path) && (unread.length === 0 || !isInScope(unread, path)))
@@ -79,7 +84,9 @@ const judge = (
   return {
     breaches: [
       ...tests
-        .filter(({ path, projects }) => projects.length === 0 && !aside.has(path))
+        .filter(
+          ({ path, projects }) => projects.length === 0 && !aside.has(path) && !isUnreadAside(path),
+        )
         .map(({ path }) => ({
           rule: 'test-in-no-project' as const,
           path,
@@ -97,7 +104,12 @@ const judge = (
           see: SEE_RULE,
         })),
     ],
-    unread: tests.length > 0 ? [] : CONTENT_RULES,
+    // Where Vitest loads no configuration, the rules did not run, which is not a project with no test
+    unread: tests.length > 0 || answer.unloaded.length > 0 ? [] : CONTENT_RULES,
+    stopped: [
+      ...answer.unloaded.flatMap((path) => CONTENT_RULES.map((rule) => ({ rule, path }))),
+      ...answer.asideUnloaded.map((path) => ({ rule: 'test-in-no-project' as const, path })),
+    ].map(({ rule, path }) => ({ rule, path, by: { path, problem: 'Vitest cannot load it' } })),
   }
 }
 

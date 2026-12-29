@@ -1,0 +1,18 @@
+[
+  {
+    "rule": "maintainability/testability/workflow-scripts/script-in-workflow",
+    "path": ".github/workflows/contract-references.yml"
+  },
+  {
+    "rule": "maintainability/testability/workflow-scripts/script-in-workflow",
+    "path": ".github/workflows/main.yml"
+  },
+  {
+    "rule": "maintainability/testability/workflow-scripts/script-in-workflow",
+    "path": ".github/workflows/release.yml"
+  },
+  {
+    "rule": "maintainability/testability/workflow-scripts/script-in-workflow",
+    "path": ".github/workflows/vulnerability-fix.yml"
+  }
+]

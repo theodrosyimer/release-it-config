@@ -1,0 +1,134 @@
+[
+  {
+    "id": "rule-source",
+    "decision": "The rule: A context depends on no framework and no telemetry of its app: its domain/ knows no observability, its slices no SDK, its code no NestJS, its decide no effect; an app reaches it through its contracts and its slices, and a log message is a constant",
+    "reason": "AGENTS.md, 'The owner's notes are the source of truth for the rules and for the fitness functions'",
+    "evidence": "The owner's ruling of 2026-11-16, nestjs-baseline's plan, one rule per convention, and the owner's choice, 2026-12-22; the function was built from plan.md's row NB-16; The owner's yes to the spec, 2026-12-23",
+    "refused": []
+  },
+  {
+    "id": "what-it-reads",
+    "decision": "What each source of a context home imports, whatever form the import takes, by the module's name and by the file it reaches; what each other source imports of a context's domain/, a port left out; the message each logger is given; and what a *.decide.ts awaits, draws or calls; test code is not read",
+    "reason": "The scenarios 'Correct code' and 'A breach'",
+    "evidence": "The owner's yes to the spec, 2026-12-23",
+    "refused": [
+      {
+        "option": "Report decide's clock too",
+        "reason": "injected-time already does, in every file of domain/ and of a slice"
+      },
+      {
+        "option": "Refuse a port of domain/ in the app",
+        "reason": "The app implements it: a port's DI token is an abstract class of the app, Abstract{Port} implements {Port} (the note on NestJS abstract class injection, Step 1; naming-conventions, DI tokens)"
+      },
+      {
+        "option": "Refuse @opentelemetry/api in shared/infrastructure/observability",
+        "reason": "It is the adapter of the port (owner, 2026-12-22)"
+      }
+    ]
+  },
+  {
+    "id": "applies-to",
+    "decision": "The function applies to a project that holds a context home",
+    "reason": "AGENTS.md, 'The setup installs only the functions a project needs'",
+    "evidence": "src/runner/compose-checks/compose-checks.ts",
+    "refused": []
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "observability-in-domain: maintainability.modularity, also maintainability.testability; sdk-in-slice: maintainability.modularity, also maintainability.testability; framework-in-context: maintainability.modularity, also maintainability.testability; domain-reached-by-an-app: maintainability.modularity, also maintainability.testability; message-built: maintainability.modularity, also maintainability.testability; decide-with-effect: maintainability.modularity, also maintainability.testability",
+    "reason": "The note's §8, first item; candidates row NB-16's characteristics",
+    "evidence": "candidates row NB-16",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkLayerConventions returns; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/maintainability/modularity/layer-conventions",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity intentional (a rule a note states)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "candidates row NB-16",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Key: the fitness note's §7 table makes the isolation of a context and the direction of its dependencies key",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "candidates row NB-16, tier key, accepted by the owner on 2026-12-18",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. Its cost: one parse of each source; its scenarios run in a few milliseconds each (2026-12-23)",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "vitest run src/maintainability/modularity/layer-conventions, 2026-12-23",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no source file: 'the check read no source file: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenario 'A project with no source'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (LAYER_CONVENTIONS_RULES), the file, the problem with what it costs, the fix and where the rule is stated",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenario 'A breach'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: one breach fails",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "candidates row NB-16",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: what states the rule changes. Each review asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "code-architecture, Slice Rules and Backend app; the global CLAUDE.md, Architecture (\"Framework-agnostic domain layer\")",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Rules: observability-in-domain and sdk-in-slice and framework-in-context and domain-reached-by-an-app and message-built and decide-with-effect — breach 'A breach', and for the four rules on imports 'A module reached with import('…')', correct 'Correct code'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the files — 'A project with no source'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "layer-conventions.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "observability-in-domain and sdk-in-slice and framework-in-context and domain-reached-by-an-app and message-built and decide-with-effect read what 'what-it-reads' says; no-source-read reads the files (its job is the empty read); pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'",
+    "evidence": "layer-conventions.ts, judge",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "observability-in-domain leaves a notice, `the rule read nothing: no context holds a domain/`; sdk-in-slice leaves a notice, `the rule read nothing: no context holds a slice`; framework-in-context leaves a notice, `the rule read nothing: the context homes hold no source but test code`; domain-reached-by-an-app leaves a notice, `the rule read nothing: no source outside the context homes imports a context`; message-built leaves a notice, `the rule read nothing: no source calls a logger`; decide-with-effect leaves a notice, `the rule read nothing: no source is a *.decide.ts`; none when the check read no source file. no-source-read and pending-entry-fixed leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
+    "evidence": "The scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-23",
+    "reason": "The date of the function's last review, which the runner's review reminder reads",
+    "evidence": "2026-12-23: built from its spec, the owner's yes to the spec, 2026-12-23, its §8 checklist answered",
+    "refused": []
+  }
+]

@@ -1,21 +1,21 @@
 [
   {
-    "id": "edec-source",
-    "decision": "The rule is one of edec's own gates, written for every project: plan.md, handoff.md and AGENTS.md sit at the project's root, never in docs/, where a session that starts does not look",
-    "reason": "test-config's plan.md, edec's own checks: each that generalizes moves here (owner, 2026-12-21)",
+    "id": "rule-source",
+    "decision": "The rule: PLAN.md, HANDOFF.md and AGENTS.md, whatever their case, sit at the project's root, never in docs/, where a session that starts does not look",
+    "reason": "A project's own check that generalizes moves here (owner, 2026-12-21)",
     "evidence": "rules/documentation.md, plan.md, handoff.md and AGENTS.md; edec check-repository.ts, plan-and-handoff; plan.md, EC-7; the owner's yes to the spec, 2026-12-22",
     "refused": []
   },
   {
     "id": "what-it-reads",
-    "decision": "The rule reads the files alone: a file of one of the three names whose folder is docs/",
+    "decision": "The rule reads the files alone: a file of one of the three names, in upper or in lower case, whose folder is docs/; its fix merges it into the document its root holds, whatever the case of that name, or moves it there under its own name",
     "reason": "The scenarios 'Correct code' and 'A breach'",
     "evidence": "The owner's yes to the spec, 2026-12-22",
     "refused": ["Their absence: a public repository keeps plan.md and handoff.md out of git"]
   },
   {
     "id": "applies-to",
-    "decision": "The function applies to a package that holds one of the three",
+    "decision": "The function applies to a package that holds one of the three, whatever its case",
     "reason": "AGENTS.md, 'The setup installs only the functions a project needs'",
     "evidence": "src/runner/compose-checks/compose-checks.ts",
     "refused": []
@@ -36,7 +36,7 @@
   },
   {
     "id": "checklist-dimensions",
-    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent (a fault edec met)",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent (a fault a project met)",
     "reason": "The note's §8, third item, and its §2",
     "evidence": "candidates row EC-7",
     "refused": []
@@ -71,7 +71,7 @@
   },
   {
     "id": "checklist-failure-message",
-    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (ROOT_DOCUMENTS_RULES), the file or the package, the problem with what it costs, the fix and its source",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (ROOT_DOCUMENTS_RULES), the file or the package, the problem with what it costs, the fix and where the rule is stated",
     "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
     "evidence": "The scenario 'A breach'",
     "refused": []
@@ -85,7 +85,7 @@
   },
   {
     "id": "checklist-periodic-review",
-    "decision": "Reviewed at least once a year, and when an event calls for it: edec changes its gate. Each review reads that gate again and asks the note's four questions (§3.6)",
+    "decision": "Reviewed at least once a year, and when an event calls for it: the rule or a tool it reads changes. Each review asks the note's four questions (§3.6)",
     "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
     "evidence": "rules/documentation.md, plan.md, handoff.md and AGENTS.md; edec check-repository.ts, plan-and-handoff",
     "refused": []

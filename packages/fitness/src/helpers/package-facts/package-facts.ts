@@ -39,6 +39,10 @@ export const declaresFastCheck = (manifest: PackageManifest): boolean =>
 export const declaresEmmett = (manifest: PackageManifest): boolean =>
   declaresDependency(manifest, (name) => name.startsWith('@event-driven-io/emmett'))
 
+/** Whether a package declares a package of OpenTelemetry's own. */
+export const declaresOpenTelemetry = (manifest: PackageManifest): boolean =>
+  declaresDependency(manifest, (name) => name.startsWith('@opentelemetry/'))
+
 /** Whether a package is a NestJS app. */
 export const declaresNest = (manifest: PackageManifest): boolean =>
   declaresDependency(manifest, (name) => name === '@nestjs/core')

@@ -1,7 +1,7 @@
 [
   {
-    "id": "claim-source",
-    "decision": "The rule follows a verified claim: a decide that refuses every command passes a declared-invariant property without testing anything, and only the drawn states' statistics show it",
+    "id": "rule-source",
+    "decision": "The rule: A property test of a declared invariant shows the statistics of what it drew, with fc.statistics. A decide that refuses every command passes a declared-invariant property without testing anything, and only the drawn states' statistics show it",
     "reason": "AGENTS.md, 'A verified claim is a source of a rule too'",
     "evidence": "claim-verification property-based-testing, ledger L43; the property-based testing note, §5.13, Declared invariants; plan.md, PBT-R1; the owner's yes to the spec, 2026-12-21",
     "refused": [
@@ -76,7 +76,7 @@
   },
   {
     "id": "checklist-failure-message",
-    "decision": "Every failure is a record: delivery.verification, the rule it breaks (INVARIANT_COVERAGE_RULES), the property test, the problem (a decide that refuses everything passes it), the fix (fc.statistics on the drawn states) and where to look (the note's §5.13 and claim L43)",
+    "decision": "Every failure is a record: delivery.verification, the rule it breaks (INVARIANT_COVERAGE_RULES), the property test, the problem (a decide that refuses everything passes it), the fix (fc.statistics on the drawn states) and where to look (the note's §5.13)",
     "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
     "evidence": "The scenario 'An invariant property that shows nothing'",
     "refused": []

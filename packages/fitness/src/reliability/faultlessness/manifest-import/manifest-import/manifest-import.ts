@@ -42,7 +42,8 @@ export interface ManifestImportInput extends JudgedInput<ManifestImportRule> {
 }
 
 // Where each failure sends its reader: the verified claim the rule rests on
-const SEE_RULE = 'claim-verification nestjs-12-boundary-validation, L44 to L48'
+const SEE_RULE =
+  'packages/fitness/src/reliability/faultlessness/manifest-import/manifest-import/manifest-import.decisions.json, rule-source'
 
 // What each rule that read nothing leaves in its notice
 const NOTHING_READ = {

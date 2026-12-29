@@ -5,12 +5,15 @@
  * take them as data.
  */
 import { existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { homedir } from 'node:os'
+import { join, posix } from 'node:path'
 
 import { declaresXState } from '#/helpers/declares-xstate/declares-xstate'
 import { getSlice } from '#/helpers/get-slice/get-slice'
 import { isInScope } from '#/helpers/is-in-scope/is-in-scope'
+import { readLocatedTests } from '#/helpers/located-tests/located-tests'
 import { declaresOpenSourceLicence } from '#/helpers/open-source-licence/open-source-licence'
+import { holdsCode } from '#/helpers/package-code/package-code'
 import {
   declares,
   declaresEmmett,
@@ -19,6 +22,7 @@ import {
   declaresLicence,
   declaresNest,
   declaresNodeRange,
+  declaresOpenTelemetry,
   holdsFile,
   holdsScript,
   queriesPostgres,
@@ -37,9 +41,20 @@ import {
 import { isStrykerConfiguration } from '#/helpers/stryker-files/stryker-files'
 import type { Check, CheckResult, Package, PackageManifest } from '#/runner/check/check'
 import type { FitnessConfig, FunctionName } from '#/runner/fitness-config/fitness-config'
-import { FUNCTION_NAMES, getPendingListPath } from '#/runner/fitness-config/fitness-config'
-import { listFiles, readFiles, readManifestFiles } from '#/runner/read-files/read-files'
-import { readPendingList } from '#/runner/read-pending-list/read-pending-list'
+import { FUNCTION_NAMES } from '#/runner/fitness-config/fitness-config'
+import {
+  LEFT_TO_THE_FULL_RUN,
+  matchPendingList,
+} from '#/runner/match-pending-list/match-pending-list'
+import type { MatchedRun } from '#/runner/match-pending-list/match-pending-list'
+import { findContexts } from '#/runner/project-contexts/project-contexts'
+import {
+  listFiles,
+  readFiles,
+  readManifestFiles,
+  readPackageCode,
+} from '#/runner/read-files/read-files'
+import { readLayout } from '#/runner/read-layout/read-layout'
 import type { PendingEntry } from '#/runner/read-pending-list/read-pending-list'
 import { readSources } from '#/runner/read-sources/read-sources'
 import type { Source } from '#/runner/read-sources/read-sources'
@@ -53,166 +68,210 @@ const SOURCE_FOLDER = join(import.meta.dirname, '../..')
  */
 export const isInstalled = (name: FunctionName): boolean => existsSync(join(SOURCE_FOLDER, name))
 
-// Whether a package holds a slice of a context home
-const holdsSlice =
-  (contextHomes: ReadonlyArray<string>) =>
-  ({ files }: Package): boolean =>
-    files.some((path) => getSlice(contextHomes, path) !== undefined)
+// Whether a package holds a context
+const holdsContext = (applied: Package): boolean => findContexts([applied]).contexts.length > 0
+
+// Whether a package holds a slice of a context
+const holdsSlice = (applied: Package): boolean => {
+  const { contexts } = findContexts([applied])
+
+  return applied.files.some((path) => getSlice(contexts, path) !== undefined)
+}
 
 // A Drizzle table's declaration: pgTable(…), or a schema's .table(…)
 const TABLE_DECLARATION = /\b(?:pgTable|\.table)\(/
+
+// A project's PLAN.md, HANDOFF.md or AGENTS.md, whatever its case
+const PROJECT_DOCUMENT = /(?:^|\/)(?:plan|handoff|agents)\.md$/i
+
+// Kamal's configuration, and one destination's
+const KAMAL_CONFIGURATION = /(?:^|\/)config\/deploy[^/]*\.ya?ml$/
+
+// The files that name container images: a Dockerfile, and any YAML file, judged by what it holds
+const HOLDS_IMAGES =
+  /(?:^|[/.])(?:docker|container)file[^/]*$|(?<!pnpm-lock|pnpm-workspace)\.ya?ml$/i
+
+// Any YAML file, but the lockfile, which holds no workflow and is the longest of a project
+const YAML_FILE = /(?<!pnpm-lock)\.ya?ml$/
+
+const RENOVATE_CONFIGURATION = /(?:^|\/)(?:renovate\.jsonc?|\.renovaterc(?:\.json)?)$/
 
 // A package of a modular monolith: a workspace's member, never a single package's root, at `.`,
 // which holds no bounded context
 const isWorkspaceMember = ({ path }: PackageManifest): boolean => path !== '.'
 
-// A function as the runner runs it: its tier (its decisions' checklist-tier) and its run
-type Composed = Pick<Check, 'tier' | 'appliesTo' | 'run'>
-
-// A function's result with its pending list's own failures before its own
-const withListFailures = (
-  listFailures: CheckResult['failures'],
-  { failures, notices }: CheckResult,
-): CheckResult => ({ failures: [...listFailures, ...failures], notices })
+// A function as the runner runs it: its tier (its decisions' checklist-tier) and its run, its
+// failures matched with its pending list
+interface Composed extends Pick<Check, 'tier' | 'appliesTo'> {
+  readonly run: MatchedRun
+}
 
 // A function that takes the workspace's sources in the scope and its pending list as data
-const fromSources =
-  <Name extends FunctionName, Rule extends `${Name}/${string}`>(
-    name: Name,
-    // The function, loaded when it runs: a copy may hold only the ones its project needs
-    load: () => Promise<{
-      readonly rules: ReadonlyArray<Rule>
-      readonly check: (
-        input: {
-          sources: ReadonlyArray<Source>
-          pending: ReadonlyArray<PendingEntry<Rule>>
-          scope?: ReadonlyArray<string>
-        },
-        root: string,
-      ) => CheckResult | Promise<CheckResult>
-    }>,
-    scope: ReadonlyArray<string> | undefined,
-    // A source outside the scope the function reads to resolve a rule, never to check it: known
-    // by its path, it is read alone; known by its text, every source is read to find it
-    resolves: {
-      readonly byPath?: (path: string) => boolean
-      readonly byText?: (text: string) => boolean
-    } = {},
-    // The files the function judges: the workspace's TypeScript sources, or others
-    readJudged: (root: string, includes: (path: string) => boolean) => Array<Source> = readSources,
-  ) =>
-  async (root: string): Promise<CheckResult> => {
+const fromSources = <Name extends FunctionName, Rule extends `${Name}/${string}`>(
+  name: Name,
+  // The function, loaded when it runs: a copy may hold only the ones its project needs
+  load: () => Promise<{
+    readonly rules: ReadonlyArray<Rule>
+    readonly check: (
+      input: {
+        sources: ReadonlyArray<Source>
+        pending: ReadonlyArray<PendingEntry<Rule>>
+        scope?: ReadonlyArray<string>
+      },
+      root: string,
+    ) => CheckResult | Promise<CheckResult>
+  }>,
+  scope: ReadonlyArray<string> | undefined,
+  // A source outside the scope the function reads to resolve a rule, never to check it: known
+  // by its path, it is read alone; known by its text, every source is read to find it
+  resolves: {
+    readonly byPath?: (path: string) => boolean
+    readonly byText?: (text: string) => boolean
+  } = {},
+  // The files the function judges: the workspace's TypeScript sources, or others
+  readJudged: (root: string, includes: (path: string) => boolean) => Array<Source> = readSources,
+): MatchedRun =>
+  matchPendingList(name, scope, async () => {
     const { rules, check } = await load()
-    const list = readPendingList(root, getPendingListPath(name), name, rules)
 
-    return withListFailures(
-      list.failures,
-      await check(
-        {
-          sources: readJudged(
-            root,
-            (path) =>
-              isInScope(scope, path) ||
-              resolves.byText !== undefined ||
-              (resolves.byPath?.(path) ?? false),
-          ).filter(
-            ({ path, text }) =>
-              isInScope(scope, path) ||
-              (resolves.byPath?.(path) ?? false) ||
-              (resolves.byText?.(text) ?? false),
-          ),
-          pending: list.entries,
-          ...(scope !== undefined && { scope }),
-        },
-        root,
-      ),
-    )
-  }
+    return {
+      rules,
+      check: ({ root, pending }) =>
+        check(
+          {
+            sources: readJudged(
+              root,
+              (path) =>
+                isInScope(scope, path) ||
+                resolves.byText !== undefined ||
+                (resolves.byPath?.(path) ?? false),
+            ).filter(
+              ({ path, text }) =>
+                isInScope(scope, path) ||
+                (resolves.byPath?.(path) ?? false) ||
+                (resolves.byText?.(text) ?? false),
+            ),
+            pending,
+            ...(scope !== undefined && { scope }),
+          },
+          root,
+        ),
+    }
+  })
 
 // Every function a configuration can name, composed from the values it gives
 const getComposed = (
   config: FitnessConfig,
   scope: ReadonlyArray<string> | undefined,
+  home: string,
 ): Record<FunctionName, Composed> => ({
   'maintainability/modularity/slice-layout': {
     tier: 'key',
-    appliesTo: isWorkspaceMember,
-    run: async (root) => {
+    appliesTo: holdsContext,
+    run: matchPendingList('maintainability/modularity/slice-layout', scope, async () => {
       const { SLICE_LAYOUT_RULES, checkSliceLayout } =
         await import('#/maintainability/modularity/slice-layout/slice-layout/slice-layout')
-      const name = 'maintainability/modularity/slice-layout'
-      const list = readPendingList(root, getPendingListPath(name), name, SLICE_LAYOUT_RULES)
 
-      return withListFailures(
-        list.failures,
-        checkSliceLayout(
-          root,
-          { contextHomes: config.contextHomes, frontend: config.frontend, pending: list.entries },
-          scope,
-        ),
-      )
-    },
+      return {
+        rules: SLICE_LAYOUT_RULES,
+        check: ({ root, pending }) =>
+          checkSliceLayout(
+            root,
+            { contexts: readLayout(root).contexts, frontend: config.frontend, pending },
+            scope,
+          ),
+      }
+    }),
   },
   'maintainability/modularity/cohesion': {
     tier: 'relevant',
-    appliesTo: isWorkspaceMember,
-    run: async (root) => {
+    appliesTo: holdsContext,
+    run: matchPendingList('maintainability/modularity/cohesion', scope, async () => {
       const { COHESION_RULES, checkCohesion } =
         await import('#/maintainability/modularity/cohesion/cohesion/cohesion')
-      const name = 'maintainability/modularity/cohesion'
-      const list = readPendingList(root, getPendingListPath(name), name, COHESION_RULES)
 
-      return withListFailures(
-        list.failures,
-        checkCohesion(root, { contextHomes: config.contextHomes, pending: list.entries }, scope),
-      )
-    },
+      return {
+        rules: COHESION_RULES,
+        check: ({ root, pending }) =>
+          checkCohesion(root, { contexts: readLayout(root).contexts, pending }, scope),
+      }
+    }),
   },
   'maintainability/modularity/workspace-architecture': {
     tier: 'key',
     appliesTo: isWorkspaceMember,
-    run: async (root) => {
+    run: matchPendingList('maintainability/modularity/workspace-architecture', scope, async () => {
       const { WORKSPACE_ARCHITECTURE_RULES, checkWorkspaceArchitecture } =
         await import('#/maintainability/modularity/workspace-architecture/workspace-architecture/workspace-architecture')
-      const name = 'maintainability/modularity/workspace-architecture'
-      const list = readPendingList(
-        root,
-        getPendingListPath(name),
-        name,
-        WORKSPACE_ARCHITECTURE_RULES,
-      )
 
-      return withListFailures(
-        list.failures,
-        await checkWorkspaceArchitecture(
-          root,
-          {
-            contextHomes: config.contextHomes,
-            compositionRoot: config.compositionRoot,
-            layeringRecord: config.layeringRecord,
-            pending: list.entries,
-          },
-          scope,
-        ),
-      )
-    },
+      return {
+        rules: WORKSPACE_ARCHITECTURE_RULES,
+        check: ({ root, pending }) =>
+          checkWorkspaceArchitecture(
+            root,
+            { layeringRecord: config.layeringRecord, pending },
+            scope,
+          ),
+      }
+    }),
+  },
+  'maintainability/modularity/context-independence': {
+    tier: 'key',
+    appliesTo: holdsContext,
+    run: fromSources(
+      'maintainability/modularity/context-independence',
+      async () => {
+        const { CONTEXT_INDEPENDENCE_RULES, checkContextIndependence } =
+          await import('#/maintainability/modularity/context-independence/context-independence/context-independence')
+
+        return {
+          rules: CONTEXT_INDEPENDENCE_RULES,
+          check: (input, root) =>
+            checkContextIndependence({
+              ...input,
+              contexts: readLayout(root).contexts,
+              packages: readPackageManifests(root),
+            }),
+        }
+      },
+      scope,
+    ),
+  },
+  'maintainability/modularity/barrel-files': {
+    tier: 'key',
+    appliesTo: holdsCode,
+    run: fromSources(
+      'maintainability/modularity/barrel-files',
+      async () => {
+        const { BARREL_FILES_RULES, checkBarrelFiles } =
+          await import('#/maintainability/modularity/barrel-files/barrel-files/barrel-files')
+
+        return {
+          rules: BARREL_FILES_RULES,
+          check: (input, root) =>
+            checkBarrelFiles({ ...input, packages: readPackageManifests(root) }),
+        }
+      },
+      scope,
+      {},
+      readPackageCode,
+    ),
   },
   'maintainability/modularity/package-contract': {
     tier: 'key',
-    run: async (root) => {
+    run: matchPendingList('maintainability/modularity/package-contract', scope, async () => {
       const { PACKAGE_CONTRACT_RULES, checkPackageContract } =
         await import('#/maintainability/modularity/package-contract/package-contract/package-contract')
-      const name = 'maintainability/modularity/package-contract'
-      const list = readPendingList(root, getPendingListPath(name), name, PACKAGE_CONTRACT_RULES)
 
-      return withListFailures(
-        list.failures,
-        checkPackageContract(
-          readWorkspacePackages(root).filter(({ path }) => isInScope(scope, path)),
-          list.entries,
-        ),
-      )
-    },
+      return {
+        rules: PACKAGE_CONTRACT_RULES,
+        check: ({ root, pending }) =>
+          checkPackageContract(
+            readWorkspacePackages(root).filter(({ path }) => isInScope(scope, path)),
+            pending,
+          ),
+      }
+    }),
   },
   'maintainability/analysability/naming': {
     tier: 'relevant',
@@ -230,29 +289,96 @@ const getComposed = (
   'requirements/traceability/test-names': {
     tier: 'key',
     appliesTo: holdsFile('/prd.json'),
-    run: async (root) => {
+    run: matchPendingList('requirements/traceability/test-names', scope, async () => {
       const { TEST_NAMES_RULES, checkTestNames } =
         await import('#/requirements/traceability/test-names/test-names/test-names')
-      const name = 'requirements/traceability/test-names'
-      const list = readPendingList(root, getPendingListPath(name), name, TEST_NAMES_RULES)
 
-      return withListFailures(
-        list.failures,
-        checkTestNames(root, (reading) => readVitestTests(root, reading), list.entries, scope),
-      )
-    },
+      return {
+        rules: TEST_NAMES_RULES,
+        check: ({ root, pending }) =>
+          checkTestNames(root, (reading) => readVitestTests(root, reading), pending, scope),
+      }
+    }),
   },
   'requirements/traceability/contract-reference': {
     tier: 'key',
     appliesTo: holdsFile(`/${RECORD_PATH}`),
-    run: async (root) => {
+    run: matchPendingList('requirements/traceability/contract-reference', scope, async () => {
       const { CONTRACT_REFERENCE_RULES, checkContractReference } =
         await import('#/requirements/traceability/contract-reference/contract-reference/contract-reference')
-      const name = 'requirements/traceability/contract-reference'
-      const list = readPendingList(root, getPendingListPath(name), name, CONTRACT_REFERENCE_RULES)
 
-      return withListFailures(list.failures, checkContractReference(root, list.entries, scope))
-    },
+      return {
+        rules: CONTRACT_REFERENCE_RULES,
+        check: ({ root, pending }) => checkContractReference(root, pending, scope),
+      }
+    }),
+  },
+  'requirements/traceability/code-without-spec': {
+    tier: 'key',
+    run: matchPendingList('requirements/traceability/code-without-spec', scope, async () => {
+      const { CODE_WITHOUT_SPEC_RULES, checkCodeWithoutSpec } =
+        await import('#/requirements/traceability/code-without-spec/code-without-spec/code-without-spec')
+      const { createResolveModules } = await import('#/helpers/resolve-modules/resolve-modules')
+      const { readProjectFiles } =
+        await import('#/requirements/traceability/code-without-spec/read-project-files/read-project-files')
+
+      return {
+        rules: CODE_WITHOUT_SPEC_RULES,
+        check: ({ root, pending, known }) =>
+          checkCodeWithoutSpec({
+            files: readProjectFiles(root),
+            packages: readPackageManifests(root),
+            pending,
+            known,
+            resolveModules: createResolveModules(root),
+            readTests: (reading) => readLocatedTests(root, reading),
+            ...(scope !== undefined && { scope }),
+          }),
+      }
+    }),
+  },
+  'requirements/traceability/specified-tests': {
+    tier: 'key',
+    run: matchPendingList('requirements/traceability/specified-tests', scope, async () => {
+      const { SPECIFIED_TESTS_RULES, checkSpecifiedTests, createIsRead } =
+        await import('#/requirements/traceability/specified-tests/specified-tests/specified-tests')
+      const { createResolveModules } = await import('#/helpers/resolve-modules/resolve-modules')
+
+      return {
+        rules: SPECIFIED_TESTS_RULES,
+        check: ({ root, pending, known }) =>
+          checkSpecifiedTests({
+            files: readFiles(root, createIsRead(scope)),
+            pending,
+            known,
+            resolveModules: createResolveModules(root),
+            readTests: (reading) => readLocatedTests(root, reading),
+            ...(scope !== undefined && { scope }),
+          }),
+      }
+    }),
+  },
+  'requirements/traceability/spec-validity': {
+    tier: 'key',
+    appliesTo: holdsFile('/prd.json'),
+    run: matchPendingList('requirements/traceability/spec-validity', scope, async () => {
+      const { SPEC_VALIDITY_RULES, checkSpecValidity } =
+        await import('#/requirements/traceability/spec-validity/spec-validity/spec-validity')
+      const { runPrdValidator } =
+        await import('#/requirements/traceability/spec-validity/run-prd-validator/run-prd-validator')
+
+      return {
+        rules: SPEC_VALIDITY_RULES,
+        check: ({ root, pending }) =>
+          checkSpecValidity({
+            // An invariant is checked against every prd.json of its context: a scoped run gives them all
+            files: readFiles(root, (path) => posix.basename(path) === 'prd.json'),
+            pending,
+            validate: (paths) => runPrdValidator(root, paths, home),
+            ...(scope !== undefined && { scope }),
+          }),
+      }
+    }),
   },
   'security/authenticity/session-identity': {
     tier: 'key',
@@ -267,11 +393,8 @@ const getComposed = (
         return { rules: SESSION_IDENTITY_RULES, check: checkSessionIdentity }
       },
       scope,
-      // The brand the setup writes into each context home's core/types
-      {
-        byPath: (path) =>
-          config.contextHomes.some((home) => path.startsWith(`${home}/core/types/`)),
-      },
+      // The brand the setup writes beside the contexts, in the core/types/ of their src/
+      { byPath: (path) => /(?:^|\/)src\/core\/types\//.test(path) },
     ),
   },
   'security/confidentiality/owner-scoped-queries': {
@@ -307,39 +430,28 @@ const getComposed = (
   'delivery/verification/stryker-sandbox-removal': {
     tier: 'relevant',
     appliesTo: runsMutationTests,
-    run: async (root) => {
+    run: matchPendingList('delivery/verification/stryker-sandbox-removal', scope, async () => {
       const { STRYKER_SANDBOX_REMOVAL_RULES, checkStrykerSandboxRemoval } =
         await import('#/delivery/verification/stryker-sandbox-removal/stryker-sandbox-removal/stryker-sandbox-removal')
-      const name = 'delivery/verification/stryker-sandbox-removal'
-      const list = readPendingList(
-        root,
-        getPendingListPath(name),
-        name,
-        STRYKER_SANDBOX_REMOVAL_RULES,
-      )
 
-      return withListFailures(
-        list.failures,
-        await checkStrykerSandboxRemoval(root, list.entries, scope),
-      )
-    },
+      return {
+        rules: STRYKER_SANDBOX_REMOVAL_RULES,
+        check: async ({ root, pending }) => checkStrykerSandboxRemoval(root, pending, scope),
+      }
+    }),
   },
   'delivery/verification/stryker-signal-cleanup': {
     tier: 'relevant',
     appliesTo: runsMutationTests,
-    run: async (root) => {
+    run: matchPendingList('delivery/verification/stryker-signal-cleanup', scope, async () => {
       const { STRYKER_SIGNAL_CLEANUP_RULES, checkStrykerSignalCleanup } =
         await import('#/delivery/verification/stryker-signal-cleanup/stryker-signal-cleanup/stryker-signal-cleanup')
-      const name = 'delivery/verification/stryker-signal-cleanup'
-      const list = readPendingList(
-        root,
-        getPendingListPath(name),
-        name,
-        STRYKER_SIGNAL_CLEANUP_RULES,
-      )
 
-      return withListFailures(list.failures, checkStrykerSignalCleanup(root, list.entries, scope))
-    },
+      return {
+        rules: STRYKER_SIGNAL_CLEANUP_RULES,
+        check: ({ root, pending }) => checkStrykerSignalCleanup(root, pending, scope),
+      }
+    }),
   },
   'delivery/verification/uuid-version': {
     tier: 'relevant',
@@ -371,14 +483,15 @@ const getComposed = (
   'delivery/verification/mutation-scope': {
     tier: 'relevant',
     appliesTo: runsMutationTests,
-    run: async (root) => {
+    run: matchPendingList('delivery/verification/mutation-scope', scope, async () => {
       const { MUTATION_SCOPE_RULES, checkMutationScope } =
         await import('#/delivery/verification/mutation-scope/mutation-scope/mutation-scope')
-      const name = 'delivery/verification/mutation-scope'
-      const list = readPendingList(root, getPendingListPath(name), name, MUTATION_SCOPE_RULES)
 
-      return withListFailures(list.failures, await checkMutationScope(root, list.entries, scope))
-    },
+      return {
+        rules: MUTATION_SCOPE_RULES,
+        check: async ({ root, pending }) => checkMutationScope(root, pending, scope),
+      }
+    }),
   },
   'security/integrity/project-purity': {
     tier: 'key',
@@ -422,9 +535,25 @@ const getComposed = (
       scope,
     ),
   },
+  'maintainability/testability/test-mocks': {
+    tier: 'key',
+    appliesTo: holdsCode,
+    run: fromSources(
+      'maintainability/testability/test-mocks',
+      async () => {
+        const { TEST_MOCKS_RULES, checkTestMocks } =
+          await import('#/maintainability/testability/test-mocks/test-mocks/test-mocks')
+
+        return { rules: TEST_MOCKS_RULES, check: checkTestMocks }
+      },
+      scope,
+      {},
+      readPackageCode,
+    ),
+  },
   'maintainability/testability/injected-time': {
     tier: 'relevant',
-    appliesTo: ({ files }) => files.some((path) => isInScope(config.contextHomes, path)),
+    appliesTo: holdsContext,
     run: fromSources(
       'maintainability/testability/injected-time',
       async () => {
@@ -433,11 +562,30 @@ const getComposed = (
 
         return {
           rules: INJECTED_TIME_RULES,
-          // The context homes the covered code sits under, the project's own
-          check: (input) => checkInjectedTime({ ...input, contextHomes: config.contextHomes }),
+          check: (input, root) =>
+            checkInjectedTime({ ...input, contexts: readLayout(root).contexts }),
         }
       },
       scope,
+    ),
+  },
+  'maintainability/testability/workflow-scripts': {
+    tier: 'relevant',
+    run: fromSources(
+      'maintainability/testability/workflow-scripts',
+      async () => {
+        const { WORKFLOW_SCRIPTS_RULES, checkWorkflowScripts } =
+          await import('#/maintainability/testability/workflow-scripts/workflow-scripts/workflow-scripts')
+
+        return { rules: WORKFLOW_SCRIPTS_RULES, check: checkWorkflowScripts }
+      },
+      scope,
+      {},
+      // A project with no YAML file was read all the same: the text of any other file says nothing here
+      (folder, includes) => [
+        ...listFiles(folder, (path) => !YAML_FILE.test(path) && includes(path)),
+        ...readFiles(folder, (path) => YAML_FILE.test(path) && includes(path)),
+      ],
     ),
   },
   'security/integrity/pure-assign': {
@@ -457,31 +605,36 @@ const getComposed = (
   'performance-efficiency/time-behaviour/root-dependencies': {
     tier: 'relevant',
     appliesTo: ({ path, files }) => path === '.' && files.includes('pnpm-workspace.yaml'),
-    run: async (root) => {
-      const { ROOT_DEPENDENCIES_RULES, checkRootDependencies } =
-        await import('#/performance-efficiency/time-behaviour/root-dependencies/root-dependencies/root-dependencies')
-      const name = 'performance-efficiency/time-behaviour/root-dependencies'
-      const list = readPendingList(root, getPendingListPath(name), name, ROOT_DEPENDENCIES_RULES)
+    // It judges the root's package.json, which a run scoped to a folder does not read
+    run: isInScope(scope, 'package.json')
+      ? matchPendingList(
+          'performance-efficiency/time-behaviour/root-dependencies',
+          scope,
+          async () => {
+            const { ROOT_DEPENDENCIES_RULES, checkRootDependencies } =
+              await import('#/performance-efficiency/time-behaviour/root-dependencies/root-dependencies/root-dependencies')
 
-      return withListFailures(list.failures, checkRootDependencies(root, list.entries))
-    },
+            return {
+              rules: ROOT_DEPENDENCIES_RULES,
+              check: ({ root, pending }) => checkRootDependencies(root, pending),
+            }
+          },
+        )
+      : LEFT_TO_THE_FULL_RUN,
   },
   'compliance/licence/open-source-dependencies': {
     tier: 'relevant',
     appliesTo: declaresOpenSourceLicence,
-    run: async (root) => {
+    run: matchPendingList('compliance/licence/open-source-dependencies', scope, async () => {
       const { OPEN_SOURCE_DEPENDENCIES_RULES, checkOpenSourceDependencies } =
         await import('#/compliance/licence/open-source-dependencies/open-source-dependencies/open-source-dependencies')
-      const name = 'compliance/licence/open-source-dependencies'
-      const list = readPendingList(
-        root,
-        getPendingListPath(name),
-        name,
-        OPEN_SOURCE_DEPENDENCIES_RULES,
-      )
 
-      return withListFailures(list.failures, checkOpenSourceDependencies(root, list.entries))
-    },
+      return {
+        rules: OPEN_SOURCE_DEPENDENCIES_RULES,
+        check: ({ root, pending, packages }) =>
+          checkOpenSourceDependencies(root, pending, packages),
+      }
+    }),
   },
   'maintainability/analysability/error-class-names': {
     tier: 'relevant',
@@ -499,21 +652,20 @@ const getComposed = (
   'security/integrity/negative-space-test': {
     tier: 'key',
     appliesTo: declaresXState,
-    run: async (root) => {
+    run: matchPendingList('security/integrity/negative-space-test', scope, async () => {
       const { NEGATIVE_SPACE_TEST_RULES, checkNegativeSpaceTest } =
         await import('#/security/integrity/negative-space-test/negative-space-test/negative-space-test')
-      const name = 'security/integrity/negative-space-test'
-      const list = readPendingList(root, getPendingListPath(name), name, NEGATIVE_SPACE_TEST_RULES)
 
-      return withListFailures(
-        list.failures,
-        checkNegativeSpaceTest({
-          sources: readSources(root, (path) => isInScope(scope, path)),
-          pending: list.entries,
-          packages: readPackageManifests(root),
-        }),
-      )
-    },
+      return {
+        rules: NEGATIVE_SPACE_TEST_RULES,
+        check: ({ root, pending }) =>
+          checkNegativeSpaceTest({
+            sources: readSources(root, (path) => isInScope(scope, path)),
+            pending,
+            packages: readPackageManifests(root),
+          }),
+      }
+    }),
   },
   'reliability/fault-tolerance/version-conflict-guard': {
     tier: 'key',
@@ -532,32 +684,33 @@ const getComposed = (
   'delivery/verification/property-time-limit': {
     tier: 'relevant',
     appliesTo: declaresFastCheck,
-    run: async (root) => {
+    run: matchPendingList('delivery/verification/property-time-limit', scope, async () => {
       const { PROPERTY_TIME_LIMIT_RULES, checkPropertyTimeLimit } =
         await import('#/delivery/verification/property-time-limit/property-time-limit/property-time-limit')
-      const name = 'delivery/verification/property-time-limit'
-      const list = readPendingList(root, getPendingListPath(name), name, PROPERTY_TIME_LIMIT_RULES)
-      const sources = readSources(root, (path) => isInScope(scope, path))
-      // Asking Vitest takes a quarter to half a second per configuration, of the edit gate's 2: a
-      // scoped run asks only those above a source that sets a limit, none when no source does, and
-      // leaves the installed setup files to the full run
-      const limited =
-        scope === undefined
-          ? undefined
-          : sources
-              .filter(({ text }) => text.includes('interruptAfterTimeLimit'))
-              .map(({ path }) => path)
 
-      return withListFailures(
-        list.failures,
-        checkPropertyTimeLimit({
-          sources,
-          pending: list.entries,
-          ...readVitestProjects(root, limited),
-          ...(scope !== undefined && { scope }),
-        }),
-      )
-    },
+      return {
+        rules: PROPERTY_TIME_LIMIT_RULES,
+        check: ({ root, pending }) => {
+          const sources = readSources(root, (path) => isInScope(scope, path))
+          // Asking Vitest takes a quarter to half a second per configuration, of the edit gate's 2: a
+          // scoped run asks only those above a source that sets a limit, none when no source does, and
+          // leaves the installed setup files to the full run
+          const limited =
+            scope === undefined
+              ? undefined
+              : sources
+                  .filter(({ text }) => text.includes('interruptAfterTimeLimit'))
+                  .map(({ path }) => path)
+
+          return checkPropertyTimeLimit({
+            sources,
+            pending,
+            ...readVitestProjects(root, limited),
+            ...(scope !== undefined && { scope }),
+          })
+        },
+      }
+    }),
   },
   'delivery/verification/invariant-coverage': {
     tier: 'relevant',
@@ -576,21 +729,20 @@ const getComposed = (
   'security/integrity/replay-oracle-test': {
     tier: 'key',
     appliesTo: declaresXState,
-    run: async (root) => {
+    run: matchPendingList('security/integrity/replay-oracle-test', scope, async () => {
       const { REPLAY_ORACLE_TEST_RULES, checkReplayOracleTest } =
         await import('#/security/integrity/replay-oracle-test/replay-oracle-test/replay-oracle-test')
-      const name = 'security/integrity/replay-oracle-test'
-      const list = readPendingList(root, getPendingListPath(name), name, REPLAY_ORACLE_TEST_RULES)
 
-      return withListFailures(
-        list.failures,
-        checkReplayOracleTest({
-          sources: readSources(root, (path) => isInScope(scope, path)),
-          pending: list.entries,
-          packages: readPackageManifests(root),
-        }),
-      )
-    },
+      return {
+        rules: REPLAY_ORACLE_TEST_RULES,
+        check: ({ root, pending }) =>
+          checkReplayOracleTest({
+            sources: readSources(root, (path) => isInScope(scope, path)),
+            pending,
+            packages: readPackageManifests(root),
+          }),
+      }
+    }),
   },
   'maintainability/analysability/nest-logger-errors': {
     tier: 'relevant',
@@ -628,26 +780,24 @@ const getComposed = (
       'express',
       '@nestjs/platform-express',
     ),
-    run: async (root) => {
-      const { FASTIFY_ROUTE_TEMPLATE_RULES, checkFastifyRouteTemplate } =
-        await import('#/maintainability/analysability/fastify-route-template/fastify-route-template/fastify-route-template')
-      const name = 'maintainability/analysability/fastify-route-template'
-      const list = readPendingList(
-        root,
-        getPendingListPath(name),
-        name,
-        FASTIFY_ROUTE_TEMPLATE_RULES,
-      )
+    run: matchPendingList(
+      'maintainability/analysability/fastify-route-template',
+      scope,
+      async () => {
+        const { FASTIFY_ROUTE_TEMPLATE_RULES, checkFastifyRouteTemplate } =
+          await import('#/maintainability/analysability/fastify-route-template/fastify-route-template/fastify-route-template')
 
-      return withListFailures(
-        list.failures,
-        checkFastifyRouteTemplate({
-          sources: readSources(root, (path) => isInScope(scope, path)),
-          pending: list.entries,
-          packages: readPackageManifests(root),
-        }),
-      )
-    },
+        return {
+          rules: FASTIFY_ROUTE_TEMPLATE_RULES,
+          check: ({ root, pending }) =>
+            checkFastifyRouteTemplate({
+              sources: readSources(root, (path) => isInScope(scope, path)),
+              pending,
+              packages: readPackageManifests(root),
+            }),
+        }
+      },
+    ),
   },
   'reliability/recoverability/processor-start': {
     tier: 'relevant',
@@ -982,9 +1132,7 @@ const getComposed = (
   },
   'maintainability/modularity/schema-ownership': {
     tier: 'key',
-    appliesTo: (applied) =>
-      declares('drizzle-orm')(applied) &&
-      applied.files.some((path) => isInScope(config.contextHomes, path)),
+    appliesTo: (applied) => declares('drizzle-orm')(applied) && holdsContext(applied),
     run: fromSources(
       'maintainability/modularity/schema-ownership',
       async () => {
@@ -993,7 +1141,8 @@ const getComposed = (
 
         return {
           rules: SCHEMA_OWNERSHIP_RULES,
-          check: (input) => checkSchemaOwnership({ ...input, contextHomes: config.contextHomes }),
+          check: (input, root) =>
+            checkSchemaOwnership({ ...input, contexts: readLayout(root).contexts }),
         }
       },
       scope,
@@ -1002,7 +1151,7 @@ const getComposed = (
   },
   'maintainability/modularity/slice-independence': {
     tier: 'key',
-    appliesTo: holdsSlice(config.contextHomes),
+    appliesTo: holdsSlice,
     run: fromSources(
       'maintainability/modularity/slice-independence',
       async () => {
@@ -1014,7 +1163,7 @@ const getComposed = (
           check: (input, root) =>
             checkSliceIndependence({
               ...input,
-              contextHomes: config.contextHomes,
+              contexts: readLayout(root).contexts,
               packages: readPackageManifests(root),
             }),
         }
@@ -1024,7 +1173,7 @@ const getComposed = (
   },
   'maintainability/modularity/slice-joins': {
     tier: 'relevant',
-    appliesTo: holdsSlice(config.contextHomes),
+    appliesTo: holdsSlice,
     run: fromSources(
       'maintainability/modularity/slice-joins',
       async () => {
@@ -1033,7 +1182,8 @@ const getComposed = (
 
         return {
           rules: SLICE_JOINS_RULES,
-          check: (input) => checkSliceJoins({ ...input, contextHomes: config.contextHomes }),
+          check: (input, root) =>
+            checkSliceJoins({ ...input, contexts: readLayout(root).contexts }),
         }
       },
       scope,
@@ -1041,7 +1191,7 @@ const getComposed = (
   },
   'maintainability/modularity/write-path-reads': {
     tier: 'key',
-    appliesTo: holdsSlice(config.contextHomes),
+    appliesTo: holdsSlice,
     run: fromSources(
       'maintainability/modularity/write-path-reads',
       async () => {
@@ -1053,7 +1203,7 @@ const getComposed = (
           check: (input, root) =>
             checkWritePathReads({
               ...input,
-              contextHomes: config.contextHomes,
+              contexts: readLayout(root).contexts,
               packages: readPackageManifests(root),
             }),
         }
@@ -1075,7 +1225,7 @@ const getComposed = (
           check: (input, root) =>
             checkTableConsumers({
               ...input,
-              contextHomes: config.contextHomes,
+              contexts: readLayout(root).contexts,
               packages: readPackageManifests(root),
             }),
         }
@@ -1098,7 +1248,7 @@ const getComposed = (
           check: (input, root) =>
             checkProjectorRegistry({
               ...input,
-              contextHomes: config.contextHomes,
+              contexts: readLayout(root).contexts,
               packages: readPackageManifests(root),
             }),
         }
@@ -1223,7 +1373,7 @@ const getComposed = (
             },
             scope,
           )
-        : () => Promise.resolve({ failures: [], notices: [] }),
+        : LEFT_TO_THE_FULL_RUN,
   },
   'maintainability/modularity/package-exports': {
     tier: 'key',
@@ -1318,7 +1468,7 @@ const getComposed = (
   },
   'maintainability/analysability/root-documents': {
     tier: 'relevant',
-    appliesTo: holdsFile('/plan.md', '/handoff.md', '/AGENTS.md'),
+    appliesTo: ({ files }) => files.some((file) => PROJECT_DOCUMENT.test(file)),
     run: fromSources(
       'maintainability/analysability/root-documents',
       async () => {
@@ -1330,10 +1480,7 @@ const getComposed = (
       scope,
       {},
       (folder, includes) =>
-        readFiles(
-          folder,
-          (path) => /(?:^|\/)(?:plan|handoff|AGENTS)\.md$/.test(path) && includes(path),
-        ),
+        readFiles(folder, (path) => PROJECT_DOCUMENT.test(path) && includes(path)),
     ),
   },
   'compliance/licence/licence-file': {
@@ -1810,6 +1957,44 @@ const getComposed = (
       scope,
     ),
   },
+  'performance-efficiency/time-behaviour/api-thread': {
+    tier: 'key',
+    appliesTo: declaresNest,
+    run: fromSources(
+      'performance-efficiency/time-behaviour/api-thread',
+      async () => {
+        const { API_THREAD_RULES, checkApiThread } =
+          await import('#/performance-efficiency/time-behaviour/api-thread/api-thread/api-thread')
+
+        return {
+          rules: API_THREAD_RULES,
+          check: (input, root) =>
+            checkApiThread({ ...input, packages: readPackageManifests(root) }),
+        }
+      },
+      scope,
+      // An app's entry may reach a file of the scope through any other
+      { byPath: () => true },
+    ),
+  },
+  'maintainability/modifiability/infrastructure-limits': {
+    tier: 'relevant',
+    appliesTo: declaresNest,
+    run: fromSources(
+      'maintainability/modifiability/infrastructure-limits',
+      async () => {
+        const { INFRASTRUCTURE_LIMITS_RULES, checkInfrastructureLimits } =
+          await import('#/maintainability/modifiability/infrastructure-limits/infrastructure-limits/infrastructure-limits')
+
+        return {
+          rules: INFRASTRUCTURE_LIMITS_RULES,
+          check: (input, root) =>
+            checkInfrastructureLimits({ ...input, packages: readPackageManifests(root) }),
+        }
+      },
+      scope,
+    ),
+  },
   'maintainability/modifiability/xstate-test-dependency': {
     tier: 'relevant',
     appliesTo: declares('xstate', '@xstate/test'),
@@ -1868,11 +2053,14 @@ const getComposed = (
 
         return {
           rules: ENVIRONMENT_READS_RULES,
-          check: (input) =>
+          check: (input, root) =>
             checkEnvironmentReads({
               ...input,
-              contextHomes: config.contextHomes,
-              compositionRoot: config.compositionRoot,
+              contexts: readLayout(root).contexts,
+              apps: readPackageManifests(root)
+                .filter(declaresNest)
+                .map(({ path }) => path)
+                .filter((path) => readLayout(root).compositionRoots.includes(path)),
             }),
         }
       },
@@ -1995,54 +2183,315 @@ const getComposed = (
       scope,
     ),
   },
+  'security/integrity/security-hook-order': {
+    tier: 'key',
+    appliesTo: (applied) =>
+      declares('@nestjs/platform-fastify')(applied) &&
+      declares('better-auth', '@thallesp/nestjs-better-auth')(applied),
+    run: fromSources(
+      'security/integrity/security-hook-order',
+      async () => {
+        const { SECURITY_HOOK_ORDER_RULES, checkSecurityHookOrder } =
+          await import('#/security/integrity/security-hook-order/security-hook-order/security-hook-order')
+
+        return { rules: SECURITY_HOOK_ORDER_RULES, check: checkSecurityHookOrder }
+      },
+      scope,
+    ),
+  },
+  'security/confidentiality/request-serializer': {
+    tier: 'key',
+    appliesTo: declares('pino-http', 'nestjs-pino'),
+    run: fromSources(
+      'security/confidentiality/request-serializer',
+      async () => {
+        const { REQUEST_SERIALIZER_RULES, checkRequestSerializer } =
+          await import('#/security/confidentiality/request-serializer/request-serializer/request-serializer')
+
+        return {
+          rules: REQUEST_SERIALIZER_RULES,
+          check: (input, root) =>
+            checkRequestSerializer({ ...input, packages: readPackageManifests(root) }),
+        }
+      },
+      scope,
+      { byText: (text) => /pino|serializ|redact/i.test(text) },
+    ),
+  },
+  'maintainability/analysability/telemetry-preload': {
+    tier: 'relevant',
+    appliesTo: declares('@opentelemetry/sdk-node'),
+    run: fromSources(
+      'maintainability/analysability/telemetry-preload',
+      async () => {
+        const { TELEMETRY_PRELOAD_RULES, checkTelemetryPreload } =
+          await import('#/maintainability/analysability/telemetry-preload/telemetry-preload/telemetry-preload')
+
+        return { rules: TELEMETRY_PRELOAD_RULES, check: checkTelemetryPreload }
+      },
+      scope,
+      { byText: (text) => /NodeSDK|register-?hooks/i.test(text) },
+      (folder, includes) => [
+        ...readSources(folder, includes),
+        ...readManifestFiles(folder, includes),
+        ...readFiles(folder, (path) => /(?:^|\/)Dockerfile[^/]*$/.test(path) && includes(path)),
+      ],
+    ),
+  },
+  'security/confidentiality/sentry-options': {
+    tier: 'key',
+    appliesTo: declares('@sentry/node', '@sentry/nestjs'),
+    run: fromSources(
+      'security/confidentiality/sentry-options',
+      async () => {
+        const { SENTRY_OPTIONS_RULES, checkSentryOptions } =
+          await import('#/security/confidentiality/sentry-options/sentry-options/sentry-options')
+
+        return { rules: SENTRY_OPTIONS_RULES, check: checkSentryOptions }
+      },
+      scope,
+      { byText: (text) => /sentry/i.test(text) },
+    ),
+  },
+  'maintainability/analysability/instrumentation-range': {
+    tier: 'relevant',
+    appliesTo: declaresOpenTelemetry,
+    run: fromSources(
+      'maintainability/analysability/instrumentation-range',
+      async () => {
+        const { INSTRUMENTATION_RANGE_RULES, checkInstrumentationRange } =
+          await import('#/maintainability/analysability/instrumentation-range/instrumentation-range/instrumentation-range')
+        const { readInstrumentationRanges } =
+          await import('#/maintainability/analysability/instrumentation-range/read-instrumentation-ranges/read-instrumentation-ranges')
+        const { readInstalledManifest } =
+          await import('#/helpers/read-installed-manifest/read-installed-manifest')
+
+        return {
+          rules: INSTRUMENTATION_RANGE_RULES,
+          check: (input, root) =>
+            checkInstrumentationRange({
+              ...input,
+              readManifest: (path, name) => readInstalledManifest(root, path, name),
+              readRanges: (path, name) => readInstrumentationRanges(root, path, name),
+            }),
+        }
+      },
+      scope,
+      {},
+      readManifestFiles,
+    ),
+  },
+  'reliability/fault-tolerance/client-bounds': {
+    tier: 'key',
+    appliesTo: (_applied, packages) => packages.some(declares('pg', 'postgres', 'drizzle-orm')),
+    run: fromSources(
+      'reliability/fault-tolerance/client-bounds',
+      async () => {
+        const { CLIENT_BOUNDS_RULES, checkClientBounds } =
+          await import('#/reliability/fault-tolerance/client-bounds/client-bounds/client-bounds')
+
+        return { rules: CLIENT_BOUNDS_RULES, check: checkClientBounds }
+      },
+      scope,
+      { byPath: (path) => /^pnpm-(?:workspace|lock)\.yaml$/.test(path) },
+      (folder, includes) => [
+        ...readSources(folder, includes),
+        ...readFiles(
+          folder,
+          (path) => /^pnpm-(?:workspace|lock)\.yaml$/.test(path) && includes(path),
+        ),
+      ],
+    ),
+  },
+  'security/confidentiality/collector-pipelines': {
+    tier: 'relevant',
+    appliesTo: ({ files }) => files.some((path) => /(?:otel|collector)[^/]*\.ya?ml$/.test(path)),
+    run: fromSources(
+      'security/confidentiality/collector-pipelines',
+      async () => {
+        const { COLLECTOR_PIPELINES_RULES, checkCollectorPipelines } =
+          await import('#/security/confidentiality/collector-pipelines/collector-pipelines/collector-pipelines')
+
+        return { rules: COLLECTOR_PIPELINES_RULES, check: checkCollectorPipelines }
+      },
+      scope,
+      {},
+      (folder, includes) =>
+        readFiles(folder, (path) => /(?:otel|collector)[^/]*\.ya?ml$/.test(path) && includes(path)),
+    ),
+  },
+  'reliability/faultlessness/stop-timeout': {
+    tier: 'relevant',
+    appliesTo: (_applied, packages) =>
+      packages.some(declares('close-with-grace')) &&
+      packages.some(({ files }) => files.some((path) => KAMAL_CONFIGURATION.test(path))),
+    run: fromSources(
+      'reliability/faultlessness/stop-timeout',
+      async () => {
+        const { STOP_TIMEOUT_RULES, checkStopTimeout } =
+          await import('#/reliability/faultlessness/stop-timeout/stop-timeout/stop-timeout')
+
+        return { rules: STOP_TIMEOUT_RULES, check: checkStopTimeout }
+      },
+      scope,
+      { byText: (text) => text.includes('closeWithGrace') },
+      (folder, includes) => [
+        ...readSources(folder, includes),
+        ...readFiles(folder, (path) => KAMAL_CONFIGURATION.test(path) && includes(path)),
+      ],
+    ),
+  },
+  'maintainability/modularity/layer-conventions': {
+    tier: 'key',
+    appliesTo: (_applied, packages) => packages.some(holdsContext),
+    run: fromSources(
+      'maintainability/modularity/layer-conventions',
+      async () => {
+        const { LAYER_CONVENTIONS_RULES, checkLayerConventions } =
+          await import('#/maintainability/modularity/layer-conventions/layer-conventions/layer-conventions')
+
+        return {
+          rules: LAYER_CONVENTIONS_RULES,
+          check: (input, root) =>
+            checkLayerConventions({
+              ...input,
+              contexts: readLayout(root).contexts,
+              packages: readPackageManifests(root),
+            }),
+        }
+      },
+      scope,
+    ),
+  },
+  'maintainability/modularity/contract-boundary': {
+    tier: 'key',
+    appliesTo: holdsContext,
+    run: fromSources(
+      'maintainability/modularity/contract-boundary',
+      async () => {
+        const { CONTRACT_BOUNDARY_RULES, checkContractBoundary } =
+          await import('#/maintainability/modularity/contract-boundary/contract-boundary/contract-boundary')
+        const { listFilesOnDisk } = await import('#/helpers/list-files-on-disk/list-files-on-disk')
+
+        return {
+          rules: CONTRACT_BOUNDARY_RULES,
+          check: (input, root) =>
+            checkContractBoundary({
+              ...input,
+              contexts: readLayout(root).contexts,
+              packages: readPackageManifests(root),
+              files: listFilesOnDisk(root),
+            }),
+        }
+      },
+      scope,
+    ),
+  },
+  'delivery/verification/test-data': {
+    tier: 'relevant',
+    appliesTo: declares('vitest'),
+    run: fromSources(
+      'delivery/verification/test-data',
+      async () => {
+        const { TEST_DATA_RULES, checkTestData } =
+          await import('#/delivery/verification/test-data/test-data/test-data')
+
+        return {
+          rules: TEST_DATA_RULES,
+          check: (input, root) => checkTestData({ ...input, packages: readPackageManifests(root) }),
+        }
+      },
+      scope,
+    ),
+  },
+  'security/integrity/image-references': {
+    tier: 'relevant',
+    appliesTo: ({ files }) => files.some((path) => HOLDS_IMAGES.test(path)),
+    run: fromSources(
+      'security/integrity/image-references',
+      async () => {
+        const { IMAGE_REFERENCES_RULES, checkImageReferences } =
+          await import('#/security/integrity/image-references/image-references/image-references')
+
+        return { rules: IMAGE_REFERENCES_RULES, check: checkImageReferences }
+      },
+      scope,
+      { byPath: (path) => RENOVATE_CONFIGURATION.test(path) },
+      (folder, includes) =>
+        readFiles(
+          folder,
+          (path) =>
+            (HOLDS_IMAGES.test(path) || RENOVATE_CONFIGURATION.test(path)) && includes(path),
+        ),
+    ),
+  },
   'interaction-capability/learnability/command-grammar': {
     tier: 'relevant',
     appliesTo: shipsCommandLine,
-    run: async (root, packages) => {
-      const { COMMAND_GRAMMAR_RULES, checkCommandGrammar } =
-        await import('#/interaction-capability/learnability/command-grammar/command-grammar/command-grammar')
-      const name = 'interaction-capability/learnability/command-grammar'
-      const list = readPendingList(root, getPendingListPath(name), name, COMMAND_GRAMMAR_RULES)
+    run: matchPendingList(
+      'interaction-capability/learnability/command-grammar',
+      scope,
+      async () => {
+        const { COMMAND_GRAMMAR_RULES, checkCommandGrammar } =
+          await import('#/interaction-capability/learnability/command-grammar/command-grammar/command-grammar')
 
-      return withListFailures(list.failures, checkCommandGrammar(root, list.entries, packages))
-    },
+        return {
+          rules: COMMAND_GRAMMAR_RULES,
+          check: ({ root, pending, packages }) => checkCommandGrammar(root, pending, packages),
+        }
+      },
+    ),
   },
   'interaction-capability/user-assistance/fault-fixes': {
     tier: 'relevant',
     appliesTo: shipsCommandLine,
-    run: async (root, packages) => {
+    run: matchPendingList('interaction-capability/user-assistance/fault-fixes', scope, async () => {
       const { FAULT_FIXES_RULES, checkFaultFixes } =
         await import('#/interaction-capability/user-assistance/fault-fixes/fault-fixes/fault-fixes')
-      const name = 'interaction-capability/user-assistance/fault-fixes'
-      const list = readPendingList(root, getPendingListPath(name), name, FAULT_FIXES_RULES)
 
-      return withListFailures(list.failures, checkFaultFixes(root, list.entries, packages))
-    },
+      return {
+        rules: FAULT_FIXES_RULES,
+        check: ({ root, pending, packages }) => checkFaultFixes(root, pending, packages),
+      }
+    }),
   },
   'interaction-capability/user-error-protection/destructive-action': {
     tier: 'key',
     appliesTo: shipsCommandLine,
-    run: async (root, packages) => {
-      const { DESTRUCTIVE_ACTION_RULES, checkDestructiveAction } =
-        await import('#/interaction-capability/user-error-protection/destructive-action/destructive-action/destructive-action')
-      const name = 'interaction-capability/user-error-protection/destructive-action'
-      const list = readPendingList(root, getPendingListPath(name), name, DESTRUCTIVE_ACTION_RULES)
+    run: matchPendingList(
+      'interaction-capability/user-error-protection/destructive-action',
+      scope,
+      async () => {
+        const { DESTRUCTIVE_ACTION_RULES, checkDestructiveAction } =
+          await import('#/interaction-capability/user-error-protection/destructive-action/destructive-action/destructive-action')
 
-      return withListFailures(list.failures, checkDestructiveAction(root, list.entries, packages))
-    },
+        return {
+          rules: DESTRUCTIVE_ACTION_RULES,
+          check: ({ root, pending, packages }) => checkDestructiveAction(root, pending, packages),
+        }
+      },
+    ),
   },
   'flexibility/installability/published-manifest': {
     tier: 'key',
     appliesTo: publishesEntries,
-    run: async (root, packages) => {
+    run: matchPendingList('flexibility/installability/published-manifest', scope, async () => {
       const { PUBLISHED_MANIFEST_RULES, checkPublishedManifest } =
         await import('#/flexibility/installability/published-manifest/published-manifest/published-manifest')
-      const name = 'flexibility/installability/published-manifest'
-      const list = readPendingList(root, getPendingListPath(name), name, PUBLISHED_MANIFEST_RULES)
 
-      return withListFailures(list.failures, checkPublishedManifest(root, list.entries, packages))
-    },
+      return {
+        rules: PUBLISHED_MANIFEST_RULES,
+        check: ({ root, pending, packages }) => checkPublishedManifest(root, pending, packages),
+      }
+    }),
   },
+})
+
+// A function's check as the fold runs it
+const toCheck = (name: FunctionName, { run, ...declared }: Composed): Check => ({
+  name,
+  ...declared,
+  run: run.run,
 })
 
 /**
@@ -2057,9 +2506,12 @@ export const composeChecks = (
   config: FitnessConfig,
   scope?: ReadonlyArray<string>,
 ): Array<Check> => {
-  const composed = getComposed(config, scope)
+  const composed = getComposed(config, scope, homedir())
 
-  return FUNCTION_NAMES.map((name) => ({ name, installed: isInstalled(name), ...composed[name] }))
+  return FUNCTION_NAMES.map((name) => ({
+    ...toCheck(name, composed[name]),
+    installed: isInstalled(name),
+  }))
 }
 
 /**
@@ -2067,11 +2519,15 @@ export const composeChecks = (
  *
  * @param config - The project's configuration, as its schema parsed it.
  * @param name - The function.
+ * @param home - The home folder of the machine's user, which holds the prd skill.
+ * @param scope - A scoped run's folders, each from the root; none for a full run.
  */
-export const composeCheck = (config: FitnessConfig, name: FunctionName): Check => ({
-  name,
-  ...getComposed(config, undefined)[name],
-})
+export const composeCheck = (
+  config: FitnessConfig,
+  name: FunctionName,
+  home: string = homedir(),
+  scope?: ReadonlyArray<string>,
+): Check => toCheck(name, getComposed(config, scope, home)[name])
 
 /** Each function's decisions file, from the functions' source folder: where its last review is. */
 export const DECISIONS_BY_FUNCTION = {
@@ -2081,6 +2537,10 @@ export const DECISIONS_BY_FUNCTION = {
     'maintainability/modularity/cohesion/cohesion/cohesion.decisions.json',
   'maintainability/modularity/workspace-architecture':
     'maintainability/modularity/workspace-architecture/workspace-architecture/workspace-architecture.decisions.json',
+  'maintainability/modularity/context-independence':
+    'maintainability/modularity/context-independence/context-independence/context-independence.decisions.json',
+  'maintainability/modularity/barrel-files':
+    'maintainability/modularity/barrel-files/barrel-files/barrel-files.decisions.json',
   'maintainability/modularity/package-contract':
     'maintainability/modularity/package-contract/package-contract/package-contract.decisions.json',
   'maintainability/analysability/naming':
@@ -2089,6 +2549,12 @@ export const DECISIONS_BY_FUNCTION = {
     'requirements/traceability/test-names/test-names/test-names.decisions.json',
   'requirements/traceability/contract-reference':
     'requirements/traceability/contract-reference/contract-reference/contract-reference.decisions.json',
+  'requirements/traceability/code-without-spec':
+    'requirements/traceability/code-without-spec/code-without-spec/code-without-spec.decisions.json',
+  'requirements/traceability/specified-tests':
+    'requirements/traceability/specified-tests/specified-tests/specified-tests.decisions.json',
+  'requirements/traceability/spec-validity':
+    'requirements/traceability/spec-validity/spec-validity/spec-validity.decisions.json',
   'security/authenticity/session-identity':
     'security/authenticity/session-identity/session-identity/session-identity.decisions.json',
   'security/confidentiality/owner-scoped-queries':
@@ -2111,8 +2577,12 @@ export const DECISIONS_BY_FUNCTION = {
     'security/integrity/evolve-purity/evolve-purity/evolve-purity.decisions.json',
   'maintainability/analysability/fixture-exports':
     'maintainability/analysability/fixture-exports/fixture-exports/fixture-exports.decisions.json',
+  'maintainability/testability/test-mocks':
+    'maintainability/testability/test-mocks/test-mocks/test-mocks.decisions.json',
   'maintainability/testability/injected-time':
     'maintainability/testability/injected-time/injected-time/injected-time.decisions.json',
+  'maintainability/testability/workflow-scripts':
+    'maintainability/testability/workflow-scripts/workflow-scripts/workflow-scripts.decisions.json',
   'security/integrity/pure-assign':
     'security/integrity/pure-assign/pure-assign/pure-assign.decisions.json',
   'performance-efficiency/time-behaviour/root-dependencies':
@@ -2255,6 +2725,10 @@ export const DECISIONS_BY_FUNCTION = {
     'security/integrity/pure-rehydration/pure-rehydration/pure-rehydration.decisions.json',
   'security/integrity/replayable-machine':
     'security/integrity/replayable-machine/replayable-machine/replayable-machine.decisions.json',
+  'performance-efficiency/time-behaviour/api-thread':
+    'performance-efficiency/time-behaviour/api-thread/api-thread/api-thread.decisions.json',
+  'maintainability/modifiability/infrastructure-limits':
+    'maintainability/modifiability/infrastructure-limits/infrastructure-limits/infrastructure-limits.decisions.json',
   'maintainability/modifiability/xstate-test-dependency':
     'maintainability/modifiability/xstate-test-dependency/xstate-test-dependency/xstate-test-dependency.decisions.json',
   'maintainability/modularity/error-parents':
@@ -2277,6 +2751,30 @@ export const DECISIONS_BY_FUNCTION = {
     'security/confidentiality/response-schemas/response-schemas/response-schemas.decisions.json',
   'compatibility/interoperability/body-coercion':
     'compatibility/interoperability/body-coercion/body-coercion/body-coercion.decisions.json',
+  'security/integrity/security-hook-order':
+    'security/integrity/security-hook-order/security-hook-order/security-hook-order.decisions.json',
+  'security/confidentiality/request-serializer':
+    'security/confidentiality/request-serializer/request-serializer/request-serializer.decisions.json',
+  'maintainability/analysability/telemetry-preload':
+    'maintainability/analysability/telemetry-preload/telemetry-preload/telemetry-preload.decisions.json',
+  'security/confidentiality/sentry-options':
+    'security/confidentiality/sentry-options/sentry-options/sentry-options.decisions.json',
+  'maintainability/analysability/instrumentation-range':
+    'maintainability/analysability/instrumentation-range/instrumentation-range/instrumentation-range.decisions.json',
+  'reliability/fault-tolerance/client-bounds':
+    'reliability/fault-tolerance/client-bounds/client-bounds/client-bounds.decisions.json',
+  'security/confidentiality/collector-pipelines':
+    'security/confidentiality/collector-pipelines/collector-pipelines/collector-pipelines.decisions.json',
+  'reliability/faultlessness/stop-timeout':
+    'reliability/faultlessness/stop-timeout/stop-timeout/stop-timeout.decisions.json',
+  'maintainability/modularity/layer-conventions':
+    'maintainability/modularity/layer-conventions/layer-conventions/layer-conventions.decisions.json',
+  'maintainability/modularity/contract-boundary':
+    'maintainability/modularity/contract-boundary/contract-boundary/contract-boundary.decisions.json',
+  'delivery/verification/test-data':
+    'delivery/verification/test-data/test-data/test-data.decisions.json',
+  'security/integrity/image-references':
+    'security/integrity/image-references/image-references/image-references.decisions.json',
   'interaction-capability/learnability/command-grammar':
     'interaction-capability/learnability/command-grammar/command-grammar/command-grammar.decisions.json',
   'interaction-capability/user-assistance/fault-fixes':

@@ -1,7 +1,7 @@
 [
   {
-    "id": "claim-source",
-    "decision": "The rule follows from a verified claim alone: fast-check's fc.uuid() draws versions 1 to 8, while the domain's ids are version 4 (the global CLAUDE.md, uuid v4 for public ids)",
+    "id": "rule-source",
+    "decision": "The rule: Every fc.uuid call draws version 4. By itself, fast-check's fc.uuid() draws versions 1 to 8, while the domain's ids are version 4 (the global CLAUDE.md, uuid v4 for public ids)",
     "reason": "AGENTS.md, 'A verified claim is a source of a rule too': the claim, its probe file, its verdict and the versions it measured are recorded, and the periodic review runs the probe again",
     "evidence": "claim-verification property-based-testing, ledger L4, `probes/01-defaults.mjs`, verdict VERIFIED, fast-check 4.x (the note's §4.1: 'fc.uuid() versions 1–8 (v3 generated only 1–5)'); candidates row PBT-4, accepted 2026-12-18 ('Follows, with your uuid v4 rule')",
     "refused": []
@@ -83,7 +83,7 @@
   },
   {
     "id": "checklist-failure-message",
-    "decision": "Every failure is a record: delivery.verification, the rule it breaks (UUID_VERSION_RULES), the file at fault with the call's line in its problem, what broke and what it costs, the fix, and where to look (the property-based testing note's §4.1 and the probe that settled the claim; the pending rule's file for a listed failure that is fixed; the fitness note's §6.2 for an empty read)",
+    "decision": "Every failure is a record: delivery.verification, the rule it breaks (UUID_VERSION_RULES), the file at fault with the call's line in its problem, what broke and what it costs, the fix, and where to look (the property-based testing note's §4.1; the pending rule's file for a listed failure that is fixed; the fitness note's §6.2 for an empty read)",
     "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do' and 'A verified claim is a source of a rule too'",
     "evidence": "The scenario 'An id of any version'",
     "refused": []

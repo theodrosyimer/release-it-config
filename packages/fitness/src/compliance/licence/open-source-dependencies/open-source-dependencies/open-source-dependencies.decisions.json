@@ -1,11 +1,11 @@
 [
   {
-    "id": "claim-source",
-    "decision": "The rule is edec's licence layering made general: no package published under an open-source licence depends on a private package of the same workspace",
+    "id": "rule-source",
+    "decision": "The rule: No package published under an open-source licence depends on a private package of the same workspace",
     "reason": "Whoever takes an open-source package takes what it ships with; a private package's code carries no licence that lets them",
     "evidence": "edec `packages/gates/src/modularity/workspace-architecture/workspace.archunit.test.ts:229` (ADR-0027's layering places no private package above the Apache-2.0 package); ISO/IEC 5230:2020, 3.1.5 License obligations; plan.md, 'edec's architecture tests, accepted 2026-12-21', LB-1; the owner's yes to the spec, 2026-12-21",
     "refused": [
-      "edec's ADR-0027 licence map as the source: it is one project's record, and every package.json states its own licence"
+      "A project's own licence map as the source: it is one project's record, and every package.json states its own licence"
     ]
   },
   {
@@ -20,9 +20,9 @@
   {
     "id": "shipped-fields-only",
     "decision": "dependencies, peerDependencies and optionalDependencies are read; devDependencies are not, since they are not installed with the published package",
-    "reason": "edec's Apache-2.0 `@edec/standard` devDepends on `@edec/config`, which declares no licence, and ships nothing of it",
+    "reason": "An Apache-2.0 package may devDepend on a configuration package that declares no licence, and ships nothing of it",
     "evidence": "edec `packages/standard/package.json`, read 2026-12-21; the scenario 'Open-source packages that depend on open-source packages only'",
-    "refused": ["Reading devDependencies: it would fail edec on code no one receives"]
+    "refused": ["Reading devDependencies: it would fail a package on code no one receives"]
   },
   {
     "id": "applies-to-open-source-packages",
@@ -47,7 +47,7 @@
   },
   {
     "id": "checklist-dimensions",
-    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity intentional (edec's layering rule)",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity intentional (a project's layering rule)",
     "reason": "The note's §8, third item, and its §2",
     "evidence": "candidates row LB-1",
     "refused": []

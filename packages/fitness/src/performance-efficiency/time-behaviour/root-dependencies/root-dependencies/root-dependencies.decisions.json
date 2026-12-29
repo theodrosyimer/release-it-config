@@ -1,8 +1,8 @@
 [
   {
-    "id": "claim-source",
-    "decision": "The rule rests on a measurement: turbo counts a change in a workspace package the root depends on as a change of the root, which invalidates every package's cache and makes --affected select every package",
-    "reason": "On a clone of edec at d0948ea6 with turbo 2.10.7, whose root depends on @edec/kernel, @edec/provenance, @edec/standard and @edec/config, a one-line kernel change made `turbo query`'s affectedPackages answer RootInternalDepChanged for every package, and `turbo run ts:check --affected` missed the cache for all 12 packages in 11.64 s, where an unchanged tree replayed them in 0.26 s",
+    "id": "rule-source",
+    "decision": "The rule: The root package.json depends on no package of its workspace: turbo counts a change in a workspace package the root depends on as a change of the root, which invalidates every package's cache and makes --affected select every package",
+    "reason": "On a clone of a workspace of 12 packages with turbo 2.10.7, whose root depends on four of them, a one-line change of one made `turbo query`'s affectedPackages answer RootInternalDepChanged for every package, and `turbo run ts:check --affected` missed the cache for all 12 packages in 11.64 s, where an unchanged tree replayed them in 0.26 s",
     "evidence": "plan.md, 'The monorepo root's dependencies, accepted 2026-12-21', MR-1 (test-config's plan, 'Step 10's design'); the owner's yes to the spec, 2026-12-21",
     "refused": [
       "Allowing every workspace package at the root: each one invalidates every cache on its own change; the two kept are fitness-copy-allowed and configuration-packages-allowed"
@@ -18,11 +18,11 @@
   {
     "id": "configuration-packages-allowed",
     "decision": "A workspace package the root's own configuration files read is allowed: one its tsconfig*.json extends (`extends`, a single string), or its *.config.{ts,mts,js,mjs,cjs} modules import",
-    "reason": "The root needs it for its own tooling, and the only other way to reach it, a relative path into the package, breaks code-architecture's import rule (across packages, conditional exports under the workspace scope). It costs almost nothing: on clones (2026-12-21) every package of ty, skill-test-project and ai-daw-session-assistant already depends on its config package, so a change of it reruns them all anyway, and in edec three packages do not (apps/hosted-ledger, packages/packs, packages/project-kit)",
+    "reason": "The root needs it for its own tooling, and the only other way to reach it, a relative path into the package, breaks code-architecture's import rule (across packages, conditional exports under the workspace scope). It costs almost nothing: on clones (2026-12-21) every package of three workspaces already depends on its config package, so a change of it reruns them all anyway, and in a fourth, of 12 packages, three do not",
     "evidence": "The owner's choice of 2026-12-21 ('yes go'); the scenario 'A package the root's own configuration reads'; edec's tsconfig.json, tsconfig.build.json and tsconfig.tooling.json extend @edec/config and its oxlint.config.ts and oxfmt.config.ts import it. On the same clones, the rule then fails edec on @edec/kernel, @edec/provenance and @edec/standard alone",
     "refused": [
       "Allowing a package by its name (*/config): a code package so named would pass, and a config package named otherwise would fail",
-      "Allowing a package only when every other package depends on it: it would fail edec, its fix making three packages depend on a configuration they do not use",
+      "Allowing a package only when every other package depends on it: it would fail a workspace of 12 packages, its fix making three of them depend on a configuration they do not use",
       "A tsconfig's `extends` given as an array: no root of the owner's uses one (2026-12-21); such a root reads as extending nothing"
     ]
   },
@@ -51,7 +51,7 @@
   },
   {
     "id": "checklist-dimensions",
-    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent (found measuring edec's turbo cache)",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent (found measuring a workspace's turbo cache)",
     "reason": "The note's §8, third item, and its §2",
     "evidence": "candidates row MR-1",
     "refused": []
@@ -86,7 +86,7 @@
   },
   {
     "id": "checklist-failure-message",
-    "decision": "Every failure is a record: performance-efficiency.time-behaviour, delivery.verification also at risk, the rule it breaks (ROOT_DEPENDENCIES_RULES), package.json, the dependency and its field in its problem, what it costs, the fix (depend on it from the packages that use it, run its commands through one of them with pnpm --filter), and where to look (turbo's RootInternalDepChanged and this file's claim-source)",
+    "decision": "Every failure is a record: performance-efficiency.time-behaviour, delivery.verification also at risk, the rule it breaks (ROOT_DEPENDENCIES_RULES), package.json, the dependency and its field in its problem, what it costs, the fix (depend on it from the packages that use it, run its commands through one of them with pnpm --filter), and where to look (this file's rule-source)",
     "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'. No note of the owner states the rule yet, so it points at its measurement",
     "evidence": "The scenario 'A root that depends on workspace packages'",
     "refused": []
@@ -102,7 +102,7 @@
     "id": "checklist-periodic-review",
     "decision": "Reviewed at least once a year, and when an event calls for it: turbo stops counting the root's dependencies as a change of the root, or the setup's copy changes how it joins the workspace. Each review measures turbo again on a clone and asks the note's four questions (§3.6)",
     "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
-    "evidence": "the measurement in claim-source",
+    "evidence": "the measurement in rule-source",
     "refused": []
   },
   {

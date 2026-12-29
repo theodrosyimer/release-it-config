@@ -1,0 +1,133 @@
+[
+  {
+    "id": "rule-source",
+    "decision": "The rule: Across contexts, only the provider's contracts/ is shared, and the code every context shares, in core/ or shared/, reaches a context through its contracts/ alone. It was workspace architecture's rule reach-into-another-context, a function of its own now",
+    "reason": "AGENTS.md, 'The owner's notes are the source of truth for the rules and for the fitness functions'; one concern per function",
+    "evidence": "code-architecture, Slice Rules, 'Only contracts are shared'; the owner's yes to the spec, 2026-12-24",
+    "refused": []
+  },
+  {
+    "id": "what-it-reads",
+    "decision": "Every import of each TypeScript source of the workspace, whatever its form, types included, through src/helpers/list-imports/. A file in a context is judged, and one of the code every context shares, its tests left out: in the core/ or the shared/ beside the contexts, or in the core/ of a src/ that is a context, whose shared/ is its own. Any other file in no context, a composition root's or a package's entry, is not",
+    "reason": "The scenarios of prd.json fitness/maintainability/modularity/context-independence",
+    "evidence": "context-independence.ts, judge",
+    "refused": [
+      {
+        "option": "ArchUnitTS's import graph, which workspace architecture read",
+        "reason": "It is built from a root tsconfig.json a project may lack, and holds no export … from and no import()"
+      }
+    ]
+  },
+  {
+    "id": "one-failure-per-layer",
+    "decision": "A file gives one failure per layer of another context it reaches, however many of the layer's files it imports; the layer is the first folder of the context, or the file at its top",
+    "reason": "The fix is one: the provider's contracts/",
+    "evidence": "The scenario 'A file reaches into another context's domain or slices', once per reach",
+    "refused": []
+  },
+  {
+    "id": "applies-to",
+    "decision": "The function applies to a package that holds a context",
+    "reason": "AGENTS.md, 'The setup installs only the functions a project needs': its rule reads what a context imports",
+    "evidence": "src/runner/compose-checks/compose-checks.ts, holdsContext",
+    "refused": []
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "reach-into-another-context: maintainability.modularity. A context changes its inside with no other context's code changing",
+    "reason": "The note's §8, first item",
+    "evidence": "The scenarios, each naming maintainability.modularity",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkContextIndependence returns; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/maintainability/modularity/context-independence",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity intentional (a rule a note states)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "code-architecture, Slice Rules",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Key: the fitness note's §7 table makes 'modules only import another module's contracts/' key, as workspace architecture, which held the rule, is",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "The fitness note, §7, Candidate fitness functions for this architecture",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. Its cost: the imports of each source, which one scan per run gives every function that asks, and no compiler program",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "src/helpers/list-loaded-modules/list-loaded-modules.ts",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no source file: 'the check read no source file: an empty read is a broken read'; its rule leaves a notice when no import reaches a context's file",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenarios 'A project with no source file' and 'The context-privacy rule classifies nothing'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (CONTEXT_INDEPENDENCE_RULES), the file, the context and the layer it reaches, the contracts/ to go through and where the rule is stated",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenario 'A file reaches into another context's domain or slices'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: one breach fails",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "code-architecture, Slice Rules",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: the note that states its rule changes. Each review reads it again and asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "code-architecture, Slice Rules, 'Only contracts are shared'",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Rules: reach-into-another-context — breaches 'A file reaches into another context's domain or slices', 'A file reaches another context's file outside its layers', 'A file reaches into another context's infrastructure', 'The code every context shares reaches into a context', 'Contexts held in another package', 'Contexts in two homes', correct 'A reach into another context's contracts'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the files — 'A project with no source file'; the contexts — 'A workspace with no context'; the imports — 'The context-privacy rule classifies nothing'; the pending list, empty in every scenario but its two",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "context-independence.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "reach-into-another-context reads the imports that reach a file of a context, from any source; no-source-file-read reads the files (its job is the empty read); pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'",
+    "evidence": "context-independence.ts, judge",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "reach-into-another-context leaves a notice, `the rule read nothing: no import reaches a context's file`; none when the check read no source file. no-source-file-read and pending-entry-fixed leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
+    "evidence": "The scenario 'The context-privacy rule classifies nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-24",
+    "reason": "The date of the function's last review, which the runner's review reminder reads",
+    "evidence": "2026-12-24: built from its spec, the owner's yes to the spec, 2026-12-24, its §8 checklist answered",
+    "refused": []
+  }
+]

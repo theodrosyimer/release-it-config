@@ -45,7 +45,8 @@ export const ANCHORED_MANIFEST_PATH_INPUTS = [
 export type AnchoredManifestPathInput = JudgedInput<AnchoredManifestPathRule>
 
 // Where each failure sends its reader: the verified claim the rule rests on
-const SEE_RULE = 'claim-verification emmett-beta, README.md, "Why this is a separate project"'
+const SEE_RULE =
+  'packages/fitness/src/reliability/faultlessness/anchored-manifest-path/anchored-manifest-path/anchored-manifest-path.decisions.json, rule-source'
 
 // What each rule that read nothing leaves in its notice
 const NOTHING_READ = {

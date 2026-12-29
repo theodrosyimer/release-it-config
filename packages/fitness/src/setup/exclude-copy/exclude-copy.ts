@@ -9,7 +9,7 @@ import { join, relative } from 'node:path'
 import * as ts from 'typescript'
 import { z } from 'zod'
 
-import { COPY_FOLDER } from '#/setup/copy-functions/copy-functions'
+import { COPY_FOLDER } from '#/helpers/copy-record/copy-record'
 
 const TSCONFIG = 'tsconfig.json'
 

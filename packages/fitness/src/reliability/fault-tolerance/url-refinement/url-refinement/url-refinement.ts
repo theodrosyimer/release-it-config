@@ -42,7 +42,8 @@ export const URL_REFINEMENT_INPUTS = [
 export type UrlRefinementInput = JudgedInput<UrlRefinementRule>
 
 // Where each failure sends its reader: the verified claim the rule rests on
-const SEE_RULE = 'claim-verification nestjs-baseline, FINDINGS.md, 10'
+const SEE_RULE =
+  'packages/fitness/src/reliability/fault-tolerance/url-refinement/url-refinement/url-refinement.decisions.json, rule-source'
 
 // What each rule that read nothing leaves in its notice
 const NOTHING_READ = { 'url-built-unchecked': 'no source refines a URL schema' } as const

@@ -1,20 +1,20 @@
 [
   {
-    "id": "claim-source",
-    "decision": "The rule is the owner's error architecture: a domain error is named …Error, an application exception …Exception",
+    "id": "rule-source",
+    "decision": "The rule: A domain error is named …Error, an application exception …Exception",
     "reason": "The global CLAUDE.md, Error Architecture: \"`Error` suffix for domain, `Exception` suffix for application\"",
     "evidence": "edec `packages/errors/src/errors.archunit.test.ts` (ERRORS-ARC-001, its second test), and skill-test-project's own copy; plan.md, 'edec's architecture tests, accepted 2026-12-21', EA-2; the owner's yes to the spec, 2026-12-21",
     "refused": [
-      "edec's form, every class …Error with ApplicationException alone exempt by name: it lets a subclass of ApplicationException be named …Error"
+      "Every class …Error with ApplicationException alone exempt by name: it lets a subclass of ApplicationException be named …Error"
     ]
   },
   {
     "id": "classes-by-syntax",
     "decision": "A class reaches BaseError when the chain of names it extends, matched across the sources by class name, reaches BaseError; it is named …Exception when it is ApplicationException or reaches it, …Error otherwise. Tests are not read: a test declares the classes it plants",
-    "reason": "The scenarios 'Error classes named for errors' and 'An error class named otherwise'; edec's test links classes the same way",
+    "reason": "The scenarios 'Error classes named for errors' and 'An error class named otherwise'",
     "evidence": "The owner's yes to the spec, 2026-12-21",
     "refused": [
-      "The type checker's resolution of each base class: a compiler program per run, where the parser reads one file at a time. Two classes of one name in two files mislink, as in edec's test",
+      "The type checker's resolution of each base class: a compiler program per run, where the parser reads one file at a time. Two classes of one name in two files mislink",
       "A base class other than BaseError: the owner's architecture names it; a project whose errors extend Error directly gets the notice"
     ]
   },
@@ -48,7 +48,7 @@
   },
   {
     "id": "checklist-stage-and-cost",
-    "decision": "It runs at the commit stage. It parses each source file once with the TypeScript parser; its six scenarios run in a few milliseconds each (2026-12-21). On clones of edec, skill-test-project, ai-daw-session-assistant and ty it found nothing to report (2026-12-21); its cost there is not measured",
+    "decision": "It runs at the commit stage. It parses each source file once with the TypeScript parser; its six scenarios run in a few milliseconds each (2026-12-21). On clones of four projects it found nothing to report (2026-12-21); its cost there is not measured",
     "reason": "The note's §8, fifth item, and §6.7",
     "evidence": "vitest run src/maintainability/analysability/error-class-names, 2026-12-21",
     "refused": []

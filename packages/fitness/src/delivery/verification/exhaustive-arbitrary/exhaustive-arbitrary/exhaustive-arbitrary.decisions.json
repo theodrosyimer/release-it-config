@@ -1,7 +1,7 @@
 [
   {
-    "id": "claim-source",
-    "decision": "The rule follows a verified claim: A slice with several commands or events keys their arbitraries by variant, so the type check refuses a variant no property draws, and the commit gate runs that type check",
+    "id": "rule-source",
+    "decision": "The rule: A slice with several commands or events keys their arbitraries by variant, so the type check refuses a variant no property draws, and the commit gate runs that type check",
     "reason": "AGENTS.md, 'A verified claim is a source of a rule too'",
     "evidence": "claim-verification property-based-testing, L41 and L42, measured on TypeScript 6.0.3; the function was built from plan.md's row PBT-6; The owner's yes to the spec, 2026-12-23",
     "refused": []
@@ -80,7 +80,7 @@
   },
   {
     "id": "checklist-failure-message",
-    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (EXHAUSTIVE_ARBITRARY_RULES), the file, the problem with what it costs, the fix and the claim's evidence",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (EXHAUSTIVE_ARBITRARY_RULES), the file, the problem with what it costs, the fix and where the rule is stated",
     "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
     "evidence": "The scenario 'A breach'",
     "refused": []

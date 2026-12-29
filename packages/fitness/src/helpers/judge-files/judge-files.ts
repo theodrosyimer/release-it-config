@@ -4,6 +4,7 @@
  * nothing. The function gives its judgement alone.
  */
 import { applyPendingList } from '#/helpers/apply-pending-list/apply-pending-list'
+import type { StoppedRule } from '#/helpers/apply-pending-list/apply-pending-list'
 import { isInScope } from '#/helpers/is-in-scope/is-in-scope'
 import type { AtRisk, CheckResult, RuleBreach } from '#/runner/check/check'
 import { createRuleFailure } from '#/runner/check/check'
@@ -19,10 +20,14 @@ export interface JudgedInput<Rule extends string> {
   readonly scope?: ReadonlyArray<string>
 }
 
-/** What a function found, each rule by its last word: its breaches, and the rules that read nothing. */
+/**
+ * What a function found, each rule by its last word: its breaches, the rules that read nothing, and
+ * those that did not run, each where and why.
+ */
 export type Judgement<Rule extends string> = {
   readonly breaches: ReadonlyArray<RuleBreach<Rule>>
   readonly unread: ReadonlyArray<Rule>
+  readonly stopped?: ReadonlyArray<StoppedRule & { readonly rule: Rule }>
 }
 
 type Definition<Name extends string, Rule extends string, Empty extends string> = {
@@ -67,30 +72,35 @@ export const judgeFiles = <
       ],
       notices: [],
     }
-  const { breaches, unread } = judge(input.sources, input)
+  const { breaches, unread, stopped = [] } = judge(input.sources, input)
+  const applied = applyPendingList(
+    breaches
+      .filter(({ path }) => isInScope(input.scope, path))
+      .map((breach) =>
+        createRuleFailure(characteristicsByRule, { ...breach, rule: `${name}/${breach.rule}` }),
+      ),
+    input.pending,
+    (path) =>
+      createRuleFailure(characteristicsByRule, {
+        rule: `${name}/pending-entry-fixed`,
+        path,
+        problem: 'it is listed as pending and no longer fails',
+        fix: 'remove it from the pending list',
+        see: 'rules/new-convention-ships-with-its-check.md',
+      }),
+    stopped.map((rule) => ({ ...rule, rule: `${name}/${rule.rule}` })),
+  )
 
   return {
-    failures: applyPendingList(
-      breaches
-        .filter(({ path }) => isInScope(input.scope, path))
-        .map((breach) =>
-          createRuleFailure(characteristicsByRule, { ...breach, rule: `${name}/${breach.rule}` }),
-        ),
-      input.pending,
-      (path) =>
-        createRuleFailure(characteristicsByRule, {
-          rule: `${name}/pending-entry-fixed`,
-          path,
-          problem: 'it is listed as pending and no longer fails',
-          fix: 'remove it from the pending list',
-          see: 'rules/new-convention-ships-with-its-check.md',
-        }),
-    ),
+    failures: applied.failures,
     // A rule that read nothing leaves a notice, never a failure
-    notices: unread.map((rule) => ({
-      rule: `${name}/${rule}`,
-      path: '.',
-      message: `the rule read nothing: ${nothingRead[rule]}`,
-    })),
+    notices: [
+      ...applied.notices,
+      ...unread.map((rule) => ({
+        rule: `${name}/${rule}`,
+        path: '.',
+        message: `the rule read nothing: ${nothingRead[rule]}`,
+      })),
+    ],
   }
 }

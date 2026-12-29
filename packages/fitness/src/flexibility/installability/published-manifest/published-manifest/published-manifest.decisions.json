@@ -1,7 +1,7 @@
 [
   {
     "id": "rule-source",
-    "decision": "Every file a published package's exports and imports name is one its files ship, each field read as the package is published: publishConfig's in place of the package's own",
+    "decision": "The rule: Every file a published package's exports and imports name is one its files ship, each field read as the package is published: publishConfig's in place of the package's own",
     "reason": "The owner's libraries give their source under the condition @repo/source, which every project of the owner's selects: a published package.json that names it resolves to a file the install lacks",
     "evidence": "@thyi/contract 1.0.0, installed from npm and loaded with node --conditions=@repo/source, answered ERR_MODULE_NOT_FOUND …/src/index.ts, and 1.0.1, which holds the publishConfig override, loads with the condition and without it (2026-12-22); the owner's order, 2026-12-22",
     "refused": [

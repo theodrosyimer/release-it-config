@@ -1,7 +1,7 @@
 [
   {
-    "id": "claim-source",
-    "decision": "The rule is the owner's choice among the ways to act on two verified claims: an unsatisfiable .filter hangs with no error, and fc.uniqueArray draws distinct values with no filter",
+    "id": "rule-source",
+    "decision": "The rule: No arbitrary is filtered: its values are built from a constrained arbitrary, or drawn distinct with fc.uniqueArray. It is the owner's choice among the ways to act on two verified claims: an unsatisfiable .filter hangs with no error, and fc.uniqueArray draws distinct values with no filter",
     "reason": "AGENTS.md, 'A verified claim is a source of a rule too': the claims, their probe files, their verdicts and the versions they measured are recorded, and the periodic review runs the probes again",
     "evidence": "claim-verification property-based-testing, ledger L6, probes/04-filter-hang.mjs (no output, exit 124 under timeout 20), and L44, audit/l-unique-array.mjs (2026-12-17, Node 26.15.0, fast-check 4.9.0); candidates row PBT-2, the owner's choice of 2026-12-17: never, so the check refuses every fc .filter, with no list",
     "refused": ["A list of allowed filters: the owner ruled none (2026-12-17)"]
@@ -66,7 +66,7 @@
   },
   {
     "id": "checklist-failure-message",
-    "decision": "Every failure is a record: delivery.verification, the rule it breaks (ARBITRARY_FILTER_RULES), the file at fault with the filter's line in its problem, what broke and what it costs, the fix, and where to look (the property-based testing note's §4.2 and the probe that settled the claim; the pending rule's file for a listed failure that is fixed; the fitness note's §6.2 for an empty read)",
+    "decision": "Every failure is a record: delivery.verification, the rule it breaks (ARBITRARY_FILTER_RULES), the file at fault with the filter's line in its problem, what broke and what it costs, the fix, and where to look (the property-based testing note's §4.2; the pending rule's file for a listed failure that is fixed; the fitness note's §6.2 for an empty read)",
     "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do' and 'A verified claim is a source of a rule too'",
     "evidence": "The scenario 'A filtered arbitrary'",
     "refused": []

@@ -41,7 +41,8 @@ export const GENERATED_FILES_INPUTS = [
 export type GeneratedFilesInput = JudgedInput<GeneratedFilesRule>
 
 // Where each failure sends its reader: the gate the rule comes from
-const SEE_RULE = 'edec check-repository.ts, committed-artifacts (GATES-ART-001)'
+const SEE_RULE =
+  'packages/fitness/src/delivery/configuration-management/generated-files/generated-files/generated-files.decisions.json, rule-source'
 
 // What each rule that read nothing leaves in its notice
 const NOTHING_READ = { 'generated-file-committed': 'git lists no file' } as const

@@ -21,7 +21,7 @@ export const SETTINGS_PATH = '.claude/settings.json'
 // The rules that refuse every file-writing tool on the copy's own files; with the sandbox on,
 // Claude Code also refuses a sandboxed command's write there (measured 2026-12-13, Claude Code
 // 2.1.346). Never its node_modules: a rule on all of packages/fitness made the sandboxed
-// pnpm install fail to link the copy's dependencies (measured on deploy-platform, 2026-12-13)
+// pnpm install fail to link the copy's dependencies (measured 2026-12-13)
 const DENY_RULES = [
   'Edit(/packages/fitness/src/**)',
   'Edit(/packages/fitness/package.json)',
@@ -45,7 +45,7 @@ const GUARD_HOOK = {
 const settingsFileSchema = z.record(z.string(), z.unknown())
 
 // The parts of the settings the setup joins, each read with what it already holds
-const settingsSchema = z.looseObject({
+const settingsSchema = z.object({
   permissions: z.looseObject({ deny: z.array(z.string()).default([]) }).default({ deny: [] }),
   hooks: z
     .looseObject({

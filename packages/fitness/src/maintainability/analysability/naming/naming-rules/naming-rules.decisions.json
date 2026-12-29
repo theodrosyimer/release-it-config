@@ -1,7 +1,7 @@
 [
   {
     "id": "findings-refused-at-exit-77",
-    "decision": "The function returns its failures and exits nothing: how a run that finds one ends is the runner's (plan.md, the runner); edec's command, check-naming.ts, exits 77, the refused-by-policy class",
+    "decision": "The function returns its failures and exits nothing: how a run that finds one ends is the runner's (plan.md, the runner)",
     "reason": "The prd.json names no exit code for a view with findings; the owner ruled the class glossary:check uses for the same kind of refusal (2026-11-14)",
     "refused": [
       "exit 1, which names no class",
@@ -10,7 +10,7 @@
   },
   {
     "id": "gate-only-no-hook",
-    "decision": "A project runs the check in its gate, never in a hook; in edec, naming:check runs as a task of verify:fitness",
+    "decision": "A project runs the check in its gate, never in a hook",
     "reason": "The owner ruled the check runs in the gate only, and the glossary command line stays about the ubiquitous language (2026-11-14)",
     "refused": ["a PreToolUse or pre-commit hook of its own", "a subcommand of glossary:check"]
   },
@@ -30,7 +30,7 @@
     "reason": "The owner, 2026-12-12 (AGENTS.md, 'A failure says what to do'): a record per failure, its fix an exact step when one is known; rules/naming-conventions.md, 'Universal': 'outcomeOf → getOutcome', 'a renamed function never drops a word that carries its intent'",
     "evidence": "naming-rules.ts: FUNCTION_RULE, CONSTANT_RULE, EXPORTED_OBJECT_RULE, toUpperSnake, toPascalCase; prd.json: every view naming a failure",
     "refused": [
-      "one line per reason grouping the declarations, edec's view, which a pending list cannot match by rule and path",
+      "one line per reason grouping the declarations, which a pending list cannot match by rule and path",
       "a computed new name for a function of the form xxxOf, which would guess its verb"
     ]
   },
@@ -43,10 +43,10 @@
   },
   {
     "id": "clean-is-no-line",
-    "decision": "A clean result is no failure, as every fitness function's is, where edec's view printed the line 'every function and constant follows the naming rules: misnamed: []'",
+    "decision": "A clean result is no failure, as every fitness function's is, never a line that says every name follows the rules",
     "reason": "The runner merges the failures of every function: a failure is something to fix, so a clean function adds none",
     "evidence": "naming-rules.ts: checkNaming; the 21 tests expecting []",
-    "refused": ["keeping edec's clear line, which a merged report would read as a failure"]
+    "refused": ["printing a line on a clean result, which a merged report would read as a failure"]
   },
   {
     "id": "an-exported-object-has-two-correct-cases",

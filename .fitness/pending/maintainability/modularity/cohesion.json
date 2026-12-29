@@ -1,0 +1,6 @@
+[
+  {
+    "rule": "maintainability/modularity/cohesion/class-above-its-limit",
+    "path": "src/release/infrastructure/github/github-ci-runner.ts"
+  }
+]

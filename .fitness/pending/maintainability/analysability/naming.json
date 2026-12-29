@@ -1,0 +1,14 @@
+[
+  {
+    "rule": "maintainability/analysability/naming/constant-not-in-upper-snake",
+    "path": "src/release/infrastructure/pnpm/pnpm-dependency-audit.integration.test.ts"
+  },
+  {
+    "rule": "maintainability/analysability/naming/constant-not-in-upper-snake",
+    "path": "src/release/slices/fix-vulnerabilities/fix-vulnerabilities.handler.integration.test.ts"
+  },
+  {
+    "rule": "maintainability/analysability/naming/constant-not-in-upper-snake",
+    "path": "src/release/slices/stamp-skills/stamp-skills.handler.integration.test.ts"
+  }
+]

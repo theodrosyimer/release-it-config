@@ -12,21 +12,30 @@ import {
 
 // A test: the titles of the blocks it sits in, from the outermost, and whether Vitest runs it, which
 // it does not for one a skip, a todo or a condition stops
-const vitestTestSchema = z.object({ ancestors: z.array(z.string()).readonly(), runs: z.boolean() })
+export const vitestTestSchema = z.object({
+  ancestors: z.array(z.string()).readonly(),
+  runs: z.boolean(),
+})
 
 export type VitestTest = Readonly<z.infer<typeof vitestTestSchema>>
 
-const testsSchema = z.object({
+/** What the program that asks Vitest answers when it is asked for tests. */
+export const testsSchema = z.object({
   tests: z.array(vitestTestSchema).readonly(),
   unloaded: z.array(z.string()).readonly(),
   uninstalled: z.array(z.string()).readonly(),
   unread: z.array(z.string()).readonly(),
+  // Given only when a Vitest stopped: the configuration, and the first line of its error
+  stopped: z
+    .array(z.object({ configuration: z.string(), error: z.string() }).readonly())
+    .readonly()
+    .optional(),
 })
 
 /**
  * The tests of every Vitest project, the configurations Vitest cannot load, and those whose folder
  * loads no Vitest, each from the root; and, once the test files are loaded, those Vitest cannot read
- * the tests of.
+ * the tests of; and the configurations whose Vitest stopped before it loaded any.
  */
 export type VitestTests = Readonly<z.infer<typeof testsSchema>>
 

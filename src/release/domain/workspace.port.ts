@@ -6,22 +6,11 @@ export type WorkspacePackage = {
   isPrivate: boolean
   /** The names of its package.json scripts. */
   scripts: Array<string>
+  /** The file each command of its `bin` runs, from its folder. */
+  bin: Record<string, string>
 }
 
 export interface WorkspacePort {
   /** The workspace's packages, as `pnpm ls -r` lists them. */
   listPackages: () => Array<WorkspacePackage>
 }
-
-/**
- * The packages a monorepo publishes: its workspace packages that are not private, the root left out.
- * One version for all of them (owner, 2026-12-10): the root's.
- */
-export const getPublishedPackageNames = (packages: Array<WorkspacePackage>): Array<string> =>
-  packages.flatMap((workspacePackage) =>
-    workspacePackage.path !== '.' &&
-    !workspacePackage.isPrivate &&
-    workspacePackage.name !== undefined
-      ? [workspacePackage.name]
-      : [],
-  )

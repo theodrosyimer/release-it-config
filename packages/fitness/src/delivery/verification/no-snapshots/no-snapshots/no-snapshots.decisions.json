@@ -1,7 +1,7 @@
 [
   {
     "id": "rule-source",
-    "decision": "The rule is the owner's: No test asserts with a snapshot, which vitest -u rewrites to what the code now does: a test compares with a value its author wrote",
+    "decision": "The rule: No test asserts with a snapshot, which vitest -u rewrites to what the code now does: a test compares with a value its author wrote",
     "reason": "AGENTS.md, 'The owner's notes are the source of truth for the rules and for the fitness functions'",
     "evidence": "The owner's rule, the property-based testing note, §6.2; its source is skill-test-project's testing/no-snapshots; the function was built from plan.md's row STP-3; The owner's yes to the spec, 2026-12-23",
     "refused": []

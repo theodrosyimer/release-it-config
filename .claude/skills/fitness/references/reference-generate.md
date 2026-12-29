@@ -16,7 +16,7 @@ page is never edited by hand: change the contract, record it, then run this.
 It prints the pages it changed, exit status 0:
 
 ```json
-{ "written": ["infra/orchestrator/docs/contract-reference.md"] }
+{ "written": ["packages/modules/docs/contract-reference.md"] }
 ```
 
 `fitness project check` fails on a page that is not what its record generates

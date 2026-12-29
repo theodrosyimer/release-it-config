@@ -1,0 +1,287 @@
+[
+  {
+    "id": "layout-is-data",
+    "decision": "The files a slice holds are data, slice-layout.json beside the check: its file kinds, its file names, the kinds named after something else, the TDD records' kinds, its folders. The check reads it; generate-slice-layout.ts writes it from the owner's code-architecture note, which stays the source and is never written",
+    "reason": "The owner's notes are the source of truth for the owner's rules and for the fitness rules (owner, 2026-12-12); data made from the note keeps the check from holding a second copy of its trees",
+    "evidence": "slice-layout.json: $comment; slice-layout.ts: readLayout; generate-slice-layout.decisions.json",
+    "refused": [
+      "the kinds written in the check's code, a second copy of the note's trees",
+      "slice-layout.json kept by hand as the layout's owner, an exception to the notes being the source"
+    ]
+  },
+  {
+    "id": "test-kinds-are-the-note-s",
+    "decision": "A slice's test files are only the kinds the note's trees list: handler.test.ts, decide.property.test.ts, evolve.property.test.ts, project.property.test.ts, property.test.ts, react.test.ts, projector.integration.test.ts, query.integration.test.ts, and query.test.ts for a live model. decide.test.ts and project.test.ts are reported",
+    "reason": "The owner, 2026-12-12: the owner's vertical-slice reference gives each file's tests; project.test.ts does not exist in the owner's structure.",
+    "evidence": "slice-layout.json: fileKinds; the orchestrator's 6 .decide.test.ts and 2 .project.test.ts, counted 2026-12-11",
+    "refused": ["the kinds calibrated on two projects, which kept their deviations passing"]
+  },
+  {
+    "id": "tdd-records-by-the-project-s-process",
+    "decision": "The TDD records, <slice-name>.tpp.json, .tpp.md, .tpp.review.json and .tpp.review.md, are kinds of a slice, and files of a context's top beside its chapter's prd.json, only in a project that holds .tdd/tdd.json; elsewhere a slice's are reported as a kind no slice holds, and a context's as a file no context holds at its top",
+    "reason": "The owner, 2026-12-12: whether a slice holds them depends on whether the project uses the owner's TDD process, and .tdd/tdd.json is the tdd plugin's project file, written by /tdd:setup",
+    "evidence": "slice-layout.ts: TDD_PROJECT_FILE; prd.json scenarios 'TDD records in a project that uses the TDD process' and 'TDD records in a project that does not use the TDD process'; 'TDD tables at a context's top in a project that uses the TDD process' and 'TDD tables at a context's top in a project that does not use the TDD process'",
+    "refused": [
+      "a configuration flag the project sets, a second statement of what .tdd/tdd.json already says"
+    ]
+  },
+  {
+    "id": "prefix-from-the-slice-s-own-kinds",
+    "decision": "A slice's prefix is the one its decide.ts, project.ts, react.ts or query.ts file carries, the first of them it holds, else the slice's folder name; this list stays in the check, not in the data",
+    "reason": "The note says which file holds what, not which one names the slice: that choice is the check's rule, so the generator cannot derive it. A view slice is named view-booking-detail while its files carry booking-detail, which only its project.ts gives",
+    "evidence": "slice-layout.ts: PREFIX_FROM_KINDS; the note's state view tree, slices/view-booking-detail/ holding booking-detail.project.ts",
+    "refused": []
+  },
+  {
+    "id": "frontend-by-project-kind",
+    "decision": "The project's configuration says who owns its frontend: one-team (option A), separate-teams (option B) or none. Only one-team slices may hold frontend/; in the others each slice's frontend/ is reported with the reason. A context's screens/, beside slices/, is judged by the same configuration: decision screens-by-project-kind. In separate-teams the check reads the frontend team's package, packages/frontend/src/: decision frontend-package-rules",
+    "reason": "The owner's code-architecture note, 'Which projects have a frontend' (owner, 2026-12-12) and 'Option B': a project with no user interface has no slice frontend/, and in option B packages/modules keeps only the backend",
+    "evidence": "slice-layout.ts: Frontend, NO_FRONTEND; prd.json slice fitness/maintainability/modularity/slice-layout-frontend; slice fitness/maintainability/modularity/frontend-package-layout",
+    "refused": [
+      "the frontend read from the project's apps/ folder, which an option B project also has",
+      "the names option-a and option-b, which say nothing to a reader who has not read the note"
+    ]
+  },
+  {
+    "id": "frontend-files-unchecked",
+    "decision": "A slice may hold a frontend/ folder, whose files the check does not judge",
+    "reason": "A frontend-only pure function sits beside its handler under a name of its own (rules/code-architecture.md, FRONTEND RULES), so no list of kinds holds it",
+    "evidence": "slice-layout.json: folders; prd.json scenario 'A slice laid out as the layout says'",
+    "refused": ["a list of frontend kinds that a frontend function's own name would break"]
+  },
+  {
+    "id": "pending-list",
+    "decision": "The project lists the failures that stay until fixed, each its rule and its path; a failure is skipped only when an entry names both, and an entry that matches no failure is reported, so the list only shrinks",
+    "reason": "rules/new-convention-ships-with-its-check.md: a new convention lists each existing case in a file the check reads, and the list can only shrink; the owner, 2026-12-13: pending lists match rule and path, never the problem's text",
+    "evidence": "slice-layout.ts: PendingEntry, isListed; prd.json scenarios 'A failure the pending list names', 'A pending entry of another rule' and 'A listed path that no longer fails'; nestjs-baseline's request-booking/14-creation-guard.probe.test.ts, reported on the first run",
+    "refused": ["a list of paths alone, which hides every other rule a listed file breaks"]
+  },
+  {
+    "id": "hidden-folders-skipped",
+    "decision": "An entry of a slice or of a context's top whose name starts with a dot is skipped: a tool's state, never part of the slice or the context",
+    "reason": "The owner's ruling (2026-12-12), after the check reported an agent's memory folder, .claude/, that a session launched from inside a slice wrote there",
+    "evidence": "slice-layout.ts: the folder filter of listSliceBreaches and the entry filter of listContextBreaches; prd.json scenarios 'A hidden folder in a slice' and 'A hidden entry at a context's top'",
+    "refused": ["reporting it, which fails a project for a tool's state"]
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "Every rule puts maintainability.modularity at risk (ISO/IEC 25010:2023, 3.7.1): every slice holds its parts as the owner's vertical-slice layout gives them, so a reader finds a slice's decide, handler and tests where the layout says",
+    "reason": "The note's §8, first item, and its output rule: each rule names the characteristics it puts at risk, the one most at risk first, from the characteristics named by standards (owner, 2026-12-14; plan.md, 'a failure's characteristics follow named standards'); ISO/IEC 25010:2023 clause 3 is cited by number, never quoted",
+    "evidence": "slice-layout.ts: SLICE_LAYOUT_CHARACTERISTICS_BY_RULE",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of lines checkSliceLayout returns from the folders on disk and the pending list; no line passes",
+    "reason": "The note's §8, second item",
+    "evidence": "slice-layout.integration.test.ts: each scenario compares the exact lines",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static; invocation automated; proactivity intentional",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "The note's §2 table",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Key: a slice laid out otherwise is the drift the owner's architecture exists to prevent",
+    "reason": "The note's §8, fourth item, and §2.2: key, relevant or not relevant, per pipeline",
+    "evidence": "The owner, 2026-12-13, confirming plan.md, \"What is taken, and from where\"",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. Its cost is listing the slice folders, no parse: on two projects it answered at once (2026-12-11)",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "The run on both projects, 2026-12-11",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it is given no context to read (the problem 'the check read no context'), and when no context holds a slice (the problem 'the check read no slice: no context holds a folder under slices/'), which is reported beside every breach of the contexts: it stops the rules that read a slice alone, kind-no-slice-holds, prefix-not-carried and folder-no-slice-holds, each leaving the notice of a rule that did not run. In a project whose frontend separate teams own, it fails when the frontend package does not exist ('the frontend package does not exist: the check read no frontend module') and when it holds no module with code ('the frontend package holds no module with code: the check read no frontend module'): nothing read fails the function",
+    "reason": "The note's §8, sixth item, and §6.2; the owner, 2026-12-13: \"nothing read\" fails the function, which replaces the earlier ruling that a home holding no context passes as a young project",
+    "evidence": "prd.json scenarios 'A project with no context to read', 'Contexts with no slice', 'A breach in contexts with no slice', 'No frontend package in a project whose frontend separate teams own' and 'A frontend package that holds no module'",
+    "refused": [
+      "a home holding no context passing as a young project: it reads nothing and passes every run unseen"
+    ]
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; the pending list is a ratchet that only shrinks",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "decision pending-list",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record that names the characteristic at risk first (maintainability.modularity), the rule it breaks (SLICE_LAYOUT_RULES), the path at fault, what broke, the fix when one is known, and always where to look: the note's section, or the file, that states the rule",
+    "reason": "The note's §8, eighth item, and §3.4; the owner, 2026-12-11 (the characteristic first) and 2026-12-12 (the fix when known, or where to look; JSON by default)",
+    "evidence": "slice-layout.ts: createBreach, toFailures, the SEE_* constants; src/runner/check/check.ts: Failure",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: its rule is the owner's code-architecture note, and its data slice-layout.json is generated from that note",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "~/Dropbox/notes/programming/20261103131500-code-architecture.md, copied to docs/code-architecture.md; slice-layout.json: $comment",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: its source note changes, a project is set up from here, a standard it checks changes, or a value drifts from what was expected. Each review asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; the owner, 2026-12-13 (AGENTS.md, \"Each function is reviewed at least once a year\")",
+    "evidence": "Lethain's notes on Building Evolutionary Architectures: \"meet periodically (at least annually …)\"; the Software Architecture Wiki: \"held at least annually or triggered by significant events\"; both read 2026-12-13",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Each rule of the context layout check has a breach scenario and a correct scenario, and each input it reads a \"nothing read\" scenario (prd.json, slices fitness/modularity/*). Rules, breach then correct: the contexts, 'A project with no context to read' / 'Contexts in several homes' and 'A package whose src/ is its context'; no slice, 'Contexts with no slice' and 'A breach in contexts with no slice' / 'A slice laid out as the layout says'; a slice's file kind, 'A file of a kind no slice holds' / 'A slice laid out as the layout says'; a slice's prefix, 'A file that does not carry its slice's prefix' / 'A slice laid out as the layout says'; a slice's folders, 'A folder no slice holds' / 'A slice laid out as the layout says' and 'A hidden folder in a slice'; the TDD records, 'TDD records in a project that does not use the TDD process' / 'TDD records in a project that uses the TDD process'; the pending list, 'A listed path that no longer fails' and 'A pending entry of another rule' / 'A failure the pending list names'; a slice's frontend/, 'A slice's frontend in a project whose frontend a separate team owns' and 'A slice's frontend in a project with no user interface' / 'A slice's frontend in a project one team owns end to end', 'A project whose frontend a separate team owns, with no frontend/ and no screens/' and 'A project with no user interface whose slices hold no frontend'; a slice's file requirements, 'A file without a file it requires', 'A record without its generated view', 'A frontend handler without its test', 'A socket subscription without its event's contract' and 'A query that reads a table without its integration test' / 'A slice with every file its files require'; a context's folders, 'A folder no context holds' / 'A context laid out as the note says'; a context's top files, 'A file at a context's top' / 'A context laid out as the note says' and 'A hidden entry at a context's top'; a context's TDD tables, 'TDD tables at a context's top in a project that does not use the TDD process' / 'TDD tables at a context's top in a project that uses the TDD process'; a context's glossary, 'A context without its glossary' / 'A context laid out as the note says'; the root's glossary, 'A repository without its root glossary' / 'A context laid out as the note says'; a context's screens/ by the frontend, 'Screens in a project whose frontend is not one team's' and 'Screens in a project with no user interface' / 'A screen laid out as the note says', 'A project whose frontend a separate team owns, with no frontend/ and no screens/' and 'A project with no user interface whose slices hold no frontend'; contracts/, 'A folder contracts/ does not hold', 'A file at the top of contracts/' and 'A file kind a contracts/ folder does not hold' / 'Contracts laid out as the note says' and 'A hidden folder in contracts/'; infrastructure/, 'A file at the top of infrastructure/' / 'Infrastructure in its concern folders'; shared/, 'A folder in shared/' / 'Shared code laid out flat'; domain/'s folders and kinds, 'A folder domain/ does not hold', 'A folder domain/events/ does not hold', 'A folder domain/ports/ does not hold' and 'A file kind domain/ does not hold' / 'A domain laid out as the note says' and 'More than five ports in domain/ports/'; domain/'s ports past five, 'More than five ports flat in domain/' and 'Five ports or fewer in domain/ports/' / 'More than five ports in domain/ports/' and 'A domain laid out as the note says'; screens/, 'A folder a screen does not hold', 'A file kind a screen's folder does not hold' and 'A file at the top of screens/' / 'A screen laid out as the note says'; a context's file requirements, 'A gateway port without its implementation', 'Events without the module's union', 'A fold without its property test', 'A port without its fake in infrastructure', 'A slice's port without its fake in infrastructure', 'An infrastructure file without its partner' and 'A screen's ViewModel without its test' / 'A context with every file its files require'. The frontend package of a project whose frontend separate teams own: its top files, 'A file at the top of the frontend package' / 'A frontend package laid out as the note says'; a module's top files, 'A file at a module's top' / the same; a screen's folders, 'A folder a screen does not hold' / the same; a screen's kinds, 'A file kind a screen's folder does not hold' / the same; a screen's top files, 'A file at a screen's top' / the same; a module's shared/, 'A folder in a module's shared/' / the same; a module's infrastructure/, 'A file at the top of a module's infrastructure/' / the same; the frontend rows in handlers/, 'A handler without the files it requires' / the same; the screen rows, 'A screen's ViewModel without its test' / the same; a socket subscription's contract, 'A socket subscription without its event's contract' / 'A socket subscription with its event's contract'; the package read only in separate-teams, 'A project one team owns, with no frontend package'. Inputs, nothing read: the project's contexts, 'A project with no context to read'; the contexts' slices, 'Contexts with no slice'; slice-layout.json, the generator's refusals ('A note with no slice tree', 'A note with no requirements table', 'A note with no bounded contexts section', 'A context folder's section with no tree'); a context's optional folders, which pass when absent, 'A context with no contracts', 'A context with no domain', 'A context with no infrastructure', 'A context with no shared code', 'A context with no screens' and 'A context holding no file the table names'; the frontend package, 'No frontend package in a project whose frontend separate teams own' and 'A frontend package that holds no module'; the option B tree, the generator's refusals ('A note with no option B tree', 'An option B tree whose module holds no screen'); .tdd/tdd.json, 'TDD records in a project that does not use the TDD process'; the pending list, empty in every scenario but its two, the state it shrinks to. Notices: 'A rule that read nothing' / 'Every rule read something'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "slice-layout.integration.test.ts: one describe per scenario named above, under its slice id; generate-slice-layout.test.ts for the generator's refusals",
+    "refused": []
+  },
+  {
+    "id": "context-homes",
+    "decision": "The contexts are found by their location (prd.json fitness/runner/project-contexts), in any package but an app: an application's packages/modules/src, or each package of a tool that holds contexts. Where a package's src/ is its context, its core/, its architecture/ and the files directly in it are the package's: none is judged",
+    "reason": "The owner, 2026-12-12: two defaults, an application's one package of contexts and a tool's several packages combined. The owner, 2026-12-24: found by their location, no configuration naming a folder. Not every package's src holds contexts: a folder is one only when it holds slices/, contracts/ or glossary.json",
+    "evidence": "prd.json scenario 'Contexts in several homes'",
+    "refused": ["a glob over every package's src, which reads folders that are no context"]
+  },
+  {
+    "id": "requirements-from-the-note",
+    "decision": "Which files a slice's file requires is the code-architecture note's table 'What each file requires', generated into slice-layout.json's requirements; the check applies a row to a file the row names by a placeholder in the slice or its frontend/, its TDD records only where the project uses the TDD process",
+    "reason": "The owner, 2026-12-12: a file requires its partners, and the pairs are derived from the notes into one table the generator parses",
+    "evidence": "slice-layout.ts: listRequirementBreaches; prd.json slice fitness/maintainability/modularity/file-requirements",
+    "refused": [
+      "the pairs written in the check's code",
+      "the pairs read from tree membership: the trees list each kind once"
+    ]
+  },
+  {
+    "id": "query-test-by-its-table",
+    "decision": "The note's row gives a query one of two tests, joined with \"or\": query.integration.test.ts when it reads a table, query.test.ts for a live model. The check asks for the first alone when the slice holds the view's {view}.table.ts, and takes either when it holds none",
+    "reason": "The owner, 2026-12-22: a secondary adapter has integration tests, and a query that reads its view's table is one; a live model's query only calls the event store's port, so its test runs on a fake. Read as a plain \"or\", the row would let a query on a table pass with a unit test alone",
+    "evidence": "slice-layout.ts: narrowToTable; prd.json scenario 'A query that reads a table without its integration test'",
+    "refused": [
+      "both tests required of every query: a live model has no database to test on",
+      "the condition read from the row's words, which the generator does not parse"
+    ]
+  },
+  {
+    "id": "requirements-the-slice-shows",
+    "decision": "Of a row's requirements, the slice check applies those beside the file or in its slice; the context check applies the rest: a slice's port's fake or stub in infrastructure/, and every row naming a file outside slices",
+    "reason": "The slice check reads a slice's folder and its frontend/ alone",
+    "evidence": "slice-layout.ts: SLICE_PLACES; plan.md, step 1 as of commit 2de1a45, 'The whole context'",
+    "refused": []
+  },
+  {
+    "id": "one-line-per-misnamed-file",
+    "decision": "A file already reported for its kind or its prefix gets no requirement line",
+    "reason": "The partners its wrong name asks for would only repeat that fault: cancel-booking.handler.ts in request-booking/ would ask for cancel-booking.handler.test.ts",
+    "evidence": "slice-layout.ts: isReported; prd.json scenario 'A file that does not carry its slice's prefix'",
+    "refused": []
+  },
+  {
+    "id": "context-top-from-the-note",
+    "decision": "A context's top holds the folders the note's 'Bounded contexts' headings name (contracts, domain, infrastructure, screens, shared, slices) and the files its glossary tree names (glossary.json, glossary.md); beside them the chapter's prd.json and, in a project that uses the TDD process, its TDD tables; anything else is reported",
+    "reason": "The code-architecture note, 'Bounded contexts'; its opening: a slice's TPP table sits beside the prd.json that holds the slice, 'the context's folder when the chapter's prd.json sits there'",
+    "evidence": "slice-layout.ts: listContextBreaches; prd.json slice fitness/maintainability/modularity/context-layout, its scenarios 'TDD tables at a context's top in a project that uses the TDD process' and 'TDD tables at a context's top in a project that does not use the TDD process' among them",
+    "refused": ["a list of a context's folders written in the check"]
+  },
+  {
+    "id": "screens-by-project-kind",
+    "decision": "screens/ is a context's folder only in a project whose frontend is one team's (option A); elsewhere it is reported with the reason frontend/ is",
+    "reason": "The note's heading: 'screens/{screen}/ — option A only'; 'Which projects have a frontend' (owner, 2026-12-12)",
+    "evidence": "prd.json scenario 'Screens in a project whose frontend is not one team's'",
+    "refused": []
+  },
+  {
+    "id": "glossaries-required",
+    "decision": "Every context requires its glossary.json and glossary.md, and a project with contexts the root's: the rows \"a context's folder\" and \"the repository's root\" of the note's table, found by the note's words; a layout without one of those rows stops the check",
+    "reason": "The owner, 2026-12-12 ('yes' to every context having its glossary); the ubiquitous-language note, 'The files'; the root's glossary holds the words the contexts share, so it comes with contexts",
+    "evidence": "slice-layout.ts: getRowRequirements, CONTEXT_ROW, ROOT_ROW; prd.json scenarios 'A context without its glossary' and 'A repository without its root glossary'",
+    "refused": ["skipping a row the layout lost, a silent pass"]
+  },
+  {
+    "id": "folder-rules",
+    "decision": "Each context folder is read against its tree by the check's rule: contracts/ holds only its tree's folders and, at each level, its kinds; domain/ too, with {name}.entity.ts and {name}.value-object.ts flat, ports/ past five ports, and events/versioned/ left open; shared/ holds no folder and any name; infrastructure/ holds any concern folder and no file at its top; each folder of screens/ is a screen read as the screen tree, in a project whose frontend is one team's",
+    "reason": "The trees are examples, and the note's sentences say what they leave out: PORTS puts a fake 'in infrastructure/{concern}/', an open set; ENTITIES AND VALUE OBJECTS puts them flat in domain/, which the tree does not show; 'versioned/ — deprecated old versions of those events' gives no names; the shared/ tree names `{name}.ts`, any name; contracts/ is 'only what crosses a module boundary'",
+    "evidence": "slice-layout.ts: FOLDER_RULES, SCREEN_RULE, listTreeBreaches, listScreenBreaches; prd.json slices fitness/maintainability/modularity/contracts-layout, domain-layout, infrastructure-layout, screens-layout and shared-layout",
+    "refused": [
+      "a list of infrastructure's concern folders, which the note's tree only illustrates"
+    ]
+  },
+  {
+    "id": "records-beside-a-file",
+    "decision": "Where kinds are checked, a file's test and decisions beside it (`<file>.test.ts`, `<file>.decisions.json`, `<file>.decisions.md` with `<file>.ts` there) are allowed whatever the tree's kinds",
+    "reason": "The note's opening: a file's records sit beside it, named after it",
+    "evidence": "slice-layout.ts: isRecordOfSibling; prd.json scenario 'Contracts laid out as the note says' (listing.gateway.test.ts)",
+    "refused": []
+  },
+  {
+    "id": "ports-past-five",
+    "decision": "domain/ holding more than five .port.ts files flat is reported, and so is domain/ports/ holding five or fewer; domain/ports/ holds ports and their failure maps",
+    "reason": "The note: 'ports/ once the module has more than five .port.ts files in domain/: the sixth port moves all of them, with their failure maps, into domain/ports/'",
+    "evidence": "slice-layout.ts: PORT_LIMIT, listPortBreaches; prd.json scenarios 'More than five ports flat in domain/', 'Five ports or fewer in domain/ports/', 'More than five ports in domain/ports/'",
+    "refused": []
+  },
+  {
+    "id": "context-requirements",
+    "decision": "Outside slices, a row applies to a file in the folder it names (`domain/events/`), to a screen's file by the screen folder it names (`view-models/`, `store/`), and else to a file anywhere in the context but slices/ and screens/; of the rows whose ending ends a file's name, the longest names it (listing-gateway.port.ts is the gateway port's row, not any port's); {module} is the context's folder name; a requirement in a folder of the table is met anywhere under that folder of the context",
+    "reason": "The table names some files by their folder and most by their kind alone; a gateway port is also a port by its ending, and its row, the more specific, is the one the note gives it",
+    "evidence": "slice-layout.ts: getPatternRows, findRow, listContextRequirementBreaches; prd.json slice fitness/maintainability/modularity/context-requirements",
+    "refused": []
+  },
+  {
+    "id": "a-fold-is-a-file-with-no-kind",
+    "decision": "A file flat in domain/ whose name has no kind (compare-scenarios.ts) is read as a fold, the table's row \"a fold in `domain/`\", and requires its property test. Its failure without its property test names both ways out: write {name}.property.test.ts beside it if several slices apply it to enforce one rule; otherwise copy it into the slices that use it, its types beside the events that carry them. A file there that holds types alone is no fold: it is reported as a kind domain/ does not hold, its fix the event files of domain/events/ and the code that uses each other type",
+    "reason": "The code-architecture note: domain/ holds \"only what several slices share: events, folds, ports\", entities and value objects by their kinds, and no domain/types/; its Slice Rules share in domain/ only \"a fold that several slices must apply to enforce the same rule\", \"everything else, lookup tables included, is copied\", and \"a slice owns its parts\", its command type among them. So a file with no kind there can only be a fold; a fold has no role suffix of its own (compare-scenarios.ts). Confirmed by the owner, 2026-12-13; the owner, 2026-12-12 (plan.md as of commit 91d17dd, 'The context layout's fold failure names both ways out'): the code-architecture note's Slice Rules, 'Share a fold or copy it' and 'A slice owns its parts', and its refusal of domain/types/",
+    "evidence": "slice-layout.ts: FOLD_ROW, foldLines; prd.json scenario 'A fold without its property test'; measured 2026-12-12: deploy-platform's run-vocabulary.ts and run-command.ts, files of types, are read as folds; slice-layout.ts: FOLD_FIX_WHERE; prd.json scenario 'A fold without its property test'; prd.json scenario 'A file of types alone in domain'; a clone of skill-test-project, 2026-12-22: domain/events.ts was asked for a property test",
+    "refused": []
+  },
+  {
+    "id": "presentation-port-is-the-store-s",
+    "decision": "A screen's presentation port is not read by the port row: no failure map, no fake in infrastructure/",
+    "reason": "The note's screens tree: the store is 'XState Store implementing the port', beside it in store/, and the ViewModel's test uses 'a fake presentation port'; PORTS' failure maps and infrastructure fakes are for the ports of slices and domain/",
+    "evidence": "slice-layout.ts: listContextRequirementBreaches reads screens/ by SCREEN_ROW_FOLDERS alone; prd.json scenario 'A context with every file its files require'",
+    "refused": []
+  },
+  {
+    "id": "frontend-package-rules",
+    "decision": "In a project whose frontend separate teams own, the check reads the package the note's option B tree roots, packages/frontend/src/: a file at its top is reported; its shared/ is the package's global code and is not judged, as a context home's global shared/ is not; every other folder holding code is a module. A module holds no file at its top; its infrastructure/ and shared/ keep the rules of a context's folders of the same names (FOLDER_RULES); every other folder is a screen, read as the tree's screen with its folders closed and its kinds checked, but handlers/, whose files are not judged by kind. The table's frontend/ rows apply to a screen's handlers/: a requirement beside the file is looked for in handlers/, and the slice's (a socket subscription's {event}.ws.dto.ts) in a slice of the context of the module's name; the table's view-models/ and store/ rows apply to a screen's folders of those names",
+    "reason": "plan.md, step 1 as of commit 755ca0b (owner, 2026-12-13): 'the frontend team's package is laid out as the note's option B tree … and the table's frontend/ rows apply to {screen}/handlers/'. The note: 'packages/modules keeps only the backend; the slice keeps its *.http.dto.ts and *.ws.dto.ts', so a handler's contract stays in a slice of packages/modules; 'A frontend-only pure business function sits beside the handler that uses it: … {screen}/handlers/{name}.ts (option B)', so no list of kinds holds handlers/; 'What each file requires' applies to every file kind, the view-models/ and store/ rows naming those folders as an option B screen holds them",
+    "evidence": "slice-layout.ts: listFrontendPackageBreaches, listFrontendModuleBreaches, FRONTEND_SCREEN_RULE, listHandlerRequirementBreaches, listScreenRowBreaches; prd.json slice fitness/maintainability/modularity/frontend-package-layout",
+    "refused": [
+      "the package's global shared/ judged as a module, which the note gives no module's tree",
+      "a socket subscription's contract looked for beside it in handlers/, where option B never puts a slice's DTO"
+    ]
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "In a run that read contexts, the check reports, in its notices, one notice { rule, path: '.', message: 'the rule read nothing: <what it found none of>' } for each rule whose targets (decision rule-targets) were empty, in the order SLICE_LAYOUT_RULES lists the rules; never a failure. A run that read no context reports none: it has failed already (no-context-read), and a notice would only repeat its failure",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'); the fitness note, 'Every rule is tested with three scenarios': 'A rule that read nothing leaves a notice: never a failure, so a young project passes and still sees which rules applied to nothing'",
+    "evidence": "slice-layout.ts: listEmptyRuleNotices, checkSliceLayout; prd.json scenarios 'A rule that read nothing' and 'Every rule read something'",
+    "refused": [
+      "a ratchet failing a rule that read something before and reads nothing now, which waits until a project shows the need (plan.md)"
+    ]
+  },
+  {
+    "id": "rule-targets",
+    "decision": "Each rule's targets, the things it examines in a run: frontend-in-a-slice, the slices, only where the project's frontend is not one team's; screens-in-a-context, the contexts, likewise; file-at-a-folder-top, the contexts' contracts/ and infrastructure/, their screens/ where one team owns the frontend, and in option B the modules' screens and infrastructure/ (the folders whose tree gives no kind at their top); folder-a-folder-does-not-hold, the contexts' contracts/, domain/ and shared/, their screens/ where one team owns the frontend, and in option B the modules' screens and shared/ (the folders read with their folders closed); kind-a-folder-does-not-hold, the contexts' contracts/ and domain/, their screens/ where one team owns the frontend, and in option B the modules' screens (the folders read with their kinds checked); ports-flat-past-five and ports-folder-five-or-fewer, the contexts' domain/; file-at-the-frontend-package-top and file-at-a-module-top, the frontend package's modules, which only a project whose frontend separate teams own has. The other rules never read nothing in a run that read contexts: kind-no-slice-holds, prefix-not-carried and folder-no-slice-holds read the slices, which no-slice-read requires; required-file-missing reads every context, which the context row of the table (its glossary) always applies to; folder-no-context-holds and file-at-a-context-top read the contexts. No target for the rules whose own job is an empty read (no-context-read, no-slice-read, frontend-package-missing, frontend-package-without-module) nor for pending-entry-fixed, whose empty list is the state it shrinks to; nor for the two frontend package rules in a project whose frontend separate teams own, where a package missing or holding no module is already a failure",
+    "reason": "Each target is the set the rule's code examines (FOLDER_RULES, SCREEN_RULE, FRONTEND_SCREEN_RULE, listPortBreaches, listFrontendPackageBreaches), so a notice says exactly that the rule applied to nothing; a rule whose target is guarded by a nothing-read failure can only read nothing when that failure is already reported",
+    "evidence": "slice-layout.ts: listEmptyRuleNotices, its reads table; slice-layout.json: contextTrees (contracts/ and infrastructure/ give no kind at their top) and frontendPackage (a module's screen and infrastructure/ give none)",
+    "refused": [
+      "a notice for every rule whose own failures are none, which would call a clean rule empty",
+      "a notice for pending-entry-fixed whenever the pending list is empty, its normal state"
+    ]
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-13",
+    "reason": "The date of the function's last review, which the runner's review reminder reads: it notices a function reviewed more than a year before a run (AGENTS.md, 'Each function is reviewed at least once a year'). A review asks the fitness note's four questions (§3.6) and writes its date here",
+    "evidence": "2026-12-13: the function's §8 checklist decisions answered and its pending list moved to the runner's one reader",
+    "refused": []
+  }
+]

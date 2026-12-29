@@ -1,5 +1,5 @@
 // Every node of a parsed file, shared by the fitness functions that scan source with the TypeScript
-// compiler API (maintainability/modularity/workspace-architecture)
+// compiler API
 import { type Node, forEachChild } from 'typescript'
 
 /**

@@ -1,21 +1,24 @@
 /**
- * The files of the project a source imports, read from its syntax alone: a relative path, the
- * package's own #/ or @/, or another package of the workspace by its name.
+ * The files of the project a source imports, whatever form the import takes: the modules oxc's parser
+ * finds in it, each the file oxc's resolver gives, those that import types alone among them and marked.
  */
 import { posix } from 'node:path'
 
-import * as ts from 'typescript'
 import { z } from 'zod'
 
-import { collectNodes } from '#/helpers/collect-nodes/collect-nodes'
-import { getLine } from '#/helpers/parse-source/parse-source'
-import type { ParsedSource } from '#/helpers/parse-source/parse-source'
+import { listLoadedModules } from '#/helpers/list-loaded-modules/list-loaded-modules'
+import { createFindPackageFolder } from '#/helpers/package-folders/package-folders'
+import { getResolveModules } from '#/helpers/resolve-modules/resolve-modules'
 import type { PackageManifest } from '#/runner/check/check'
 
 /** An import that reaches a file of the project. */
 export type ProjectImport = {
-  /** The file it reaches, from the project's root, without its extension. */
+  /** The file it reaches, from the project's root; one no file on disk answers for is taken for a .ts. */
+  readonly file: string
+  /** The same file without its extension. */
   readonly target: string
+  /** The module as the source writes it. */
+  readonly module: string
   readonly line: number
   /** Whether it imports types alone. */
   readonly isType: boolean
@@ -23,8 +26,10 @@ export type ProjectImport = {
 
 const manifestSchema = z.object({ name: z.string().optional() })
 
-// The file a specifier names, from the project's root; none for a package the workspace does not hold
-const resolveTarget = (
+// The file a specifier names when no file on disk answers for it, a member the project has not
+// installed among them: a relative path, the package's own #/ or @/, or a member by its name; none for
+// a package the workspace does not hold
+const getNamedPath = (
   importer: string,
   specifier: string,
   packages: ReadonlyArray<PackageManifest>,
@@ -40,66 +45,53 @@ const resolveTarget = (
   const owner = packages.find(({ manifest }) => {
     const { name } = manifestSchema.parse(manifest)
 
-    return name !== undefined && specifier.startsWith(`${name}/`)
+    return name !== undefined && `${specifier}/`.startsWith(`${name}/`)
   })
   const name = owner && manifestSchema.parse(owner.manifest).name
 
-  return owner && name && posix.join(owner.path, 'src', specifier.substring(name.length + 1))
+  // A member named alone is its entry
+  return (
+    owner && name && posix.join(owner.path, 'src', specifier.substring(name.length + 1) || 'index')
+  )
 }
 
-// The specifier a node loads, and whether it loads types alone
-const getLoaded = (
-  node: ts.Node,
-): { readonly specifier: ts.Node; readonly isType: boolean } | undefined => {
-  if (ts.isImportDeclaration(node)) {
-    const { importClause, moduleSpecifier } = node
-    const bindings = importClause?.namedBindings
-    const isType =
-      importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword ||
-      (importClause?.name === undefined &&
-        bindings !== undefined &&
-        ts.isNamedImports(bindings) &&
-        bindings.elements.length > 0 &&
-        bindings.elements.every((element) => element.isTypeOnly))
+const EXTENSION = /\.[cm]?[jt]sx?$/
 
-    return { specifier: moduleSpecifier, isType }
-  }
+// The source of a file of a package's build: src/booking/request.ts for dist/booking/request.js
+const getSource = (path: string, findPackageFolder: (path: string) => string): string => {
+  const folder = findPackageFolder(path)
 
-  if (ts.isExportDeclaration(node))
-    return node.moduleSpecifier && { specifier: node.moduleSpecifier, isType: node.isTypeOnly }
-
-  const [argument] = ts.isCallExpression(node) ? node.arguments : []
-
-  return ts.isCallExpression(node) &&
-    node.expression.kind === ts.SyntaxKind.ImportKeyword &&
-    argument !== undefined
-    ? { specifier: argument, isType: false }
-    : undefined
+  return path.startsWith(`${folder}dist/`)
+    ? `${folder}src/${path.substring(`${folder}dist/`.length).replace(EXTENSION, '.ts')}`
+    : path
 }
 
 /**
- * The files of the project a source imports, re-exports or loads with import().
+ * The files of the project a source imports, re-exports, requires or loads with import().
  *
- * @param source - A parsed source.
+ * @param source - A source, its path from the project's root.
  * @param packages - The project's packages, each its folder and its package.json.
  */
 export const listImports = (
-  { path, file }: ParsedSource,
+  { path, text }: { readonly path: string; readonly text: string },
   packages: ReadonlyArray<PackageManifest>,
-): Array<ProjectImport> =>
-  collectNodes(file).flatMap((node) => {
-    const loaded = getLoaded(node)
+): Array<ProjectImport> => {
+  const resolveModules = getResolveModules()
+  const findPackageFolder = createFindPackageFolder(packages)
 
-    if (loaded === undefined || !ts.isStringLiteralLike(loaded.specifier)) return []
-    const target = resolveTarget(path, loaded.specifier.text, packages)
+  return listLoadedModules(path, text).flatMap(({ specifier, isType, line }) => {
+    const [resolved] = resolveModules?.(path, [specifier]) ?? []
 
-    return target === undefined
-      ? []
-      : [
-          {
-            target: target.replace(/\.(?:[cm]?[jt]s|tsx)$/, ''),
-            line: getLine(file, node),
-            isType: loaded.isType,
-          },
-        ]
+    // An installed package is no file of the project
+    if (resolved !== undefined && /(?:^|\/)(?:\.\.|node_modules)\//.test(resolved)) return []
+    const named =
+      resolved === undefined
+        ? getNamedPath(path, specifier, packages)
+        : getSource(resolved, findPackageFolder)
+
+    if (named === undefined) return []
+    const file = resolved !== undefined || EXTENSION.test(named) ? named : `${named}.ts`
+
+    return [{ file, target: file.replace(EXTENSION, ''), module: specifier, line, isType }]
   })
+}

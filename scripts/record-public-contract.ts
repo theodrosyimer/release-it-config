@@ -1,7 +1,7 @@
 /**
- * Records the public contract in `src/architecture/public-contract.schema.json`, which a test
- * compares with the contract on every run. Run it only for a deliberate change of the contract,
- * and commit the record with that change.
+ * Records the public contract in `src/architecture/public-contract.schema.json`, which
+ * fitness's contract-reference compares with the contract at every commit and in CI. Run it only
+ * for a deliberate change of the contract, and commit the record with that change.
  */
 import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'

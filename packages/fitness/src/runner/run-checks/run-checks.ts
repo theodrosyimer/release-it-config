@@ -1,6 +1,5 @@
 /**
- * THE FOLD that runs the checks (prd.json fitness/runner/run-checks; edec's
- * GATES-CHK-002, where it comes from).
+ * THE FOLD that runs the checks (prd.json fitness/runner/run-checks).
  *
  * One place owns the ordering, so no caller reintroduces it by hand: every
  * check a project's composition lists goes through it.
@@ -10,8 +9,9 @@
  */
 import { z } from 'zod'
 
+import { compareCodeUnits } from '#/helpers/compare-code-units/compare-code-units'
 import { isInScope } from '#/helpers/is-in-scope/is-in-scope'
-import type { AtRisk, Check, Failure, Notice, Package } from '#/runner/check/check'
+import type { AtRisk, Check, Failure, MatchedList, Notice, Package } from '#/runner/check/check'
 import { checkResultShape, createRuleFailure } from '#/runner/check/check'
 import type { Override } from '#/runner/fitness-config/fitness-config'
 import { FUNCTION_NAMES } from '#/runner/fitness-config/fitness-config'
@@ -44,6 +44,17 @@ export const runResultSchema = z
   .meta({ description: "What a run of a project's checks reports." })
 
 export type RunResult = z.infer<typeof runResultSchema>
+
+/** What the run made of a check's pending list. */
+export interface ListedByCheck extends MatchedList {
+  readonly name: string
+}
+
+/** What the fold gives: the run's result, and what the pending lists kept out of it. */
+export interface ChecksRun extends RunResult {
+  /** One per check that read its list; none when no check read one. */
+  readonly matched?: ReadonlyArray<ListedByCheck>
+}
 
 /** The rules of the fold, each failure's stable id. */
 export const RUN_CHECKS_RULES = [
@@ -105,17 +116,13 @@ const createNotInstalledFailure = (name: string, path: string): Failure =>
     see: 'skills/fitness/references/project-setup.md',
   })
 
-// Two texts in code-unit order, never a locale's collation, which a runtime upgrade can change
-// (CLAUDE.md: a byte-stable artifact orders by code unit)
-const compareCodeUnits = (first: string, second: string): number => {
-  if (first < second) return -1
-
-  return first > second ? 1 : 0
-}
-
 // Failures by rule, then path; failures of one rule and one path keep the order they came in
 const byRuleThenPath = (first: Failure, second: Failure): number =>
   compareCodeUnits(first.rule, second.rule) || compareCodeUnits(first.path, second.path)
+
+/** Failures in the order a run reports them: by rule, then path. */
+export const sortFailures = (failures: ReadonlyArray<Failure>): Array<Failure> =>
+  failures.toSorted(byRuleThenPath)
 
 // A record of a scoped run on the project (.) is its scope's: it goes on each folder of the scope
 const placeOnScope = <Record extends { readonly path: string }>(
@@ -178,11 +185,12 @@ export const runChecks = async (
   root: string,
   scope?: ReadonlyArray<string>,
   applicability?: Applicability,
-): Promise<RunResult> => {
+): Promise<ChecksRun> => {
   if (checks.length === 0) return { failures: [NO_CHECK_FAILURE], notices: [], passed: false }
 
   const failures: Array<Failure> = []
   const notices: Array<Notice> = []
+  const matched: Array<ListedByCheck> = []
   let passed = true
 
   for (const check of checks) {
@@ -221,6 +229,8 @@ export const runChecks = async (
         (failure) => !isProjectFailure(failure) && !isUnreadEntry(failure),
       )
       failures.push(...kept)
+
+      if (result.list !== undefined) matched.push({ name: check.name, ...result.list })
       notices.push(
         ...[
           ...result.failures
@@ -241,5 +251,10 @@ export const runChecks = async (
     }
   }
 
-  return { failures: failures.toSorted(byRuleThenPath), notices, passed }
+  return {
+    failures: sortFailures(failures),
+    notices,
+    passed,
+    ...(matched.length > 0 && { matched }),
+  }
 }

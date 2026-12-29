@@ -40,8 +40,7 @@ export interface StrykerStaticMutantsInput extends JudgedInput<StrykerStaticMuta
 }
 
 // Where each failure sends its reader: the gate the rule comes from
-const SEE_RULE =
-  'edec packages/gates/src/pipeline/mutation-cadence-faults/ (MUT-GAT-003); Stryker documentation, ignoreStatic'
+const SEE_RULE = 'Mutation Testing with Stryker, "Configuration"'
 
 // What each rule that read nothing leaves in its notice
 const NOTHING_READ = { 'static-mutants-run': 'no Stryker configuration could be imported' } as const

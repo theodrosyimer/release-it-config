@@ -1,16 +1,18 @@
 /**
  * What the checks need of each package the workspace declares, read from the disk: the packages
  * are those `pnpm-workspace.yaml` names, `<folder>/*` expanded to the folders holding a
- * `package.json` (deploy-platform's packages/gates, where it comes from).
+ * `package.json`.
  */
-import { existsSync, globSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import ts from 'typescript'
-import { parse } from 'yaml'
 import { z } from 'zod'
 
-import { isCopy } from '#/helpers/copy-marker/copy-marker'
+import {
+  listWorkspaceFolders,
+  readWorkspacePatterns,
+} from '#/helpers/read-workspace-patterns/read-workspace-patterns'
 
 /** The script that writes a package's recorded contract (rules/package-contract-and-its-reference.md). */
 export const RECORD_SCRIPT_PATH = 'scripts/record-public-contract.ts'
@@ -28,7 +30,6 @@ export type PackageFacts = {
   recordScriptSpecifiers: Array<string> | undefined
 }
 
-const workspaceSchema = z.object({ packages: z.array(z.string().min(1)).default([]) })
 const packageJsonSchema = z.object({ name: z.string().min(1), exports: z.unknown().optional() })
 
 /** Every module a file imports or re-exports, as written. */
@@ -69,29 +70,10 @@ const readPackage = (root: string, path: string): PackageFacts => {
  * @returns Each member's folder that holds a package.json, from the root, the setup's copy of
  *   the functions left out, in code-unit order.
  */
-export const listWorkspaceMembers = (root: string): Array<string> => {
-  const path = join(root, 'pnpm-workspace.yaml')
-  const { packages } = workspaceSchema.parse(
-    existsSync(path) ? parse(readFileSync(path, 'utf8')) : {},
+export const listWorkspaceMembers = (root: string): Array<string> =>
+  listWorkspaceFolders(root, readWorkspacePatterns(root)).filter((folder) =>
+    existsSync(join(root, folder, 'package.json')),
   )
-  // globSync reads no `!` pattern: pnpm's exclusions are its exclude
-  const excluded = packages
-    .filter((pattern) => pattern.startsWith('!'))
-    .map((pattern) => pattern.substring(1))
-  const included = packages.filter((pattern) => !pattern.startsWith('!'))
-  // globSync matches no folder for `.`, the root
-  const listed = [
-    ...(included.includes('.') ? ['.'] : []),
-    ...globSync(
-      included.filter((pattern) => pattern !== '.'),
-      { cwd: root, exclude: excluded },
-    ),
-  ]
-
-  return listed
-    .filter((member) => existsSync(join(root, member, 'package.json')) && !isCopy(root, member))
-    .sort()
-}
 
 /**
  * The packages of the workspace at a root, sorted by path.

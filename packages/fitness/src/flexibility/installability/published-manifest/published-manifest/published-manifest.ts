@@ -144,7 +144,7 @@ export const checkPublishedManifest = (
         fix: 'remove it from the pending list',
         see: 'rules/new-convention-ships-with-its-check.md',
       }),
-    ),
+    ).failures,
     // A rule that read nothing leaves a notice, never a failure
     notices:
       published.length > 0

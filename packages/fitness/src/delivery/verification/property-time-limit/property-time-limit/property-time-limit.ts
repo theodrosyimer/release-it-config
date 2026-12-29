@@ -68,7 +68,7 @@ export type PropertyTimeLimitInput = {
 }
 
 // Where each failure sends its reader: the note's wiring and the claim it rests on
-const SEE_RULE = 'property-based testing note, §6.1; claim-verification property-based-testing, L16'
+const SEE_RULE = 'Property-Based Testing in TypeScript, §6.1, Suggested Vitest wiring'
 
 // The timeout Vitest gives a test when nothing sets another
 const DEFAULT_TIMEOUT = 5000
@@ -252,9 +252,8 @@ export const checkPropertyTimeLimit = (input: PropertyTimeLimitInput): CheckResu
     }
   // Nothing says which timeout runs a file under a configuration Vitest cannot load
   const unread = input.unloaded.map((configuration) => dirname(configuration))
-  const sources = input.sources
-    .filter(({ path }) => unread.length === 0 || !isInScope(unread, path))
-    .map(parse)
+  const isRead = ({ path }: { readonly path: string }): boolean => !isInScope(unread, path)
+  const sources = input.sources.filter(isRead).map(parse)
 
   const breaches = [
     ...sources.flatMap((source) => getBreaches(source, input.projects)),
@@ -265,8 +264,9 @@ export const checkPropertyTimeLimit = (input: PropertyTimeLimitInput): CheckResu
   const unlisted = breaches.filter(
     (breach) => !input.pending.some((entry) => isListed(breach, entry)),
   )
+  // Nor that an entry under it is fixed: the rule did not run there
   const fixed = input.pending
-    .filter((entry) => !breaches.some((breach) => isListed(breach, entry)))
+    .filter((entry) => isRead(entry) && !breaches.some((breach) => isListed(breach, entry)))
     .map(({ path }): Breach => ({
       rule: 'delivery/verification/property-time-limit/pending-entry-fixed',
       path,
@@ -284,7 +284,7 @@ export const checkPropertyTimeLimit = (input: PropertyTimeLimitInput): CheckResu
       ...input.unloaded.map((path) => ({
         rule: 'delivery/verification/property-time-limit/time-limit-not-below-timeout',
         path,
-        message: 'Vitest could not load it, so the time limits under its folder were not checked',
+        message: `the rule did not run: ${path}, Vitest cannot load it`,
       })),
       ...(input.unloaded.length > 0 ||
       [...sources, ...input.projects.flatMap(({ setupFiles }) => setupFiles.map(parse))].some(

@@ -1,0 +1,130 @@
+[
+  {
+    "id": "rule-source",
+    "decision": "The rule: A test gives the code under test data a create…Fixture() built, never an object written in its place: a fixture is the one contract of a type's data",
+    "reason": "AGENTS.md, 'The owner's notes are the source of truth for the rules and for the fitness functions'",
+    "evidence": "The owner's rule, the global CLAUDE.md, Testing; its source is write-tests' validate-tests.sh, and the owner's choice, 2026-12-22; the function was built from plan.md's row WT-2; The owner's yes to the spec, 2026-12-23",
+    "refused": []
+  },
+  {
+    "id": "what-it-reads",
+    "decision": "In each test, the arguments of a function the test imports from the project's own code, and of a method of an instance it builds from an imported class, followed to a constant of the file: an object that holds a value of its own, a text, a number, a boolean, a null or a list or an object of them; a fixture, a fake or a driver is no code under test",
+    "reason": "The scenarios 'Correct code' and 'A breach'",
+    "evidence": "The owner's yes to the spec, 2026-12-23",
+    "refused": [
+      {
+        "option": "Report an object of names alone, decide({ command, state })",
+        "reason": "It names its arguments and holds no data"
+      },
+      {
+        "option": "Report what a constructor is given",
+        "reason": "A handler is built from its ports, which are fakes and no data"
+      }
+    ]
+  },
+  {
+    "id": "applies-to",
+    "decision": "The function applies to a package that declares vitest",
+    "reason": "AGENTS.md, 'The setup installs only the functions a project needs'",
+    "evidence": "src/runner/compose-checks/compose-checks.ts",
+    "refused": []
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "literal-given: delivery.verification, also maintainability.analysability",
+    "reason": "The note's §8, first item; candidates row WT-2's characteristics",
+    "evidence": "candidates row WT-2",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkTestData returns; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/delivery/verification/test-data",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity intentional (a rule a note states)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "candidates row WT-2",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Relevant: the tests still prove what they did; each change of a type costs more of them",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "candidates row WT-2, tier relevant, accepted by the owner on 2026-12-20",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. Its cost: one parse of each test; its scenarios run in a few milliseconds each (2026-12-23)",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "vitest run src/delivery/verification/test-data, 2026-12-23",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no source file: 'the check read no source file: an empty read is a broken read'",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenario 'A project with no source'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (TEST_DATA_RULES), the file, the problem with what it costs, the fix and where the rule is stated",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenario 'A breach'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: one breach fails",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "candidates row WT-2",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: what states the rule changes. Each review asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "the global CLAUDE.md, Testing (\"Fixtures are contracts … no floating literals\")",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Rules: literal-given — breach 'A breach', correct 'Correct code'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the files — 'A project with no source'; the pending list, empty in every scenario but its two. A rule that read nothing leaves a notice: 'A rule that read nothing'",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "test-data.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "literal-given reads what 'what-it-reads' says; no-source-read reads the files (its job is the empty read); pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'",
+    "evidence": "test-data.ts, judge",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "literal-given leaves a notice, `the rule read nothing: no source is a test`; none when the check read no source file. no-source-read and pending-entry-fixed leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
+    "evidence": "The scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-23",
+    "reason": "The date of the function's last review, which the runner's review reminder reads",
+    "evidence": "2026-12-23: built from its spec, the owner's yes to the spec, 2026-12-23, its §8 checklist answered",
+    "refused": []
+  }
+]

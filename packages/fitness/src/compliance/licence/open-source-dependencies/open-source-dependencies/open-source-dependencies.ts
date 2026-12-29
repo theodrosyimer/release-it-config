@@ -107,10 +107,12 @@ const isListed = (breach: Breach, entry: PendingEntry): boolean =>
  *
  * @param root - The project's root.
  * @param pending - The failures the project's pending list names, each its rule and its path.
+ * @param judged - The packages it judges, by their folders: every one, unless given.
  */
 export const checkOpenSourceDependencies = (
   root: string,
   pending: ReadonlyArray<PendingEntry>,
+  judged?: ReadonlyArray<string>,
 ): CheckResult => {
   const packages = readPackageManifests(root).map(({ path, manifest }) => ({
     path,
@@ -131,7 +133,9 @@ export const checkOpenSourceDependencies = (
       notices: [],
     }
 
-  const breaches = packages.flatMap((dependent) => getBreaches(dependent, packages))
+  const breaches = packages
+    .filter(({ path }) => judged === undefined || judged.includes(path))
+    .flatMap((dependent) => getBreaches(dependent, packages))
   const unlisted = breaches.filter((breach) => !pending.some((entry) => isListed(breach, entry)))
   const fixed = pending
     .filter((entry) => !breaches.some((breach) => isListed(breach, entry)))

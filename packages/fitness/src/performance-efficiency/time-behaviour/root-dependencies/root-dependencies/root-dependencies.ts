@@ -49,7 +49,8 @@ export const ROOT_DEPENDENCIES_INPUTS = [
 export type PendingEntry = { readonly rule: RootDependenciesRule; readonly path: string }
 
 // Where each failure sends its reader: turbo's reason, and the measurement this rule rests on
-const SEE_RULE = 'turbo, RootInternalDepChanged; root-dependencies.decisions.json, claim-source'
+const SEE_RULE =
+  'packages/fitness/src/performance-efficiency/time-behaviour/root-dependencies/root-dependencies/root-dependencies.decisions.json, rule-source'
 
 // fitness's own copy: the root depends on it so its bin runs, and it changes only at a setup
 const FITNESS_COPY = '@repo/fitness'

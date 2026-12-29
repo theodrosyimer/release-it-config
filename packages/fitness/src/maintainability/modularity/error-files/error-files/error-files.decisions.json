@@ -1,7 +1,7 @@
 [
   {
     "id": "rule-source",
-    "decision": "The rule is the owner's: Two error classes or more sit in a <name>.errors.ts, never in the file that uses them; one alone may stay there",
+    "decision": "The rule: Two error classes or more sit in a <name>.errors.ts, never in the file that uses them; one alone may stay there",
     "reason": "AGENTS.md, 'The owner's notes are the source of truth for the rules and for the fitness functions'",
     "evidence": "The owner's rule, code-architecture, ERRORS (owner, 2026-12-22); its source is edec's packages/errors/src/errors.archunit.test.ts, ERRORS-ARC-001, its third test; the function was built from plan.md's row EA-3; The owner's yes to the spec, 2026-12-23",
     "refused": []

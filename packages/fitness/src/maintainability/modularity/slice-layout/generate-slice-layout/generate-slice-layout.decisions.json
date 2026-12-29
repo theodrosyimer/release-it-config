@@ -1,0 +1,116 @@
+[
+  {
+    "id": "note-is-read-never-written",
+    "decision": "The generator reads docs/code-architecture.md, the copy note-copies keeps of the owner's code-architecture note, and writes only slice-layout.json beside itself; nothing here writes the note",
+    "reason": "The owner's notes are the source of truth and are never altered without the owner's consent (owner, 2026-12-12)",
+    "evidence": "generate-slice-layout.ts: the import.meta.main block reads docs/code-architecture.md and writes slice-layout.json alone; note-copies.config.ts",
+    "refused": ["markers added to the note to guide the parse"]
+  },
+  {
+    "id": "trees-of-the-slices-section",
+    "decision": "It reads the fenced trees between the heading '### `slices/{slice}/`' and the next '### ' heading, and from each tree only its top-level entries: a file of the slice or a folder",
+    "reason": "That section holds the four slice trees (state change, state view, automation, translation); a nested entry, frontend/'s files, is not a slice's own kind",
+    "evidence": "generate-slice-layout.ts: getSliceSection, getTreeEntries; prd.json scenario 'The note's slice trees'",
+    "refused": []
+  },
+  {
+    "id": "prefix-by-most-common-segment",
+    "decision": "Each tree's prefix is the first name segment most of its files share; a file with another first segment is a file name of its own (prd.json)",
+    "reason": "A view slice's folder, view-booking-detail, is not its files' prefix, booking-detail: only the files tell it",
+    "evidence": "generate-slice-layout.ts: getPrefix; slice-layout.json: fileNames is [\"prd.json\"]",
+    "refused": ["the folder name as the prefix, which makes every file of a view slice a file name"]
+  },
+  {
+    "id": "kinds-by-placeholder",
+    "decision": "Kinds the note names after a placeholder are taken from the whole note: {name}. and {event}. kinds are named after something else than the slice, <slice-name>. kinds are the TDD records, <file>. kinds are records beside a file",
+    "reason": "The note states those kinds in prose and in other trees (ports, entities, socket subscriptions, records), not in the slice trees",
+    "evidence": "generate-slice-layout.ts: placeholderKinds; prd.json scenarios 'Kinds named after something else', 'TDD records', 'Records beside a file'",
+    "refused": []
+  },
+  {
+    "id": "no-placeholder-test-kind",
+    "decision": "A placeholder kind ending in test.ts ({name}.test.ts, <file>.test.ts) is dropped",
+    "reason": "A slice's test kinds are its trees' (owner, 2026-12-12); a general test kind would let any file's test into a slice, decide.test.ts among them",
+    "evidence": "generate-slice-layout.ts: the filter in placeholderKinds; prd.json scenarios 'Kinds named after something else' and 'Records beside a file'",
+    "refused": []
+  },
+  {
+    "id": "empty-read-refused",
+    "decision": "A note with no slice tree is refused: 'the note holds no slice tree: an empty read is a broken read'",
+    "reason": "The fitness-functions reference note, §6.2: a rule whose read matches nothing passes vacuously; an empty layout would report every file",
+    "evidence": "prd.json scenario 'A note with no slice tree'",
+    "refused": []
+  },
+  {
+    "id": "byte-stable-output",
+    "decision": "Every list is distinct and sorted by code unit, and the file is JSON.stringify's output with two-space indent and a final newline; oxfmt.config.ts ignores the file, since oxfmt puts a short array on one line and would break the byte comparison",
+    "reason": "The global CLAUDE.md: a byte-stable generated artifact orders by code unit, never by a locale collation",
+    "evidence": "generate-slice-layout.ts: toSortedSet; oxfmt.config.ts: ignorePatterns; prd.json scenario 'The data written from the note', which compares slice-layout.json with the generator's output on the note's copy",
+    "refused": ["localeCompare"]
+  },
+  {
+    "id": "copy-kept-by-note-copies",
+    "decision": "The note reaches this repository as docs/code-architecture.md, written by `pnpm notes:sync` (@thyi/note-copies 0.1.0); `pnpm check` runs `note-copies copy check` first, which fails a copy that drifted from the note, and the tests read the copy, never the vault",
+    "reason": "The owner, 2026-12-12: note-copies is the tool for a note copied into a repository; a test that reads ~/Dropbox fails on every machine without the vault",
+    "evidence": "note-copies.config.ts; package.json: notes:check, notes:sync, check; generate-slice-layout.integration.test.ts: COPY_PATH",
+    "refused": ["a test reading ~/Dropbox/notes", "a vault-copies check rebuilt here"]
+  },
+  {
+    "id": "requirements-table-parsed",
+    "decision": "The generator reads the table under '## What each file requires' to the next '## ' heading, its rows after the header and the separator: the file is the first backticked name of the first cell, and a second one its folder; each requirement group, between semicolons, gives one requirement per backticked name, or one met by any of them when it joins them with 'or'; its place is the folder its last words name ('in `infrastructure/`'), the slice when it says 'the slice's', else beside the file",
+    "reason": "The table is the owner's note, written for people: the generator reads its sentences as written, never a format added to the note for it",
+    "evidence": "generate-slice-layout.ts: getRequirementRows, parseRequirementRow, parseRequirementGroup; prd.json slice fitness/maintainability/modularity/file-requirements-data",
+    "refused": ["markers added to the note to guide the parse"]
+  },
+  {
+    "id": "no-requirements-table-refused",
+    "decision": "A note with slice trees and no requirements table is refused: 'the note holds no requirements table: an empty read is a broken read'",
+    "reason": "The fitness-functions reference note, §6.2: an empty read would pass every file",
+    "evidence": "prd.json scenario 'A note with no requirements table'",
+    "refused": []
+  },
+  {
+    "id": "context-section-parsed",
+    "decision": "The generator reads the section '## Bounded contexts' to the next '## ' heading: each '### ' heading whose first backticked name holds a slash gives a context folder, its first segment ('slices/{slice}/' gives slices); a heading naming a file ('glossary.json') gives the files its tree names at the start of a line",
+    "reason": "The note gives each of a context's folders its own heading, and the glossary its tree; the trees inside the folders are other rules",
+    "evidence": "generate-slice-layout.ts: getContextSection, getContextEntries; prd.json scenario 'The bounded contexts section'",
+    "refused": []
+  },
+  {
+    "id": "no-contexts-refused",
+    "decision": "A note with no bounded contexts section is refused: 'the note holds no bounded contexts section: an empty read is a broken read'",
+    "reason": "The fitness-functions reference note, §6.2: an empty list of a context's folders would report every folder",
+    "evidence": "prd.json scenario 'A note with no bounded contexts section'",
+    "refused": []
+  },
+  {
+    "id": "context-trees-parsed",
+    "decision": "For each '### ' heading of the bounded contexts section that names a folder, slices/ aside, the generator reads the first fenced tree under it: each branch, at the depth its four-character steps give, is a folder (a name ending with a slash) or a file's kind, its name after the first dot (`port.ts` of `listing-gateway.port.ts`, `ts` of `compare-scenarios.ts`); a folder heading with no tree is refused",
+    "reason": "A file's kind is its role suffix (rules/naming-conventions.md: `kebab-case.suffix.ts`); the slices' trees have their own reading, by the slice's prefix",
+    "evidence": "generate-slice-layout.ts: parseTree, getContextTrees; prd.json slice fitness/maintainability/modularity/context-trees-data",
+    "refused": []
+  },
+  {
+    "id": "kinds-in-a-folder-comment",
+    "decision": "A tree's folder also holds the kinds its comment names after a placeholder, on its branch line or the comment lines below it: store/'s '({screen}.reducer.ts)' gives reducer.ts; a file's comment adds nothing",
+    "reason": "The note names some kinds of a folder in its comment rather than as a branch; the screen's reducer is one",
+    "evidence": "generate-slice-layout.ts: getCommentKinds, COMMENT_KIND; prd.json slice fitness/maintainability/modularity/tree-comment-kinds-data",
+    "refused": []
+  },
+  {
+    "id": "option-b-tree-parsed",
+    "decision": "The generator reads the first fenced tree under the heading '### Option B' to the next heading: its root line (packages/frontend/src/) is the package's root; of the root's folders, the first whose path does not start with shared/ is a module, read as the note's example of every module; of that module's folders, the one the bounded contexts section does not name (not infrastructure/ or shared/) is a screen, read as the example of every screen, and leaves the module's tree",
+    "reason": "plan.md, step 1 as of commit 755ca0b (owner, 2026-12-13): the frontend team's package is laid out as the note's option B tree, {module}/{screen}/ with handlers/, view-models/ and store/, infrastructure/ and shared/; the tree names booking/ and booking-detail/ as examples, and the note's own context headings say which of a module's folders are no screen",
+    "evidence": "generate-slice-layout.ts: getOptionBSection, parseFrontendPackage; prd.json scenario 'The option B tree'",
+    "refused": [
+      "the module and screen named by the tree's example names, booking/ and booking-detail/, which a project's own names never match"
+    ]
+  },
+  {
+    "id": "no-option-b-refused",
+    "decision": "A note with no option B tree is refused, 'the note holds no option B tree: an empty read is a broken read', and so is an option B tree whose module holds no folder but those the context section names, 'the note's option B tree gives a module no screen: an empty read is a broken read'",
+    "reason": "The fitness note, §6.2: a read that finds nothing must fail, or the check reads an empty layout and passes every package",
+    "evidence": "prd.json scenarios 'A note with no option B tree' and 'An option B tree whose module holds no screen'",
+    "refused": []
+  }
+]

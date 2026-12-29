@@ -1,8 +1,8 @@
 [
   {
-    "id": "edec-source",
-    "decision": "The rule is one of edec's own gates, written for every project: What a package grants agrees with what it declares: a package it could publish under an open-source licence holds that licence's LICENSE file, and one that declares UNLICENSED grants nothing and cannot be published",
-    "reason": "test-config's plan.md, edec's own checks: each that generalizes moves here (owner, 2026-12-21)",
+    "id": "rule-source",
+    "decision": "The rule: What a package grants agrees with what it declares: a package it could publish under an open-source licence holds that licence's LICENSE file, and one that declares UNLICENSED grants nothing and cannot be published",
+    "reason": "A project's own check that generalizes moves here (owner, 2026-12-21)",
     "evidence": "edec packages/gates/src/licence/licence-boundary/licence-boundary.md; ISO/IEC 5230:2020, 3.3.2; plan.md, EC-8; the owner's yes to the spec, 2026-12-22",
     "refused": []
   },
@@ -39,7 +39,7 @@
   },
   {
     "id": "checklist-dimensions",
-    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent (a fault edec met)",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity emergent (a fault a project met)",
     "reason": "The note's §8, third item, and its §2",
     "evidence": "candidates row EC-8",
     "refused": []
@@ -74,7 +74,7 @@
   },
   {
     "id": "checklist-failure-message",
-    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (LICENCE_FILE_RULES), the file or the package, the problem with what it costs, the fix and its source",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (LICENCE_FILE_RULES), the file or the package, the problem with what it costs, the fix and where the rule is stated",
     "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
     "evidence": "The scenario 'A breach'",
     "refused": []
@@ -88,7 +88,7 @@
   },
   {
     "id": "checklist-periodic-review",
-    "decision": "Reviewed at least once a year, and when an event calls for it: edec changes its gate. Each review reads that gate again and asks the note's four questions (§3.6)",
+    "decision": "Reviewed at least once a year, and when an event calls for it: the rule or a tool it reads changes. Each review asks the note's four questions (§3.6)",
     "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
     "evidence": "edec packages/gates/src/licence/licence-boundary/licence-boundary.md; ISO/IEC 5230:2020, 3.3.2",
     "refused": []

@@ -10,6 +10,7 @@ import { z } from 'zod'
 
 import { isInScope } from '#/helpers/is-in-scope/is-in-scope'
 import { listFilesOnDisk } from '#/helpers/list-files-on-disk/list-files-on-disk'
+import { createRunMemory } from '#/helpers/run-memory/run-memory'
 
 // What the program that asks Vitest answers
 const vitestProjectSchema = z.object({
@@ -45,13 +46,11 @@ export const NAMED_CONFIGURATION = /^vitest\.config\.[^.]+\.[cm]?[jt]s$/
 export const listConfigurations = (root: string, name = CONFIGURATION_NAME): Array<string> =>
   listFilesOnDisk(root).filter((path) => name.test(basename(path)))
 
-/**
- * Asks the project's own Vitest, in a process of its own, for the projects of the configurations
- * given or for their tests, and gives its answer unread.
- */
-export const askVitestProgram = (
+type VitestQuestion = 'projects' | 'parsed-tests' | 'loaded-tests'
+
+const startVitestProgram = (
   root: string,
-  kind: 'projects' | 'parsed-tests' | 'loaded-tests',
+  kind: VitestQuestion,
   configurations: ReadonlyArray<string>,
 ): unknown => {
   const answer = spawnSync(
@@ -72,6 +71,22 @@ export const askVitestProgram = (
 
   return JSON.parse(answer.output[3] ?? '')
 }
+
+// A question asked again in one check run is answered once: each start of the program loads Vitest
+const rememberAnswer = createRunMemory<unknown>()
+
+/**
+ * Asks the project's own Vitest, in a process of its own, for the projects of the configurations
+ * given or for their tests, and gives its answer unread.
+ */
+export const askVitestProgram = (
+  root: string,
+  kind: VitestQuestion,
+  configurations: ReadonlyArray<string>,
+): unknown =>
+  rememberAnswer([root, kind, ...configurations].join('\n'), () =>
+    startVitestProgram(root, kind, configurations),
+  )
 
 /**
  * The projects each Vitest configuration of the project resolves to.

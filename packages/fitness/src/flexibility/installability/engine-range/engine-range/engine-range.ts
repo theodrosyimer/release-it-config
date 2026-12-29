@@ -42,7 +42,7 @@ export interface EngineRangeInput extends JudgedInput<EngineRangeRule> {
 
 // Where each failure sends its reader: the verified claim the rule rests on
 const SEE_RULE =
-  'claim-verification nestjs-12-boundary-validation, L31; probes/11-package-metadata.ts'
+  'packages/fitness/src/flexibility/installability/engine-range/engine-range/engine-range.decisions.json, rule-source'
 
 // What each rule that read nothing leaves in its notice
 const NOTHING_READ = {

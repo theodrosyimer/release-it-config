@@ -47,7 +47,7 @@ export interface LicenceFileInput extends JudgedInput<LicenceFileRule> {
 
 // Where each failure sends its reader: the gate the rule comes from
 const SEE_RULE =
-  'edec packages/gates/src/licence/licence-boundary/licence-boundary.md; ISO/IEC 5230:2020, 3.3.2'
+  'packages/fitness/src/compliance/licence/licence-file/licence-file/licence-file.decisions.json, rule-source'
 
 // What each rule that read nothing leaves in its notice
 const NOTHING_READ = {

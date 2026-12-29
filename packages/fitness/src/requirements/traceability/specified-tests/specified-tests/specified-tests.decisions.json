@@ -1,0 +1,133 @@
+[
+  {
+    "id": "rule-source",
+    "decision": "The rule: Every test comes from a spec: it sits under the scenario, the guarantee or the invariant of a prd.json that asks for it, directly under its slice id or its invariant id, unless it is of a kind that needs none; never is a test written to satisfy the code. Needs none: a property test (the property note, §3.5: derived from the architecture, not from prd.json); the test of a screen's store or formatter (the frontend note, §4, 'Which tests need a scenario'); a test of core/, of shared/helpers/, of packages/config/, of packages/design-system-tokens/ and, until its scenarios are ruled, of packages/ui/ (the owner, 2026-12-25). Every other test needs one, an integration test and an end-to-end test wherever they sit, a frontend handler's, a ViewModel's and a screen component's among them. A test of any kind that names a block names one a prd.json holds. A test Vitest does not run can sit under none",
+    "reason": "AGENTS.md, 'The owner's notes are the source of truth for the rules and for the fitness functions'",
+    "evidence": "rules/naming-conventions.md, 'Test names'; rules/specs-before-tests-for-existing-code.md; the notes named in the rule; the owner's yes to the spec, 2026-12-24, and to its amended scenarios, 2026-12-25",
+    "refused": []
+  },
+  {
+    "id": "what-it-reads",
+    "decision": "Every prd.json, whatever its slices' status, and every test the project's own Vitest names, whatever folder holds it, a skipped one too; and the test files of another runner by their name, <name>.test.<extension of a program>. Not judged: a TypeScript test no Vitest project runs, which vitest-membership reports",
+    "reason": "The scenarios of prd.json fitness/requirements/traceability/specified-tests",
+    "evidence": "specified-tests.ts",
+    "refused": [
+      {
+        "option": "The slices whose status is done, as test-names reads them",
+        "reason": "A slice is planned while its tests are written, so each of its tests would fail"
+      }
+    ]
+  },
+  {
+    "id": "how-the-tests-are-read",
+    "decision": "A full run asks the project's own Vitest: from the text of its files first, then with the files loaded, only when a test the pending list does not name is under no scenario. A scoped run starts no Vitest: it reads the text of the test files in its folders and of the scenarios files they call, and leaves a notice for a title the text does not give. A file whose tests a function of another file declares shows none in its text: a full run judges it when it loads the files",
+    "reason": "Loading takes several times as long as reading, and a title may be built as its file loads",
+    "evidence": "The scenarios 'A scenario title built when the file loads', 'A title a scoped run cannot judge' and 'A scenario declared in a shared scenarios file'; located-tests.ts, read-file-tests.ts",
+    "refused": []
+  },
+  {
+    "id": "applies-to",
+    "decision": "The function declares no appliesTo: it runs on every project",
+    "reason": "Any project may hold a test, in a package or beside them all; one with no prd.json leaves a notice",
+    "evidence": "The scenarios 'A test outside src/' and 'A project with no prd.json'",
+    "refused": []
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "requirements.traceability for each rule: a test under no scenario links to no requirement",
+    "reason": "The note's §8, first item",
+    "evidence": "The scenarios, each naming it",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkSpecifiedTests returns; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/requirements/traceability/specified-tests",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate, and each edit, scoped); result static (no fault allowed but the listed ones); invocation automated; proactivity intentional (a rule the owner states)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "rules/naming-conventions.md, 'Test names'",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Key, proposed: test-names, which links a scenario to its test, is key, and this is the same link read from the test",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "src/runner/compose-checks/compose-checks.ts, requirements/traceability/test-names",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the edit and at the commit stage. Its cost, in a full run: the project's Vitest, whose answer the run keeps for code-without-spec, which asks it the same; in a scoped run, one parse of each test file of its folders",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "handoff.md, Measured",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when Vitest finds no test and no configuration says why; a project with no prd.json leaves a notice",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenarios 'Vitest finds no test' and 'A project with no prd.json'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list. A listed file may gain a test under no scenario unseen: the list names a file, never a test",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (SPECIFIED_TESTS_RULES), the test file, the test by its titles and the block it names, the fix and where the rule is stated",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenarios 'A test under no scenario', 'A test of an invented scenario' and 'A test file of another runner'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: one test fails",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "rules/specs-before-tests-for-existing-code.md",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: the rule that states it changes. Each review reads it again and asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "rules/naming-conventions.md, 'Test names'",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Rules: test-without-scenario — breach 'A test under no scenario', correct 'Every test sits under its spec, or needs none'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the tests — 'Vitest finds no test'; the prd.json files — 'A project with no prd.json'; the pending list, empty in every scenario but its own",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "specified-tests.test.ts and specified-tests.integration.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "test-without-scenario reads the tests, the prd.json files and the test files of another runner; no-test-read reads the tests (its job is the empty read); pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'",
+    "evidence": "specified-tests.ts",
+    "refused": []
+  },
+  {
+    "id": "notices",
+    "decision": "test-without-scenario leaves `the rule read nothing: the project holds no prd.json`. A test Vitest could not read, one named after what an unread prd.json may hold and one whose title its text does not give are not judged, and neither is the pending entry of their file: a notice names the configuration or the test file, the prd.json, or the test file",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'); what was not read proves nothing, neither a fault nor its repair",
+    "evidence": "The scenarios 'A project with no prd.json', 'Tests Vitest cannot read', 'A listed file whose prd.json cannot be read' and 'A title a scoped run cannot judge'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-25",
+    "reason": "The date of the function's last review, which the runner's review reminder reads",
+    "evidence": "2026-12-25: built from its spec, the owner's yes to the spec, 2026-12-24, its §8 checklist answered",
+    "refused": []
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "rule": "interaction-capability/user-error-protection/destructive-action/flag-not-declared",
+    "path": "."
+  },
+  {
+    "rule": "interaction-capability/user-error-protection/destructive-action/refusal-not-declared",
+    "path": "."
+  },
+  {
+    "rule": "interaction-capability/user-error-protection/destructive-action/scenario-missing",
+    "path": "."
+  }
+]

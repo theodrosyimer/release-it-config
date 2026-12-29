@@ -1,0 +1,126 @@
+[
+  {
+    "id": "rule-source",
+    "decision": "The rules: No module mock ever, and vi.fn() only for a React component's callback props. Both were workspace architecture's, and are a function of their own now",
+    "reason": "AGENTS.md, 'The owner's notes are the source of truth for the rules and for the fitness functions'; one concern per function",
+    "evidence": "The global CLAUDE.md, Testing, 'No mocks ever' and 'vi.fn() ONLY for React component callback props'; the owner's yes to the spec, 2026-12-24",
+    "refused": []
+  },
+  {
+    "id": "what-it-reads",
+    "decision": "The TypeScript and JavaScript files under each package's src/, and their calls of the form <object>.<method>(): vi.mock, vi.doMock and jest.mock anywhere, vi.fn in a file that does not end in .tsx. A text that names none of the three methods is not parsed for a breach",
+    "reason": "The scenarios of prd.json fitness/maintainability/testability/test-mocks",
+    "evidence": "test-mocks.ts, judge",
+    "refused": []
+  },
+  {
+    "id": "applies-to",
+    "decision": "The function applies to a package that holds code under its src/",
+    "reason": "AGENTS.md, 'The setup installs only the functions a project needs'",
+    "evidence": "src/runner/compose-checks/compose-checks.ts, holdsCode",
+    "refused": [
+      {
+        "option": "A package that declares vitest or jest",
+        "reason": "A member may run the tests of a runner the root alone declares"
+      }
+    ]
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "module-mock, function-mock-outside-a-component-test: maintainability.testability. A test that mocks a module proves what the mock answers, not what the code does",
+    "reason": "The note's §8, first item",
+    "evidence": "The scenarios, each naming maintainability.testability",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkTestMocks returns; no failure passes, and the same inputs give the same failures",
+    "reason": "The note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/maintainability/testability/test-mocks",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate); result static (no fault allowed but the listed ones); invocation automated; proactivity intentional (a rule the owner states)",
+    "reason": "The note's §8, third item, and its §2",
+    "evidence": "The global CLAUDE.md, Testing",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Key, proposed: workspace architecture, which held both rules, is key, so moving them loosens nothing",
+    "reason": "The note's §8, fourth item, and §2.2",
+    "evidence": "workspace-architecture.decisions.json, checklist-tier",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the commit stage. Its cost: one parse of each file that names a mock, and of the files read until one makes a call",
+    "reason": "The note's §8, fifth item, and §6.7",
+    "evidence": "test-mocks.ts, judge",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when it reads no source file: 'the check read no source file: an empty read is a broken read'; both rules leave a notice when no file makes a call",
+    "reason": "The note's §8, sixth item, and §6.2",
+    "evidence": "The scenarios 'A project with no source' and 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "Per file it catches absolute breaches; across the project the pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list",
+    "reason": "The note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'A fault the pending list names' and 'A listed fault that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (TEST_MOCKS_RULES), the file, the call, the fix and where the rule is stated",
+    "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenario 'A module mock or a function mock outside a component test'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: one breach fails",
+    "reason": "The note's §8, ninth item, and §6.9",
+    "evidence": "The global CLAUDE.md, Testing",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when an event calls for it: the owner's rules on tests change. Each review reads them again and asks the note's four questions (§3.6)",
+    "reason": "The note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "The global CLAUDE.md, Testing",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Rules: module-mock and function-mock-outside-a-component-test — breach 'A module mock or a function mock outside a component test', correct 'A function mock in a component test' and 'A call that is no mock'; the pending list — breach 'A listed fault that is fixed', correct 'A fault the pending list names'. Nothing read, per input: the files — 'A project with no source'; the calls — 'A rule that read nothing'; the pending list, empty in every scenario but its two",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "test-mocks.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "module-mock and function-mock-outside-a-component-test read the calls of the form <object>.<method>(); no-source-read reads the files (its job is the empty read); pending-entry-fixed reads the pending list",
+    "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure'",
+    "evidence": "test-mocks.ts, judge",
+    "refused": []
+  },
+  {
+    "id": "notices-for-empty-rules",
+    "decision": "module-mock and function-mock-outside-a-component-test each leave the notice `the rule read nothing: the members' files make no call`; none when the check read no source file. no-source-read and pending-entry-fixed leave none",
+    "reason": "The owner, 2026-12-13 (AGENTS.md, 'A rule that read nothing leaves a notice, never a failure')",
+    "evidence": "The scenario 'A rule that read nothing'",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-24",
+    "reason": "The date of the function's last review, which the runner's review reminder reads",
+    "evidence": "2026-12-24: built from its spec, the owner's yes to the spec, 2026-12-24, its §8 checklist answered",
+    "refused": []
+  }
+]

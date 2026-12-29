@@ -11,6 +11,8 @@ import type {
 export interface MembershipAnswer extends VitestAnswer {
   /** The projects of the configurations a script names, asked for the tests no other project runs. */
   readonly aside: ReadonlyArray<VitestProject>
+  /** Those of them Vitest cannot load, each from the root. */
+  readonly asideUnloaded: ReadonlyArray<string>
 }
 
 /**
@@ -23,6 +25,11 @@ export const askVitest = (root: string, tests: ReadonlyArray<string>): Membershi
   const answer = readVitestProjects(root, tests)
   const run = new Set(answer.projects.flatMap(({ testFiles }) => testFiles))
   const lost = tests.filter((test) => !run.has(test))
+  const { projects: aside, unloaded: asideUnloaded } = readVitestProjects(
+    root,
+    lost,
+    NAMED_CONFIGURATION,
+  )
 
-  return { ...answer, aside: readVitestProjects(root, lost, NAMED_CONFIGURATION).projects }
+  return { ...answer, aside, asideUnloaded }
 }

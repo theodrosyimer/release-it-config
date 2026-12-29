@@ -63,7 +63,7 @@ const SEE_EMPTY = 'fitness-functions reference, §6.2, silent passes on empty ma
 
 // A noun then a verb, each one lowercase word, kebab-case when it must hold two (the note, §3:
 // test-plan compile)
-const WORD = '[a-z]+(?:-[a-z]+)*'
+const WORD = '[a-z][a-z0-9]*(?:-[a-z0-9]+)*'
 
 const NOUN_VERB = new RegExp(`^${WORD} ${WORD}$`)
 
@@ -133,8 +133,10 @@ export const checkCommandGrammar = (
       message: 'the rule read nothing: the command line records no command',
     }))
 
-  return {
-    failures: applyPendingList(failures, pending, (path) =>
+  const applied = applyPendingList(
+    failures,
+    pending,
+    (path) =>
       createRuleFailure(COMMAND_GRAMMAR_CHARACTERISTICS_BY_RULE, {
         rule: 'interaction-capability/learnability/command-grammar/pending-entry-fixed',
         path,
@@ -142,7 +144,18 @@ export const checkCommandGrammar = (
         fix: 'remove it from the pending list',
         see: SEE_PENDING,
       }),
-    ),
-    notices,
-  }
+    // A command line its contract does not record names no command to read
+    failures
+      .filter(
+        ({ rule }) =>
+          rule === 'interaction-capability/learnability/command-grammar/command-line-not-recorded',
+      )
+      .map((by) => ({
+        rule: 'interaction-capability/learnability/command-grammar/command-not-noun-verb',
+        path: by.path,
+        by,
+      })),
+  )
+
+  return { failures: applied.failures, notices: [...applied.notices, ...notices] }
 }

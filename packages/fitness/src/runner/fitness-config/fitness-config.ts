@@ -13,10 +13,15 @@ export const FUNCTION_NAMES = [
   'maintainability/modularity/slice-layout',
   'maintainability/modularity/cohesion',
   'maintainability/modularity/workspace-architecture',
+  'maintainability/modularity/context-independence',
+  'maintainability/modularity/barrel-files',
   'maintainability/modularity/package-contract',
   'maintainability/analysability/naming',
   'requirements/traceability/test-names',
   'requirements/traceability/contract-reference',
+  'requirements/traceability/code-without-spec',
+  'requirements/traceability/specified-tests',
+  'requirements/traceability/spec-validity',
   'security/authenticity/session-identity',
   'security/confidentiality/owner-scoped-queries',
   'maintainability/analysability/decorated-handlers',
@@ -28,7 +33,9 @@ export const FUNCTION_NAMES = [
   'security/integrity/project-purity',
   'security/integrity/evolve-purity',
   'maintainability/analysability/fixture-exports',
+  'maintainability/testability/test-mocks',
   'maintainability/testability/injected-time',
+  'maintainability/testability/workflow-scripts',
   'security/integrity/pure-assign',
   'performance-efficiency/time-behaviour/root-dependencies',
   'compliance/licence/open-source-dependencies',
@@ -100,6 +107,8 @@ export const FUNCTION_NAMES = [
   'delivery/verification/exhaustive-arbitrary',
   'security/integrity/pure-rehydration',
   'security/integrity/replayable-machine',
+  'performance-efficiency/time-behaviour/api-thread',
+  'maintainability/modifiability/infrastructure-limits',
   'maintainability/modifiability/xstate-test-dependency',
   'maintainability/modularity/error-parents',
   'maintainability/modularity/error-files',
@@ -111,6 +120,18 @@ export const FUNCTION_NAMES = [
   'reliability/faultlessness/route-conflicts',
   'security/confidentiality/response-schemas',
   'compatibility/interoperability/body-coercion',
+  'security/integrity/security-hook-order',
+  'security/confidentiality/request-serializer',
+  'maintainability/analysability/telemetry-preload',
+  'security/confidentiality/sentry-options',
+  'maintainability/analysability/instrumentation-range',
+  'reliability/fault-tolerance/client-bounds',
+  'security/confidentiality/collector-pipelines',
+  'reliability/faultlessness/stop-timeout',
+  'maintainability/modularity/layer-conventions',
+  'maintainability/modularity/contract-boundary',
+  'delivery/verification/test-data',
+  'security/integrity/image-references',
   'interaction-capability/learnability/command-grammar',
   'interaction-capability/user-assistance/fault-fixes',
   'interaction-capability/user-error-protection/destructive-action',
@@ -154,21 +175,35 @@ export const overrideSchema = z
 
 export type Override = z.infer<typeof overrideSchema>
 
+/** A folder of files the project did not write and never edits, such as a skill a tool installs. */
+export const thirdPartyFolderSchema = z
+  .strictObject({
+    folder: z
+      .string()
+      .min(1)
+      .refine(
+        (folder) => folder !== '.',
+        'the project itself is never third-party: name a folder inside it',
+      )
+      .meta({ description: 'The folder, from the root, with no `/` at its end.' }),
+    source: z
+      .string({
+        error:
+          'it is missing: it says where the folder comes from, such as the command that writes it',
+      })
+      .min(1)
+      .meta({
+        description:
+          'Where the folder comes from, such as the command or the project that writes it.',
+      }),
+  })
+  .meta({ description: 'A folder no function judges: its files are written elsewhere.' })
+
 export const fitnessConfigSchema = z
   .strictObject({
-    contextHomes: z
-      .array(z.string().min(1))
-      .min(1)
-      .default(['packages/modules/src'])
-      .meta({ description: 'The folders holding the bounded contexts, one folder each.' }),
     frontend: z
       .enum(['one-team', 'separate-teams', 'none'])
       .meta({ description: "Who owns the project's frontend." }),
-    compositionRoot: z
-      .string()
-      .min(1)
-      .default('apps/api')
-      .meta({ description: 'The app composing the contexts.' }),
     layeringRecord: z
       .string()
       .min(1)
@@ -190,10 +225,17 @@ export const fitnessConfigSchema = z
         description:
           "The owner's word on one function for one package, against what its appliesTo reads, each with its reason.",
       }),
+    thirdPartyFolders: z
+      .array(thirdPartyFolderSchema)
+      .exactOptional()
+      .meta({
+        description:
+          'The folders whose files the project did not write, each with what writes it: no function judges them. No name makes a folder third-party but this list.',
+      }),
   })
   .meta({ description: "A project's configuration of its fitness functions." })
 
 export type FitnessConfig = z.infer<typeof fitnessConfigSchema>
 
 /** A function's pending list, derived from its name so no project names it. */
-export const getPendingListPath = (name: FunctionName): string => `fitness/pending/${name}.json`
+export const getPendingListPath = (name: FunctionName): string => `.fitness/pending/${name}.json`

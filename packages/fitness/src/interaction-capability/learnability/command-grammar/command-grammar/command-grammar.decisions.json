@@ -2,7 +2,7 @@
   {
     "id": "reads-the-recorded-contract",
     "decision": "The commands are read from each package's recorded contract, src/architecture/public-contract.schema.json, its commandLine.commands keys, never from the command line's code",
-    "reason": "A package's contract and its reference: the contract is recorded as data and says what a consumer can do, so its commands are the ones an agent learns; the five recorded command lines of 2026-12-19 (oxc-config, release-it-config, renovate-setup, contract, deploy-platform's orchestrator) all hold commandLine.commands",
+    "reason": "A package's contract and its reference: the contract is recorded as data and says what a consumer can do, so its commands are the ones an agent learns; the five recorded command lines of 2026-12-19 (oxc-config, release-it-config, renovate-setup, contract, and one workspace's own) all hold commandLine.commands",
     "evidence": "read-command-lines.ts: recordSchema; the five records read 2026-12-19",
     "refused": [
       "parsing each command line's source for its commands: every tool parses its words its own way, and the contract is the one place they are named"
@@ -58,7 +58,7 @@
   },
   {
     "id": "checklist-stage-and-cost",
-    "decision": "It runs at the commit stage. It lists the project's files once with git and reads each package.json, and the record of each package with a bin. Measured 2026-12-19 on Node 26.15.0, from a scratch script: oxc-config 23 ms (bda1f49), release-it-config 19 ms (a7c50e9), renovate-setup 13 ms (e9337de), contract 16 ms (77bd19c), test-config 12 ms (4404505), fitness 13 ms, deploy-platform 31 ms (40d193f). oxc-config and renovate-setup fail command-not-noun-verb once (setup), release-it-config twice (setup, publish), contract three times (check, generate, setup); test-config, fitness and deploy-platform ship no package with a bin",
+    "decision": "It runs at the commit stage. It lists the project's files once with git and reads each package.json, and the record of each package with a bin. Measured 2026-12-19 on Node 26.15.0, from a scratch script: oxc-config 23 ms (bda1f49), release-it-config 19 ms (a7c50e9), renovate-setup 13 ms (e9337de), contract 16 ms (77bd19c), test-config 12 ms (4404505), fitness 13 ms, a workspace of infrastructure packages 31 ms. oxc-config and renovate-setup fail command-not-noun-verb once (setup), release-it-config twice (setup, publish), contract three times (check, generate, setup); test-config, fitness and that workspace ship no package with a bin",
     "reason": "The note's §8, fifth item, and §6.7",
     "evidence": "The scratch script's output, 2026-12-19",
     "refused": []
@@ -114,9 +114,9 @@
   },
   {
     "id": "notices-for-empty-rules",
-    "decision": "command-not-noun-verb leaves a notice for a package whose recorded command line holds no command, 'the rule read nothing: the command line records no command'. A package with no bin leaves none: the function does not apply to it, and prints nothing (owner, 2026-12-19). no-file-read and pending-entry-fixed leave none",
+    "decision": "command-not-noun-verb leaves a notice for a package whose recorded command line holds no command, 'the rule read nothing: the command line records no command', and says that it did not run for one whose contract records no command line, so no entry of its is called fixed there. A package with no bin leaves none: the function does not apply to it, and prints nothing (owner, 2026-12-19). no-file-read and pending-entry-fixed leave none",
     "reason": "AGENTS.md, 'A rule that read nothing leaves a notice, never a failure' and 'Every function runs wherever it applies'",
-    "evidence": "prd.json scenario 'A rule that read nothing'",
+    "evidence": "prd.json scenario 'A rule that read nothing'; prd.json fitness/runner/compose-checks, scenario 'The rules a listed failure stops, in every function'",
     "refused": []
   },
   {

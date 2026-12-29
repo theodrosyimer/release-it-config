@@ -1,8 +1,8 @@
 [
   {
-    "id": "claim-source",
-    "decision": "The rule is the naming conventions' fixture rule: a test's data comes from a create{Type}Fixture factory, never from a floating literal",
-    "reason": "The global CLAUDE.md, Testing: 'Fixtures are contracts: createXxxFixture() factories, no floating literals'; claude-code rules/naming-conventions.md, Fixtures",
+    "id": "rule-source",
+    "decision": "The rule: A test's data comes from a create{Type}Fixture factory, never from a floating literal",
+    "reason": "The global CLAUDE.md, Testing: 'Fixtures are contracts: createXxxFixture() factories, no floating literals'; rules/naming-conventions.md, Fixtures",
     "evidence": "plan.md, 'write-tests' checks, accepted 2026-12-20', WT-3; write-tests' validate-tests.sh, which warned on the a, an, make, build and new prefixes; the owner's yes to the spec, 2026-12-21",
     "refused": [
       "A list of allowed prefixes besides create: the convention names one",

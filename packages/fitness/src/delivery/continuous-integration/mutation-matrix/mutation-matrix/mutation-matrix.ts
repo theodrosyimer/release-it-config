@@ -50,7 +50,7 @@ export interface MutationMatrixInput extends JudgedInput<MutationMatrixRule> {
 }
 
 // Where each failure sends its reader: the gate the rule comes from
-const SEE_RULE = 'edec packages/gates/src/pipeline/mutation-matrix-faults/'
+const SEE_RULE = 'When Mutation Testing Runs, "The checks that hold the cadence"'
 
 // What each rule that read nothing leaves in its notice
 const NOTHING_READ = {

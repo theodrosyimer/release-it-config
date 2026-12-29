@@ -41,7 +41,7 @@ export type PropertySeedInput = JudgedInput<PropertySeedRule>
 
 // Where each failure sends its reader: the note's section and the probe that settled the claim
 const SEE_RULE =
-  'Property-Based Testing in TypeScript, §7.3 and §6.1; claim-verification property-based-testing/audit/d2-seed-mutant.mjs (L17)'
+  'Property-Based Testing in TypeScript, §7.3, Execution and async; §6, Best Practices — Consolidated'
 
 // What each rule that read nothing leaves in its notice
 const NOTHING_READ = {

@@ -1,21 +1,21 @@
 [
   {
     "id": "one-configuration-file",
-    "decision": "A project's configuration is fitness.config.json at its root, checked by fitnessConfigSchema: the functions it runs, and only the values no convention derives (its context homes, its frontend, its composition root, its layering record, its test reports folder), each with the owner's default but the frontend",
-    "reason": "plan.md, the runner (owner, 2026-12-13): its input as JSON (the CLIs-for-agents note, §4.1); code-architecture, Designing an API, step 2: ask only for what cannot be derived; plan.md, the setup command: the frontend and the context homes come from the project",
+    "decision": "A project's configuration is fitness.config.json at its root, checked by fitnessConfigSchema: the functions it runs, and only the values no convention derives (its frontend, its layering record, the files that create a database client, its overrides), each with the owner's default but the frontend. The contexts and the composition roots are found by their location (prd.json fitness/runner/project-contexts and project-composition), read once per run by src/runner/read-layout/",
+    "reason": "plan.md, the runner (owner, 2026-12-13): its input as JSON (the CLIs-for-agents note, §4.1); code-architecture, Designing an API, step 2: ask only for what cannot be derived; plan.md, the setup command: the frontend comes from the project; the owner, 2026-12-24: no configuration names a context",
     "evidence": "fitness-config.ts: fitnessConfigSchema, CONFIGURATION_PATH",
-    "refused": ["one configuration per function, which would repeat the context homes three times"]
+    "refused": ["one configuration per function, which would repeat a value several functions read"]
   },
   {
     "id": "pending-list-path-derived",
-    "decision": "A function's pending list is fitness/pending/<characteristic>/<subcharacteristic>/<function>.json, derived from its name, so no configuration names it",
+    "decision": "A function's pending list is .fitness/pending/<characteristic>/<subcharacteristic>/<function>.json, derived from its name, so no configuration names it",
     "reason": "code-architecture, Designing an API, step 2: a path that follows a layout is computed, never asked for",
     "evidence": "fitness-config.ts: getPendingListPath; prd.json scenarios 'A function run on the workspace's sources and its pending list' and 'A function whose pending list cannot be read'",
     "refused": []
   },
   {
     "id": "tiers-from-each-function-s-decisions",
-    "decision": "Each check's tier is its function's checklist-tier decision: cohesion, naming and decorated handlers relevant; slice layout, workspace architecture, package contract, test names, session identity and owner-scoped queries key",
+    "decision": "Each check's tier is its function's checklist-tier decision: cohesion, naming and decorated handlers relevant; slice layout, workspace architecture, context independence, barrel files, test mocks, package contract, test names, session identity and owner-scoped queries key",
     "reason": "The owner, 2026-12-13, confirming plan.md, \"What is taken, and from where\"",
     "evidence": "compose-checks.ts: getComposed; prd.json scenario 'Every function, in one order' (fitness/runner/every-function)",
     "refused": []

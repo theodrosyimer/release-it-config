@@ -7,10 +7,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-import { z } from 'zod'
-
-import { parseJson } from '#/helpers/parse-json/parse-json'
-import type { FitnessConfig } from '#/runner/fitness-config/fitness-config'
+import { ships } from '#/helpers/package-facts/package-facts'
+import { readPackages } from '#/helpers/read-package-manifests/read-package-manifests'
+import { findCompositionRoots } from '#/runner/project-composition/project-composition'
+import { findContexts, getContextHomes } from '#/runner/project-contexts/project-contexts'
 import { FITNESS_ROOT } from '#/setup/copy-functions/copy-functions'
 
 // The helper and the brand in fitness, and the import of the brand there and in a project
@@ -35,14 +35,19 @@ const BRAND_NAME = 'session-user-id.ts'
 
 const getCoreTypePath = (home: string, name: string): string => `${home}/core/types/${name}`
 
-// A composition root's manifest, the dependencies it names
-const manifestSchema = z.looseObject({ dependencies: z.record(z.string(), z.string()).default({}) })
+// A backend app, a NestJS app (code-architecture, Backend app)
+const isBackendApp = ships('@nestjs/core')
 
-// Whether a composition root is a backend app, a NestJS app (code-architecture, Backend app): its
-// manifest names @nestjs/core
-const isNestApp = (manifest: string): boolean =>
-  existsSync(manifest) &&
-  '@nestjs/core' in manifestSchema.parse(parseJson(readFileSync(manifest, 'utf8'))).dependencies
+// The src/ folders that hold the contexts of a project one of whose composition roots is a backend
+// app; none for any other project
+const listHomes = (root: string): Array<string> => {
+  const packages = readPackages(root)
+  const roots = findCompositionRoots(packages)
+
+  return packages.some((applied) => roots.includes(applied.path) && isBackendApp(applied))
+    ? getContextHomes(findContexts(packages).contexts)
+    : []
+}
 
 // Writes one file under a context home's core/types, its header first; returns its path
 const writeCoreType = (root: string, home: string, name: string, source: string, text: string) => {
@@ -58,40 +63,33 @@ const writeCoreType = (root: string, home: string, name: string, source: string,
  * The files of the two a project holds that no setup wrote: a run would replace them.
  *
  * @param root - The project's root.
- * @param config - The project's configuration, as its schema parsed it.
  * @returns Their paths, from the root; none for a project with no backend app.
  */
-export const listOwnSessionFiles = (root: string, config: FitnessConfig): Array<string> => {
-  if (!isNestApp(join(root, config.compositionRoot, 'package.json'))) return []
-
-  return config.contextHomes
+export const listOwnSessionFiles = (root: string): Array<string> =>
+  listHomes(root)
     .flatMap((home) => [HELPER_NAME, BRAND_NAME].map((name) => getCoreTypePath(home, name)))
     .filter(
       (path) =>
         existsSync(join(root, path)) &&
         !WRITTEN_BY_SETUP.test(readFileSync(join(root, path), 'utf8')),
     )
-}
 
 /**
- * Writes the helper and the brand it imports into a project with a backend app, its composition
- * root a NestJS app: one copy of each per context home, so no package imports another's (owner,
+ * Writes the helper and the brand it imports into a project with a backend app, one of its
+ * composition roots a NestJS app: one copy of each per context home, so no package imports another's (owner,
  * 2026-12-14).
  *
  * @param root - The project's root.
- * @param config - The project's configuration, as its schema parsed it.
  * @returns The paths written, from the root; none for a project with no backend app.
  */
-export const writeWithSession = (root: string, config: FitnessConfig): ReadonlyArray<string> => {
-  if (!isNestApp(join(root, config.compositionRoot, 'package.json'))) return []
-
+export const writeWithSession = (root: string): ReadonlyArray<string> => {
   const helper = readFileSync(join(FITNESS_ROOT, HELPER_SOURCE), 'utf8').replace(
     FITNESS_BRAND,
     PROJECT_BRAND,
   )
   const brand = readFileSync(join(FITNESS_ROOT, BRAND_SOURCE), 'utf8')
 
-  return config.contextHomes.flatMap((home) => [
+  return listHomes(root).flatMap((home) => [
     writeCoreType(root, home, HELPER_NAME, HELPER_SOURCE, helper),
     writeCoreType(root, home, BRAND_NAME, BRAND_SOURCE, brand),
   ])

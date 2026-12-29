@@ -50,7 +50,7 @@ export interface ExhaustiveArbitraryInput extends JudgedInput<ExhaustiveArbitrar
 
 // Where each failure sends its reader: the note's section and the probe that settled the claim
 const SEE_RULE =
-  'Property-Based Testing in TypeScript, §4.8; claim-verification property-based-testing/audit/h-exhaustive-arbitrary.ts (L41, L42)'
+  'Property-Based Testing in TypeScript, §4.8, Make the type check force every variant into the arbitrary'
 
 // What each rule that read nothing leaves in its notice
 const NOTHING_READ = {

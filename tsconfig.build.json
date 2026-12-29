@@ -1,6 +1,8 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    "customConditions": [],
+    "paths": { "#/*": ["./src/*"] },
     "noEmit": false,
     "allowImportingTsExtensions": false,
     "rootDir": "src",

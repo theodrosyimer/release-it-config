@@ -1,0 +1,133 @@
+[
+  {
+    "id": "rule-source",
+    "decision": "The rule: Every prd.json passes the prd skill's validator",
+    "reason": "The prd skill, references/prd-format.md: a finding is fixed before anything else reads the file; the owner, 2026-12-24: the validator runs as a function",
+    "evidence": "prd.json fitness/requirements/traceability/spec-validity",
+    "refused": []
+  },
+  {
+    "id": "the-machine-s-own-skill",
+    "decision": "The validator is the one this machine holds, ~/.claude/skills/dev__prd/bin/prd.ts, run in place, once, on every prd.json git lists; a machine that holds none, as CI, leaves a notice and judges nothing",
+    "reason": "rules/skills-name-their-entry-points.md: a skill that ships code is used only through its entry point, in place, with no copy",
+    "evidence": "run-prd-validator.ts; the scenario 'A machine without the prd skill'",
+    "refused": [
+      "a copy of the validator in fitness, which drifts from the skill that owns the shape"
+    ]
+  },
+  {
+    "id": "a-place-is-named-by-ids",
+    "decision": "A failure's path is <file>#<id>/<place in it>:<the validator's rule>: the deepest object with an id that holds the place, never its position",
+    "reason": "A slice added above a listed one moves every JSON Pointer below it, and the pending list would no longer name the failure",
+    "evidence": "The scenarios 'A slice added above a listed one' and 'Another category missing from a listed slice'",
+    "refused": [
+      "the validator's JSON Pointer, which a position moves",
+      "the slice alone, which would hide its next failure"
+    ]
+  },
+  {
+    "id": "only-a-judged-spec-fixes-an-entry",
+    "decision": "An entry is called fixed only when the validator judged the specification: its answer is valid, or its fault is spec-invalid. Any other fault, or no JSON, stops the rule for the project",
+    "reason": "prd.json fitness/helpers/apply-pending-list: a rule that did not run says of no entry that it is fixed",
+    "evidence": "The scenario 'A validator that refuses to judge'",
+    "refused": []
+  },
+  {
+    "id": "applies-to",
+    "decision": "It applies to a package holding a prd.json; a scoped run gives the validator every prd.json, and reports those of its scope alone",
+    "reason": "An invariant is checked against the slices of every prd.json of its context",
+    "evidence": "The scenarios 'A project with no prd.json' and 'An edit of one prd.json'",
+    "refused": []
+  },
+  {
+    "id": "checklist-characteristic",
+    "decision": "requirements.traceability for every rule: a spec the validator refuses is one its tests and its plan cannot be read against",
+    "reason": "The fitness note's §8, first item",
+    "evidence": "The scenarios, each naming it",
+    "refused": []
+  },
+  {
+    "id": "checklist-objective-metric",
+    "decision": "Its metric is the list of failures checkSpecValidity returns; no failure passes, and the same files and the same skill give the same failures",
+    "reason": "The fitness note's §8, second item",
+    "evidence": "The scenarios of prd.json fitness/requirements/traceability/spec-validity",
+    "refused": []
+  },
+  {
+    "id": "checklist-dimensions",
+    "decision": "Scope atomic; cadence triggered (each commit, in the project gate, and each edit, scoped); result static; invocation automated; proactivity intentional",
+    "reason": "The fitness note's §8, third item, and its §2",
+    "evidence": "compose-checks.ts",
+    "refused": []
+  },
+  {
+    "id": "checklist-tier",
+    "decision": "Key, proposed: test-names, which reads the same files, is key",
+    "reason": "The fitness note's §8, fourth item, and §2.2",
+    "evidence": "compose-checks.ts, requirements/traceability/test-names",
+    "refused": []
+  },
+  {
+    "id": "checklist-stage-and-cost",
+    "decision": "It runs at the edit and at the commit stage, on the owner's machine alone. Its cost: one process, 0.17 s on a prd.json of 93 scenarios",
+    "reason": "The fitness note's §8, fifth item, and §6.7",
+    "evidence": "measured 2026-12-24 with Node 26 and the skill at 4.0.2",
+    "refused": []
+  },
+  {
+    "id": "checklist-fails-on-empty",
+    "decision": "It fails when the validator gives no answer to read; it applies to no package of a project with no prd.json, and leaves a notice on a machine with no skill",
+    "reason": "The fitness note's §8, sixth item, and §6.2",
+    "evidence": "The scenarios 'A validator that answers no JSON', 'A project with no prd.json' and 'A machine without the prd skill'",
+    "refused": []
+  },
+  {
+    "id": "checklist-relative-regression",
+    "decision": "The pending list is a ratchet: a failure it does not list fails, and a listed one that is fixed fails until it leaves the list",
+    "reason": "The fitness note's §8, seventh item, and §6.3",
+    "evidence": "The scenarios 'Another category missing from a listed slice' and 'A listed failure that is fixed'",
+    "refused": []
+  },
+  {
+    "id": "checklist-failure-message",
+    "decision": "Every failure is a record holding the validator's own problem, fix and where to look",
+    "reason": "The fitness note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
+    "evidence": "The scenario 'A slice the validator refuses twice'",
+    "refused": []
+  },
+  {
+    "id": "checklist-threshold-rationale",
+    "decision": "It has no numeric threshold: one refusal fails",
+    "reason": "The fitness note's §8, ninth item, and §6.9",
+    "evidence": "The prd skill, references/prd-format.md",
+    "refused": []
+  },
+  {
+    "id": "checklist-periodic-review",
+    "decision": "Reviewed at least once a year, and when the prd skill's answer changes its shape",
+    "reason": "The fitness note's §8, tenth item, and §6.11; AGENTS.md, 'Each function is reviewed at least once a year'",
+    "evidence": "run-prd-validator.ts, its answer schema",
+    "refused": []
+  },
+  {
+    "id": "checklist-minimum-scenarios",
+    "decision": "Rules: spec-refused — breach 'A slice the validator refuses twice' and 'A failure at no slice'; validation-stopped — breach 'A validator that refuses to judge' and 'A validator that answers no JSON'; both correct in 'Every prd.json valid'; the pending list — breach 'A listed failure that is fixed', correct 'A failure the pending list names'. Nothing read, per input: the prd.json files — 'A project with no prd.json'; the skill — 'A machine without the prd skill'; the answer — 'A validator that answers no JSON'; the pending list — 'Every prd.json valid', empty, the state it shrinks to",
+    "reason": "The fitness note, 'Every rule is tested with three scenarios' (owner, 2026-12-13)",
+    "evidence": "spec-validity.test.ts",
+    "refused": []
+  },
+  {
+    "id": "rule-targets",
+    "decision": "spec-refused reads the prd.json files through the validator's answer; validation-stopped reads that answer; pending-entry-fixed reads the pending list",
+    "reason": "The fitness note, 'A rule that read nothing leaves a notice'",
+    "evidence": "spec-validity.ts",
+    "refused": []
+  },
+  {
+    "id": "last-review",
+    "decision": "2026-12-24",
+    "reason": "The date of the function's last review, which the runner's review reminder reads",
+    "evidence": "2026-12-24: built from its spec, the owner's yes to the spec, 2026-12-24, its §8 checklist answered",
+    "refused": []
+  }
+]

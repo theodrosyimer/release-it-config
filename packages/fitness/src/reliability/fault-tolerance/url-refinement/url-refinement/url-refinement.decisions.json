@@ -1,7 +1,7 @@
 [
   {
-    "id": "claim-source",
-    "decision": "The rule follows a verified claim: A refinement of a URL schema that builds a new URL checks URL.canParse first, since Zod runs it on a text z.url() has refused, and the throw leaves safeParse",
+    "id": "rule-source",
+    "decision": "The rule: A refinement of a URL schema that builds a new URL checks URL.canParse first, since Zod runs it on a text z.url() has refused, and the throw leaves safeParse",
     "reason": "AGENTS.md, 'A verified claim is a source of a rule too'",
     "evidence": "claim-verification nestjs-baseline, FINDINGS.md, 10; plan.md, NB-13; the owner's yes to the spec, 2026-12-22",
     "refused": []
@@ -71,7 +71,7 @@
   },
   {
     "id": "checklist-failure-message",
-    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (URL_REFINEMENT_RULES), the file or the package, the problem with what it costs, the fix and the claim's evidence",
+    "decision": "Every failure is a record: the characteristic at risk, the rule it breaks (URL_REFINEMENT_RULES), the file or the package, the problem with what it costs, the fix and where the rule is stated",
     "reason": "The note's §8, eighth item, and §3.4; AGENTS.md, 'A failure says what to do'",
     "evidence": "The scenario 'A breach'",
     "refused": []
