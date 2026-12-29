@@ -1,5 +1,16 @@
 # Changelog
 
+## [7.0.0](https://github.com/theodrosyimer/release-it-config/compare/6.2.0...7.0.0) (2026-12-29)
+
+### ⚠ BREAKING CHANGES
+
+* project setup and package publish are no longer
+  commands of this package.
+
+### ♻️ Code Refactoring
+
+* keep the preset, move the setup out ([a94f9d0](https://github.com/theodrosyimer/release-it-config/commit/a94f9d030956088644e5486cc4c1e00922e525fb))
+
 ## [6.2.0](https://github.com/theodrosyimer/release-it-config/compare/6.1.0...6.2.0) (2026-12-25)
 
 ### ✨ Features
