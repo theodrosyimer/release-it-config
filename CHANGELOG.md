@@ -1,5 +1,11 @@
 # Changelog
 
+## [7.0.1](https://github.com/theodrosyimer/release-it-config/compare/7.0.0...7.0.1) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* **deps:** update thyi packages ([#14](https://github.com/theodrosyimer/release-it-config/issues/14)) ([7d99557](https://github.com/theodrosyimer/release-it-config/commit/7d99557e02bfb157f74dcff03d991efb5b6ca39a))
+
 ## [7.0.0](https://github.com/theodrosyimer/release-it-config/compare/6.2.0...7.0.0) (2026-12-29)
 
 ### ⚠ BREAKING CHANGES
