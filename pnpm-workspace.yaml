@@ -2,7 +2,7 @@ packages:
   - packages/fitness
 overrides:
   archunit>typescript: 6.0.3
-  archunit>minimatch: 11.0.19
+  archunit>minimatch: 11.0.25
 patchedDependencies:
   '@stryker-mutator/core@10.1.1': patches/@stryker-mutator__core@10.1.1.patch
 minimumReleaseAgeExclude:
