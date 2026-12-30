@@ -10,8 +10,8 @@
     "fitness": "./src/runner/command-line/command-line.cli.ts"
   },
   "dependencies": {
-    "@thyi/affected-files": "0.3.0",
-    "@thyi/command-line": "0.1.0",
+    "@thyi/affected-files": "0.4.0",
+    "@thyi/command-line": "0.2.0",
     "archunit": "2.5.5",
     "oxc-parser": "0.163.0",
     "oxc-resolver": "11.25.0",
