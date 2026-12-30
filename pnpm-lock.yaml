@@ -183,7 +183,7 @@ settings:
 
 overrides:
   archunit>typescript: 6.0.3
-  archunit>minimatch: 11.0.19
+  archunit>minimatch: 11.0.25
 
 patchedDependencies:
   '@stryker-mutator/core@10.1.1': e0047e26d9f6a9656fc7e48e7895cf4858f3b7b06d03ce7fc5e50a76276b8318
@@ -3183,8 +3183,8 @@ packages:
     resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
     engines: {node: 18 || 20 || >=22}
 
-  minimatch@11.0.19:
-    resolution: {integrity: sha512-k74Kq8GIMPEh/ygepGxIYNv/AMT1lf98ckFRB9HnSAkGdEjyXih2Y+kb/jGLU8myZtadZa2ldDunKROH4rEn6Q==}
+  minimatch@11.0.25:
+    resolution: {integrity: sha512-Oru0C4Ixg+f5WOkcNlaA3a3ZSsLFuCcAlQ0WLA38XtPK55REJF5HwH2nU/c2uCwdDf4vpzrXsYQ/Bx4oigVlVA==}
     engines: {node: 20 || >=22}
 
   minimatch@11.0.30:
@@ -5622,7 +5622,7 @@ snapshots:
   archunit@2.5.5:
     dependencies:
       '@zerollup/ts-helpers': 1.7.18(typescript@6.0.3)
-      minimatch: 11.0.19
+      minimatch: 11.0.25
       plantuml-parser: 0.4.0
       typescript: 6.0.3
 
@@ -6564,7 +6564,7 @@ snapshots:
     dependencies:
       brace-expansion: 5.1.6
 
-  minimatch@11.0.19:
+  minimatch@11.0.25:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.14
       brace-expansion: 5.1.6
