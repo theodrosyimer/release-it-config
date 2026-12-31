@@ -1,5 +1,11 @@
 # Changelog
 
+## [7.0.2](https://github.com/theodrosyimer/release-it-config/compare/7.0.1...7.0.2) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **deps:** update dependencies ([#19](https://github.com/theodrosyimer/release-it-config/issues/19)) ([73751ef](https://github.com/theodrosyimer/release-it-config/commit/73751ef608fed8e2f1161786ecb686d6f70a22df))
+
 ## [7.0.1](https://github.com/theodrosyimer/release-it-config/compare/7.0.0...7.0.1) (2026-12-30)
 
 ### 🐛 Bug Fixes

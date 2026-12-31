@@ -1,6 +1,6 @@
 {
   "name": "@thyi/release-it-config",
-  "version": "7.0.1",
+  "version": "7.0.2",
   "description": "The release-it configuration every project of mine extends, and the commands its release and its daily vulnerability fix run. The setup that writes them into a project is @thyi/release-it-config-setup.",
   "homepage": "https://github.com/theodrosyimer/release-it-config#readme",
   "bugs": {
